@@ -1,0 +1,51 @@
+---
+title: "Test Data, Defects and Release Readiness"
+status: "APPROVED_DIRECTION"
+phase: "FoR + Capstone"
+reviewed: "2026-11-29"
+sources:
+  - "SyllabiHub - Chapter 3 [Draft v7].pdf, §§3.2.4-3.2.5 and 3.5-3.6"
+  - "Documentation Blueprint Addendum UPDATED, 05_DOCUMENTATION_PREPARATION_SEQUENCE_AND_QUALITY_GATE.md"
+related:
+  - "01_TEST_STRATEGY.md"
+  - "02_TEST_CASES_AND_ACCEPTANCE_MATRIX.md"
+  - "../../10_ROADMAP_AND_HANDOVER/05_RELEASE_AND_MILESTONE_LOG.md"
+---
+
+# Test Data, Defects and Release Readiness
+
+## Test data policy
+
+Use synthetic data for routine tests, demos, screenshots and fixtures. If institutional or research data are needed, obtain explicit authorization and use the minimum necessary data. Keep questionnaire responses and consent records separate from ordinary development fixtures. Never package real users' records, credentials, private syllabus drafts or database backups.
+
+## Suggested synthetic fixtures
+
+- One HAP/template-steward reference and two academic programs/courses/terms.
+- Several faculty accounts with distinct assigned courses.
+- One SyllabiHub app administrator and one role with an individual override.
+- One Director/oversight context with the approved SyllabiHub scope (proposed read-only). For FRRS regression tests, remember the inspected local source permits both FRRS Admin and Director to update submission statuses.
+- Approved/public-eligible, approved/not-eligible, pending, declined and no-approved-file syllabus scenarios.
+- Working documents with multiple revisions, restore event and current/outdated PDF/DOCX artifacts.
+- Handoff attempt without receipt, confirmed receipt, approved, declined, timeout and retry cases.
+- Malformed/oversized/incorrect MIME test documents, using safe non-malicious test fixtures.
+
+## Defect record
+
+Each defect should include ID, severity/priority, affected requirement/test, build/branch, environment, reproducible steps, expected/actual, evidence, data impact, security/privacy impact, owner, fix reference, retest and disposition. Security/privacy defects and public data leaks are release blockers.
+
+## Release readiness gates
+
+- Scope gate: all FoR requirements and exclusions mapped; no Capstone AI/full Dashboard included.
+- Integration gate: actual FRRS local behavior verified; explicit approvals for any FRRS changes; no mock adapter.
+- Data gate: separate databases/storage, safe migration history, backup/restore evidence.
+- Security gate: auth handoff, RBAC, public denial, secret handling, file processing and audit access tested.
+- Document gate: representative DOCX/PDF tests recorded and known conversion limitations disclosed.
+- UI gate: approved browser/device matrix and accessibility/responsive tests reviewed.
+- Quality gate: test suite results, defects and non-blocking known limitations documented.
+- Operations gate: reproducible local setup, no secrets, logs useful and redacted, backup/recovery notes.
+- Research gate: questionnaires/instruments administered according to Chapter 3 protocol; technical pass/fail remains separate from perception ratings.
+- Owner gate: user reviews actual demo and accepts scope; FoR-to-Capstone handover is complete.
+
+## No current release claim
+
+No application implementation, test execution, deployment, user acceptance or release has been performed in this Handoff v2 preparation. Release log starts empty.

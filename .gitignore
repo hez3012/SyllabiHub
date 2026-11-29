@@ -1,0 +1,58 @@
+# ----------------------------------------------------------------------
+# SyllabiHub - Laravel project .gitignore
+# Documentation (docs/, *.md, reference materials) is intentionally tracked.
+# ----------------------------------------------------------------------
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+/.phpunit.cache
+
+# Composer / Node dependencies
+/vendor
+/node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Laravel runtime and generated artifacts
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/logs/*
+/bootstrap/cache/*.php
+.phpunit.result.cache
+.phpunit.cache
+
+# Logs and local dumps
+*.log
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.orig
+*.rej
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+/.idea
+/.vscode
+/.fleet
+/.nova
+/.zed
+*.swp
+
+# Local tooling
+Homestead.json
+Homestead.yaml
+/.php-cs-fixer.cache
+/.php-cs-fixer.php
+/.phpactor.json
