@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    'frrs' => [
+        'enabled' => env('FRRS_INTEGRATION_ENABLED', false),
+        'base_url' => env('FRRS_BASE_URL', 'http://localhost:8000'),
+        'issuer' => env('FRRS_ISSUER', 'http://localhost:8000'),
+        'client_id' => env('FRRS_CLIENT_ID'),
+        'client_secret' => env('FRRS_CLIENT_SECRET'),
+        'revocation_secret' => env('FRRS_REVOCATION_SECRET'),
+        'redirect' => env('FRRS_REDIRECT', 'http://localhost:8001/auth/frrs/callback'),
+        'introspection_ttl' => (int) env('FRRS_INTROSPECTION_TTL', 0),
+        'timeout' => (int) env('FRRS_HTTP_TIMEOUT', 10),
+    ],
+
 ];
