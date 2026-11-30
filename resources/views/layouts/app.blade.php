@@ -1,7 +1,11 @@
-{{-- Phase 3 authenticated shell. Navigation is extended in later phases. --}}
+{{-- Phase 3/4 authenticated shell. Navigation is extended in later phases. --}}
 @php
     $actor = \App\Support\Http\ActorContext::fromRequest(request());
     $permissions = app(\App\Support\Rbac\PermissionEvaluator::class);
+    $navModules = collect(\App\Support\Modules\ModuleRegistry::MODULES)->filter(
+        fn (array $module): bool => $actor !== null
+            && collect($module['keys'])->contains(fn (string $key): bool => $permissions->allows($actor, $key))
+    );
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -15,32 +19,27 @@
 <body>
     <div class="sh-shell">
         <aside class="sh-sidebar" aria-label="Primary navigation">
-            <a class="sh-brand" href="{{ route('frrs.complete') }}">
+            <a class="sh-brand" href="{{ route('modules.index') }}">
                 <span class="sh-brand-mark" aria-hidden="true">S</span>
                 <span class="sh-brand-name">SyllabiHub</span>
             </a>
 
             <nav class="sh-nav" aria-label="Workspace sections">
-                <a class="sh-nav-link" href="{{ route('frrs.complete') }}">Session</a>
+                <a class="sh-nav-link" href="{{ route('modules.index') }}">Modules</a>
 
-                @if($actor && $permissions->allows($actor, 'rbac.profiles.view'))
-                    <a class="sh-nav-link" href="{{ route('rbac.checklists') }}">Permission checklists</a>
-                @endif
-
-                @if($actor && $permissions->allows($actor, 'rbac.overrides.view'))
-                    <a class="sh-nav-link" href="{{ route('rbac.overrides') }}">Account overrides</a>
-                @endif
-
-                @if($actor && $permissions->allows($actor, 'rbac.overrides.delegate'))
-                    <a class="sh-nav-link" href="{{ route('rbac.delegations') }}">Delegations</a>
-                @endif
-
-                @if($actor && $permissions->allows($actor, 'rbac.permissions.audit.view'))
-                    <a class="sh-nav-link" href="{{ route('rbac.history') }}">Permission history</a>
-                @endif
+                @foreach($navModules as $moduleKey => $module)
+                    <a class="sh-nav-link" href="{{ route('modules.show', $moduleKey) }}">{{ $module['label'] }}</a>
+                @endforeach
             </nav>
 
-            <div style="margin-top: auto;">
+            <div class="sh-muted" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; padding: 0 8px;">
+                Session
+            </div>
+            <nav class="sh-nav" aria-label="Session">
+                <a class="sh-nav-link" href="{{ route('frrs.complete') }}">Current session</a>
+            </nav>
+
+            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;">
                 <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('frrs.back') }}">
                     Go back to FRRS
                 </a>
@@ -52,9 +51,15 @@
                 <div class="sh-row">
                     <strong>@yield('heading', 'Workspace')</strong>
                 </div>
-                <span class="sh-role-chip">
-                    {{ $actor ? ucfirst($actor['role_key']).' (via FRRS)' : 'Role context pending' }}
-                </span>
+                <div class="sh-row">
+                    <span class="sh-role-chip">
+                        {{ $actor ? ucfirst($actor['role_key']).' (via FRRS)' : 'Role context pending' }}
+                    </span>
+                    <a class="sh-btn sh-btn-ghost sh-btn-sm"
+                       href="{{ rtrim((string) config('services.frrs.base_url'), '/') }}/access-control">
+                        Switch role in FRRS
+                    </a>
+                </div>
             </header>
 
             <main class="sh-content">

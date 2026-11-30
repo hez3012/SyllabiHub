@@ -1,89 +1,114 @@
 @extends('layouts.public')
 
-@section('title', 'SyllabiHub · Foundation')
+@section('title', 'SyllabiHub · Prepare, review, publish')
 
 @section('content')
     <div class="sh-stack" style="gap: var(--sh-space-10);">
         <section class="sh-stack" style="max-width: 760px;">
-            <span class="sh-eyebrow">Rebuild · Phase 1</span>
-            <h1 class="sh-title">Foundation is ready.</h1>
+            <span class="sh-eyebrow">PUP-Taguig · Syllabus preparation</span>
+            <h1 class="sh-title">Prepare, review and publish course syllabi in one place.</h1>
             <p class="sh-lead">
-                The application has been rebuilt on a clean Laravel foundation with the approved
-                design system, database isolation and document libraries. Authentication, RBAC,
-                templates and authoring arrive in the next phases.
+                SyllabiHub is the faculty workspace that complements FRRS. Author from the approved
+                course template, manage working revisions, generate documents, and publish
+                Director-approved versions for public viewing.
             </p>
         </section>
 
-        <div class="row g-4">
-            <div class="col-lg-7">
-                <section class="sh-card h-100">
-                    <div class="sh-card-head">
-                        <div>
-                            <h2 class="sh-title-sm">Environment</h2>
-                            <p class="sh-muted" style="font-size: 13px;">Verified foundation values</p>
-                        </div>
-                        <span class="sh-badge sh-badge-success">Ready</span>
-                    </div>
-                    <div class="sh-card-body">
-                        <div class="sh-status-list">
-                            <div class="sh-status-row">
-                                <span class="sh-status-label">Application</span>
-                                <span class="sh-status-value">SyllabiHub</span>
-                            </div>
-                            <div class="sh-status-row">
-                                <span class="sh-status-label">Laravel</span>
-                                <span class="sh-status-value sh-mono">{{ app()->version() }}</span>
-                            </div>
-                            <div class="sh-status-row">
-                                <span class="sh-status-label">PHP</span>
-                                <span class="sh-status-value sh-mono">{{ PHP_VERSION }}</span>
-                            </div>
-                            <div class="sh-status-row">
-                                <span class="sh-status-label">Database</span>
-                                <span class="sh-status-value sh-mono">{{ config('database.connections.mysql.database') }}</span>
-                            </div>
-                            <div class="sh-status-row">
-                                <span class="sh-status-label">Frontend</span>
-                                <span class="sh-status-value">Bootstrap 5.3 · Alpine.js · Lucide</span>
-                            </div>
-                            <div class="sh-status-row">
-                                <span class="sh-status-label">Documents</span>
-                                <span class="sh-status-value">PHPWord · mPDF</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="sh-card-foot">
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ url('/up') }}">
-                            System health
-                        </a>
-                    </div>
-                </section>
-            </div>
+        <section aria-labelledby="access-heading">
+            <h2 id="access-heading" class="visually-hidden">Access options</h2>
 
-            <div class="col-lg-5">
-                <section class="sh-card h-100">
-                    <div class="sh-card-head">
-                        <h2 class="sh-title-sm">Next phase</h2>
-                        <span class="sh-badge sh-badge-brand">Phase 2</span>
-                    </div>
-                    <div class="sh-card-body sh-stack">
-                        <p class="sh-lead" style="font-size: 14px;">
-                            Authentication handoff between SyllabiHub and FRRS, including
-                            session validity, revocation and CSRF isolation.
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <article class="sh-card h-100">
+                        <div class="sh-card-body sh-stack">
+                            <span class="sh-badge sh-badge-brand">Faculty</span>
+                            <h3 class="sh-title-sm">Login Locally via FRRS</h3>
+                            <p class="sh-lead" style="font-size: 14px;">
+                                Sign in with your FRRS account. You will return to SyllabiHub
+                                after FRRS role selection.
+                            </p>
+                            <div style="margin-top: auto;">
+                                <a class="sh-btn sh-btn-primary" href="{{ route('frrs.redirect') }}">
+                                    Login Locally via FRRS
+                                </a>
+                            </div>
+                            <div class="sh-muted" style="font-size: 12px;">
+                                Same tab · no separate SyllabiHub password
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-lg-4">
+                    <article class="sh-card h-100" aria-disabled="true">
+                        <div class="sh-card-body sh-stack">
+                            <span class="sh-badge sh-badge-neutral">Capstone</span>
+                            <h3 class="sh-title-sm">Login SyllabiHub via FRRS (IDP)</h3>
+                            <p class="sh-lead" style="font-size: 14px;">
+                                Institutional IDP sign-in is not active during FoR.
+                                This entry remains visible but static.
+                            </p>
+                            <div style="margin-top: auto;">
+                                <button class="sh-btn sh-btn-secondary" type="button" disabled aria-disabled="true">
+                                    Login SyllabiHub via FRRS (IDP)
+                                </button>
+                            </div>
+                            <div class="sh-muted" style="font-size: 12px;">
+                                Activated in Capstone after institutional authorization
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-lg-4">
+                    <article class="sh-card h-100">
+                        <div class="sh-card-body sh-stack">
+                            <span class="sh-badge sh-badge-info">Public</span>
+                            <h3 class="sh-title-sm">Public View Access</h3>
+                            <p class="sh-lead" style="font-size: 14px;">
+                                Browse published syllabus versions without logging in.
+                                Only Director-approved, publicly eligible versions are shown.
+                            </p>
+                            <div style="margin-top: auto;">
+                                <a class="sh-btn sh-btn-secondary" href="{{ route('public.catalogue') }}">
+                                    Public View Access
+                                </a>
+                            </div>
+                            <div class="sh-muted" style="font-size: 12px;">
+                                No drafts, no private files, no login
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="sh-card">
+            <div class="sh-card-body">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <h3 class="sh-title-sm" style="font-size: 16px;">Author</h3>
+                        <p class="sh-muted" style="font-size: 14px; margin-top: 6px;">
+                            Start from the official course template, autosave your work and keep
+                            a traceable revision history.
                         </p>
-
-                        <div class="sh-notice sh-notice-info">
-                            <div>
-                                <div class="sh-notice-title">Foundation only</div>
-                                <div>
-                                    No login, workspace or public catalogue is exposed yet.
-                                    Those surfaces are built in their approved phases.
-                                </div>
-                            </div>
-                        </div>
                     </div>
-                </section>
+                    <div class="col-md-4">
+                        <h3 class="sh-title-sm" style="font-size: 16px;">Prepare</h3>
+                        <p class="sh-muted" style="font-size: 14px; margin-top: 6px;">
+                            Run internal readiness checks, preview the PDF and generate the DOCX
+                            from the exact saved revision.
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <h3 class="sh-title-sm" style="font-size: 16px;">Publish</h3>
+                        <p class="sh-muted" style="font-size: 14px; margin-top: 6px;">
+                            The Director reviews and decides in SyllabiHub. Approved versions
+                            appear in the public catalogue.
+                        </p>
+                    </div>
+                </div>
             </div>
-        </div>
+        </section>
     </div>
 @endsection

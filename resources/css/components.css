@@ -577,6 +577,7 @@ a:hover {
     display: flex;
     flex-direction: column;
     gap: var(--sh-space-6);
+    overflow-y: auto;
 }
 
 .sh-topbar {
