@@ -57,3 +57,7 @@ Homestead.yaml
 /.php-cs-fixer.cache
 /.php-cs-fixer.php
 /.phpactor.json
+
+/storage/framework/views/*.php
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
