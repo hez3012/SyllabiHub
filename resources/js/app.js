@@ -1,1 +1,75 @@
-//
+import * as bootstrap from 'bootstrap';
+import Alpine from 'alpinejs';
+import {
+    createIcons,
+    Search,
+    Menu,
+    X,
+    ChevronDown,
+    ChevronRight,
+    ChevronLeft,
+    Check,
+    CircleAlert,
+    Info,
+    TriangleAlert,
+    FileText,
+    LayoutDashboard,
+    Users,
+    Settings,
+    Shield,
+    BookOpen,
+    Upload,
+    Download,
+    Eye,
+    Trash2,
+    Plus,
+    ArrowLeft,
+    ArrowRight,
+    ExternalLink,
+    Clock,
+    Lock,
+    FolderOpen,
+    History,
+    CheckCircle2,
+    XCircle,
+} from 'lucide';
+
+window.bootstrap = bootstrap;
+window.Alpine = Alpine;
+
+Alpine.start();
+
+createIcons({
+    icons: {
+        Search,
+        Menu,
+        X,
+        ChevronDown,
+        ChevronRight,
+        ChevronLeft,
+        Check,
+        CircleAlert,
+        Info,
+        TriangleAlert,
+        FileText,
+        LayoutDashboard,
+        Users,
+        Settings,
+        Shield,
+        BookOpen,
+        Upload,
+        Download,
+        Eye,
+        Trash2,
+        Plus,
+        ArrowLeft,
+        ArrowRight,
+        ExternalLink,
+        Clock,
+        Lock,
+        FolderOpen,
+        History,
+        CheckCircle2,
+        XCircle,
+    },
+});

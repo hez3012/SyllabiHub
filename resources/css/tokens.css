@@ -1,0 +1,64 @@
+:root {
+    /* Brand — deep institutional red */
+    --sh-red-900: #5e070c;
+    --sh-red-800: #7a0c12;
+    --sh-red-700: #8b1116;
+    --sh-red-600: #a3181f;
+    --sh-red-50: #fdf2f2;
+
+    /* Ink and neutrals */
+    --sh-ink-900: #1f2328;
+    --sh-ink-700: #3d444d;
+    --sh-ink-500: #5b6470;
+    --sh-ink-400: #8a929c;
+    --sh-ink-300: #b8bec6;
+
+    --sh-surface: #ffffff;
+    --sh-surface-soft: #f7f7f8;
+    --sh-surface-muted: #f1f2f4;
+    --sh-border: #e3e6ea;
+    --sh-border-strong: #cdd3da;
+
+    /* Semantic states */
+    --sh-success: #1e7a46;
+    --sh-success-soft: #e9f6ef;
+    --sh-warning: #b7791f;
+    --sh-warning-soft: #fdf6e7;
+    --sh-danger: #b42318;
+    --sh-danger-soft: #fdeceb;
+    --sh-info: #1d5fa8;
+    --sh-info-soft: #eaf2fb;
+
+    /* Type */
+    --sh-font-heading: "Poppins", "Segoe UI", system-ui, sans-serif;
+    --sh-font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --sh-font-mono: "Cascadia Code", "Consolas", monospace;
+
+    /* Spacing — 4px base */
+    --sh-space-1: 4px;
+    --sh-space-2: 8px;
+    --sh-space-3: 12px;
+    --sh-space-4: 16px;
+    --sh-space-5: 20px;
+    --sh-space-6: 24px;
+    --sh-space-8: 32px;
+    --sh-space-10: 40px;
+    --sh-space-12: 48px;
+    --sh-space-16: 64px;
+
+    /* Radius, elevation, focus */
+    --sh-radius-sm: 6px;
+    --sh-radius-md: 10px;
+    --sh-radius-lg: 14px;
+    --sh-radius-pill: 999px;
+
+    --sh-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+    --sh-shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
+    --sh-shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.12);
+    --sh-focus: 0 0 0 3px rgba(139, 17, 22, 0.28);
+
+    /* Layout */
+    --sh-header-height: 64px;
+    --sh-sidebar-width: 264px;
+    --sh-content-max: 1120px;
+}
