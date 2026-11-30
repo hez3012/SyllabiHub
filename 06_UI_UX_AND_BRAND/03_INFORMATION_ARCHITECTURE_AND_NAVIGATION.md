@@ -34,7 +34,8 @@ Direct FRRS login by itself must remain on the FRRS dashboard. Automatic return 
 
 ## Authenticated SyllabiHub shell
 
-- Display the role/context corresponding to the selected FRRS role (`faculty` → Faculty; `admin` → Admin; `director` → Director; `superadmin` → Super Admin).
+- Display the role/context corresponding to the selected FRRS role (`faculty` → Faculty; `admin` → Admin; `director` → Director; `superadmin` → Super Admin), for example "Signed in as: Super Admin (via FRRS)".
+- Offer **`Switch role in FRRS`**, which navigates in the same tab to FRRS role selection. This is navigation only; SyllabiHub never provides its own role picker.
 - Show **`Go back to FRRS`** as the return action.
 - Do not show a normal SyllabiHub Logout control; FRRS is the sole normal login/logout authority.
 - The return action is navigation only. It must not invalidate the FRRS context or SyllabiHub session.
@@ -63,11 +64,14 @@ Only for authorized app administrators:
 - Internal template mapping/readiness where approved.
 - Restricted SyllabiHub audit trail.
 
+The Director profile additionally receives the **review queue** and the publication state of each
+submitted syllabus; Super Admin can withdraw a published version.
+
 Do not expose FRRS account management, role assignment or official template editing here.
 
 ## Public area
 
-Public search → course/result list → availability indicator → current/historical approved version list → document view/download. If no approved version is present, show the approved unavailability notice and return-to-search action. Do not show internal status labels or private metadata.
+Public search → course/result list → availability indicator → current/historical published version list → document view/download. If no published version is present, show the availability notice and return-to-search action. Do not show internal status labels or private metadata.
 
 ## Capstone-only area
 
@@ -76,3 +80,13 @@ The full Dashboard and AI-assisted controls are absent from FoR. They may be int
 ## Navigation authorization
 
 Navigation visibility follows the SyllabiHub permission matrix for user experience, but every route/data action must enforce authorization server-side. A hidden navigation item is not an access control. Public browsing is a separate anonymous route group.
+
+## Implemented authenticated navigation (2026-12-02)
+
+The authenticated shell now exposes only destinations the current profile may use: Overview, Modules,
+My workspaces (`workspace.view`), Templates and documents (any template view key), Submission handoffs
+(own or oversight), Academic oversight, Maintenance (`maintenance.view`), Audit trail, System
+configuration (`system_config.view`), Public catalogue (`public_catalogue.view`), plus the governance
+group for Super Admin (or a delegated Admin for overrides). Every destination is re-authorized
+server-side; hiding a link is not the boundary. The public area remains `/public/catalogue` with no
+login.

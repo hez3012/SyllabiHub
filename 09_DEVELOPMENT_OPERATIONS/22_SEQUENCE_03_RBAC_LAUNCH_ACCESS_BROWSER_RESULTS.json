@@ -1,0 +1,332 @@
+{
+    "generatedAt": "2026-11-30T15:18:01.001Z",
+    "finishedAt": "2026-11-30T15:18:28.144Z",
+    "environment": {
+        "frrs": "http://localhost:8000 (frrs_rbac_browser, 127.0.0.1:3307)",
+        "syllabihub": "http://localhost:8001 (syllabihub_rbac_browser, 127.0.0.1:3307)",
+        "browser": "installed Chrome via DevTools Protocol"
+    },
+    "summary": {
+        "total": 18,
+        "passed": 18,
+        "failed": 0
+    },
+    "checks": [
+        {
+            "name": "role_faculty_workspace_profile",
+            "pass": true,
+            "detail": "Faculty / 19 permissions",
+            "phase": "roles"
+        },
+        {
+            "name": "role_faculty_rbac_checklists_status",
+            "pass": true,
+            "detail": "HTTP 403",
+            "phase": "roles"
+        },
+        {
+            "name": "role_faculty_sidebar_launcher_visible",
+            "pass": true,
+            "detail": "active_role=faculty",
+            "phase": "roles"
+        },
+        {
+            "name": "role_director_workspace_profile",
+            "pass": true,
+            "detail": "Director / 6 permissions",
+            "phase": "roles"
+        },
+        {
+            "name": "role_director_rbac_checklists_status",
+            "pass": true,
+            "detail": "HTTP 403",
+            "phase": "roles"
+        },
+        {
+            "name": "role_director_sidebar_launcher_visible",
+            "pass": true,
+            "detail": "active_role=director",
+            "phase": "roles"
+        },
+        {
+            "name": "role_admin_workspace_profile",
+            "pass": true,
+            "detail": "Admin / 11 permissions",
+            "phase": "roles"
+        },
+        {
+            "name": "role_admin_rbac_checklists_status",
+            "pass": true,
+            "detail": "HTTP 403",
+            "phase": "roles"
+        },
+        {
+            "name": "role_admin_sidebar_launcher_visible",
+            "pass": true,
+            "detail": "active_role=admin",
+            "phase": "roles"
+        },
+        {
+            "name": "role_superadmin_workspace_profile",
+            "pass": true,
+            "detail": "Super Admin / 15 permissions",
+            "phase": "roles"
+        },
+        {
+            "name": "role_superadmin_rbac_checklists_status",
+            "pass": true,
+            "detail": "HTTP 200",
+            "phase": "roles"
+        },
+        {
+            "name": "role_superadmin_sidebar_launcher_visible",
+            "pass": true,
+            "detail": "active_role=superadmin",
+            "phase": "roles"
+        },
+        {
+            "name": "role_switch_revokes_old_faculty_context",
+            "pass": true,
+            "detail": "revoked_reason=role_changed present for a faculty context",
+            "phase": "role_switch"
+        },
+        {
+            "name": "role_switch_old_workspace_denied",
+            "pass": true,
+            "detail": "title=Access not authorized - SyllabiHub",
+            "phase": "role_switch"
+        },
+        {
+            "name": "role_switch_new_director_handoff",
+            "pass": true,
+            "detail": "Director via sidebar launcher after switch",
+            "phase": "role_switch"
+        },
+        {
+            "name": "launch_access_denied_launcher_hidden",
+            "pass": true,
+            "detail": "launcher absent for Director with launch.access denied",
+            "phase": "launch_access"
+        },
+        {
+            "name": "launch_access_denied_direct_authorize_rejected",
+            "pass": true,
+            "detail": "redirected to FRRS home with role error",
+            "phase": "launch_access"
+        },
+        {
+            "name": "launch_access_restored",
+            "pass": true,
+            "detail": "launcher visible and Director workspace reachable after restore",
+            "phase": "launch_access"
+        }
+    ],
+    "rolePermissions": {
+        "faculty": {
+            "profile": {
+                "label": "Faculty",
+                "key": "faculty"
+            },
+            "permissions": [
+                "launch.access",
+                "workspace.view",
+                "workspace.create",
+                "documents.view",
+                "documents.create",
+                "documents.update",
+                "documents.archive",
+                "revisions.view",
+                "revisions.compare",
+                "revisions.restore",
+                "templates.source.view",
+                "templates.mapping.view",
+                "templates.readiness.view",
+                "documents.generate.pdf",
+                "documents.generate.docx",
+                "documents.download",
+                "handoff.initiate",
+                "handoff.view_own_status",
+                "handoff.retry_own"
+            ],
+            "rbacChecklistsStatus": 403
+        },
+        "director": {
+            "profile": {
+                "label": "Director",
+                "key": "director"
+            },
+            "permissions": [
+                "launch.access",
+                "workspace.oversight.view",
+                "templates.mapping.view",
+                "templates.readiness.view",
+                "handoff.oversight.view",
+                "public_catalogue.sync_status.view"
+            ],
+            "rbacChecklistsStatus": 403
+        },
+        "admin": {
+            "profile": {
+                "label": "Admin",
+                "key": "admin"
+            },
+            "permissions": [
+                "launch.access",
+                "workspace.view",
+                "workspace.oversight.view",
+                "templates.source.view",
+                "templates.mapping.view",
+                "templates.mapping.manage",
+                "templates.readiness.view",
+                "templates.readiness.manage",
+                "handoff.oversight.view",
+                "maintenance.view",
+                "public_catalogue.sync_status.view"
+            ],
+            "rbacChecklistsStatus": 403
+        },
+        "superadmin": {
+            "profile": {
+                "label": "Super Admin",
+                "key": "superadmin"
+            },
+            "permissions": [
+                "launch.access",
+                "rbac.profiles.view",
+                "rbac.profiles.manage",
+                "rbac.overrides.view",
+                "rbac.overrides.manage",
+                "rbac.overrides.delegate",
+                "maintenance.view",
+                "maintenance.manage",
+                "maintenance.bypass",
+                "audit.view",
+                "audit.export",
+                "system_config.view",
+                "system_config.manage",
+                "public_catalogue.sync_status.view",
+                "public_catalogue.maintenance.manage"
+            ],
+            "rbacChecklistsStatus": 200
+        }
+    },
+    "roleSwitchContexts": [
+        {
+            "id": 1,
+            "role_key": "faculty",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 2,
+            "role_key": "director",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 3,
+            "role_key": "admin",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 4,
+            "role_key": "superadmin",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 5,
+            "role_key": "faculty",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 6,
+            "role_key": "director",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 7,
+            "role_key": "admin",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 8,
+            "role_key": "superadmin",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 9,
+            "role_key": "faculty",
+            "status": "revoked",
+            "revoked_reason": "role_changed"
+        },
+        {
+            "id": 10,
+            "role_key": "director",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 11,
+            "role_key": "director",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 12,
+            "role_key": "faculty",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 13,
+            "role_key": "director",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 14,
+            "role_key": "admin",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 15,
+            "role_key": "superadmin",
+            "status": "active",
+            "revoked_reason": null
+        },
+        {
+            "id": 16,
+            "role_key": "faculty",
+            "status": "revoked",
+            "revoked_reason": "role_changed"
+        },
+        {
+            "id": 17,
+            "role_key": "director",
+            "status": "active",
+            "revoked_reason": null
+        }
+    ],
+    "counts": {
+        "frrs": {
+            "users": 1,
+            "sessions": 15,
+            "codes": 18,
+            "contexts": 18,
+            "outbox": 2
+        },
+        "syllabihub": {
+            "transactions": 18,
+            "contexts": 18,
+            "active_contexts": 16,
+            "audit_events": 9
+        }
+    }
+}

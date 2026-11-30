@@ -1,8 +1,8 @@
 ---
 title: "API and Integration Contracts"
-status: "UNRESOLVED"
+status: "APPROVED_DIRECTION_WITH_IMPLEMENTATION_EVIDENCE"
 phase: "FoR M1/M2"
-reviewed: "2026-11-29"
+reviewed: "2026-12-01"
 sources:
   - "SyllabiHub - Chapter 1 [Draft v5].pdf, pp. 1-6 and 17"
   - "SyllabiHub New Conversation Pack, 02_FRRS_LOCAL_INSPECTION_AND_SECURITY_NOTES.md"
@@ -20,6 +20,8 @@ related:
 
 The local FRRS source snapshot `FRRS(2).zip` at commit `8fe46d7` was inspected. It contains existing local authentication and role-selection routes, but no SyllabiHub launch or one-time handoff issue/redemption route. No SyllabiHub handoff, template retrieval, submission intake, receipt, approval synchronization or public-eligibility endpoint is confirmed. The archive contains a raw `.env` and is not redistributed. The following is a **contract inventory to verify**, not an API specification. Do not invent URI, route name, method, payload field, status code or token format.
 
+> **Status update (2026-12-01).** The handoff contract was subsequently approved as revision 8 and implemented locally (Sequence 03); the owner has directed its **redevelopment** (`DEC-093`). The submission-receipt endpoint is now **approved for local implementation** (`DEC-090`). The public-eligibility contract (API-005) is replaced by the Director review decision (`DEC-082`, `DEC-083`). The inventory below is retained as the verification checklist for the rebuild.
+
 ## Contract inventory
 
 | Contract ID | Direction | Purpose | Required evidence to finalize | Status |
@@ -28,7 +30,8 @@ The local FRRS source snapshot `FRRS(2).zip` at commit `8fe46d7` was inspected. 
 | API-002 | SyllabiHub → FRRS | Retrieve applicable master template and academic context | Actual authenticated route/model, filters, source version/status, file retrieval permission | `UNRESOLVED` |
 | API-003 | SyllabiHub → FRRS | Submit prepared DOCX package | Existing FRRS intake route, required metadata, file constraints, receipt identifier | `UNRESOLVED` |
 | API-004 | FRRS → SyllabiHub or SyllabiHub → FRRS | Receipt/review/approval/decline status | Authoritative status source, push/pull mechanism, auth and reconciliation | `UNRESOLVED` |
-| API-005 | FRRS → SyllabiHub | Approved version and public eligibility sync | Approval reference, version, public flag/source, history behavior | `UNRESOLVED` |
+| API-005 | FRRS → SyllabiHub | Publication sync and optional institutional approval reference | Recorded Director review decision; optional FRRS approval reference; no public-eligibility flag exists in FRRS (verified) | `REPLACED` by `DEC-082`/`DEC-083` |
+| API-006 | SyllabiHub → FRRS | Read-only retrieval of the HAP course syllabus template file and metadata | Course/term reference, file stream or signed reference, content hash, source status `template` | `APPROVED` (`DEC-107`) |
 
 ## Minimum contract fields to agree (not literal names)
 
@@ -38,7 +41,7 @@ The local FRRS source snapshot `FRRS(2).zip` at commit `8fe46d7` was inspected. 
 - Template reference, version/status, program/course/term link and authorized content/file retrieval.
 - Submission package: DOCX artifact, source revision reference, course/term/template identifiers and safe correlation/idempotency key.
 - FRRS receipt identifier and authoritative status transitions.
-- Approval/version reference and public eligibility data.
+- Recorded review approval/version reference and optional FRRS institutional approval reference.
 - Error categories and retry/reconciliation behavior.
 
 ## Implementation rules

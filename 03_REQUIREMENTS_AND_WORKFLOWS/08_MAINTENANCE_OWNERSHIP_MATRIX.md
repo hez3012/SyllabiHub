@@ -33,8 +33,8 @@ Maintenance is not a reason to duplicate FRRS administration. FRRS remains respo
 | SyllabiHub local app configuration | SyllabiHub | Maintain approved non-secret settings | Secrets are handled separately; no raw secret display |
 | Working document and revision | SyllabiHub | User workspace controls and lifecycle | No FRRS ownership or external edits of drafts |
 | Audit retention policy | Institutional policy + SyllabiHub implementation | Apply only after written retention decision | No invented period; OPEN-013 |
-| Public eligibility policy | Institution/FRRS official status source | Consume explicit approved flag/reference | Default deny if not confirmed; OPEN-012 |
-| Official submission/approval | FRRS | Initiate controlled handoff, track status evidence | No SyllabiHub approval/review module clone |
+| Public eligibility policy | SyllabiHub Director review decision (publication gate) + institution/FRRS institutional record | Consume the recorded review decision; record an FRRS reference separately only when verified | Do not invent an eligibility flag; do not describe SyllabiHub review as FRRS approval; default deny (`DEC-082`, `DEC-083`) |
+| Official submission/approval | FRRS | Initiate controlled handoff, track receipt evidence; record the Director's publication decision separately | Director review is a SyllabiHub publication gate, not an FRRS approval clone; no claim of FRRS receipt without a verified receipt (`DEC-082`, `DEC-090`) |
 
 ## Approved SyllabiHub-only Maintenance catalogue (direction approved)
 
@@ -54,7 +54,7 @@ SyllabiHub has an independent Maintenance module. It must never change or contro
 | Individual account overrides | Explicit allow/deny adjustments for a mapped FRRS identity in SyllabiHub | Does not create an institutional account; cannot exceed the operator's delegation ceiling; precedence must be approved. |
 | Template mapping and readiness | Inspect mapped SyllabiHub representation, validation issues and its own readiness lifecycle | FRRS/HAP remains source-template owner; no editing official FRRS master files/status. |
 | Document processing configuration | Display approved file-type/size constraints and generator availability/config status | Values must be approved; no unbounded arbitrary configuration; no retention period until written policy. |
-| Public catalogue operations | Optional global SyllabiHub public-view maintenance switch and catalogue sync health | A global OFF switch may suppress public access; it must not grant public eligibility to individual syllabus versions. Eligibility must come from FRRS/institutional authority. |
+| Public catalogue operations | Optional global SyllabiHub public-view maintenance switch and catalogue sync health | A global OFF switch may suppress public access; it must not grant publication to individual syllabus versions. Publication comes only from a recorded review approval (`DEC-082`, `DEC-083`). |
 | Integration health | Read-only local/FRRS connection status, last successful sync, safe error/correlation summaries | Never display client secrets/tokens or provide a free-form production endpoint editor. |
 | SyllabiHub audit viewer | Search/filter SyllabiHub security and business events under narrow permission | Separate from FRRS audit; never include passwords, tokens or full document bodies. |
 | SyllabiHub backup/restore operations | Future app-owned DB/file backup status and controlled restore process | Must affect only SyllabiHub resources; restore requires explicit approval and tested rollback. |

@@ -19,7 +19,7 @@ related:
 
 ## Context
 
-SyllabiHub is a separate web application that complements the institutional FRRS. It receives identity, role-selection and academic-context authority from FRRS; it owns faculty drafting and processing; FRRS retains official submission and approval. It also exposes a public view limited to approved and public-eligible syllabus versions.
+SyllabiHub is a separate web application that complements the institutional FRRS. It receives identity, role-selection and academic-context authority from FRRS; it owns faculty drafting and processing; FRRS retains official submission and institutional approval. The Director's SyllabiHub review decision gates publication to the public catalogue. FRRS institutional approval, when it exists, is recorded as a separate fact.
 
 ```mermaid
 flowchart LR
@@ -29,9 +29,10 @@ flowchart LR
   Faculty -->|Author, save, generate, confirm handoff| SH
   SH -->|Submission package / request| FRRS
   FRRS -->|Receipt, review, decision status| SH
-  SH -->|Approved + public-eligible versions only| Public[Public Viewer]
+  SH -->|Versions with a recorded review approval, not private| Public[Public Viewer]
   HAP[HAP] -->|Official master template management| FRRS
   Director[Dean / Director] -->|Institutional review / oversight| FRRS
+  Director -->|Review decision on submitted syllabus| SH
   Admin[Authorized SyllabiHub Admin] -->|SyllabiHub roles/config/audit| SH
 ```
 
@@ -45,7 +46,7 @@ The flowchart shows intended responsibilities and interactions. It does not impl
 4. **Faculty workspace:** course/term workspace, editor, save/recovery, working revisions and search.
 5. **Document processing:** readiness checks; PDF preview and DOCX generation tracked separately; private file storage.
 6. **Submission orchestration:** faculty confirmation; package validation; FRRS handoff; receipt/decision synchronization.
-7. **Public catalogue:** anonymous search, availability and approved/public eligible file/version access.
+7. **Public catalogue:** anonymous search, availability and access to published versions holding a recorded review approval.
 8. **Maintenance and audit:** SyllabiHub-specific app permissions/configuration; event catalogue and restricted read access.
 
 ## Architectural constraints

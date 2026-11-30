@@ -47,6 +47,10 @@ SyllabiHub maintains its own application audit trail. This is not the same as th
 | AUD-017 | Public approved version published/unpublished | Approved version ref, eligibility decision/reference, outcome | Any draft/private fields |
 | AUD-018 | Restricted resource access denied | Actor/anonymous context, resource ref, safe reason | Raw request secrets or document content |
 | AUD-019 | Administrative audit view/export | Viewer actor, filter scope, export outcome | Audit data copied into general logs |
+| AUD-020 | Syllabus review decision recorded | Submission/revision ref, decision (`approved`/`rejected`), Director context ref, bounded comment ref, correlation ref, outcome | Full syllabus body, comments containing sensitive third-party data |
+| AUD-021 | Syllabus version published | Version ref, decision ref, publication time, acting context, correlation ref | Private draft fields |
+| AUD-022 | Syllabus version withdrawn | Version ref, decision ref, withdrawing Super Admin context, reason code, correlation ref | Deleted history or private body content |
+| AUD-023 | Publication suppressed (keep private) | Version ref, decision ref, acting context, correlation ref | Confidential classification details beyond the reason code |
 
 ## Access and tamper protection
 

@@ -70,6 +70,73 @@ This matrix is the index connecting requirements to approved decisions, implemen
 | FR-045 Conditional FRRS login return | DEC-057 | `04_SYSTEM_ARCHITECTURE/05_AUTHENTICATION_HANDOFF_DESIGN.md` | TEST-070 |
 | FR-046 Selected-role mapping and display | DEC-054 | `04_SYSTEM_ARCHITECTURE/10_FRRS_ROLE_TO_SYLLABIHUB_ROLE_MAPPING.md`, `07_AUTHORIZATION_AND_RBAC_ARCHITECTURE.md` | TEST-071 |
 | FR-047 Go back to FRRS; FRRS-driven revocation | DEC-056, DEC-062 | `04_SYSTEM_ARCHITECTURE/06_SESSION_LOGOUT_AND_REVOCATION.md` | TEST-067, TEST-072 |
-| FR-048 Configurable role checklists + context overrides | DEC-055 | `03_REQUIREMENTS_AND_WORKFLOWS/07_RBAC_AND_PERMISSION_MATRIX.md`, `04_SYSTEM_ARCHITECTURE/07_AUTHORIZATION_AND_RBAC_ARCHITECTURE.md` | TEST-073 |
+| FR-048 Configurable role checklists + context overrides | DEC-055, DEC-072, DEC-073, DEC-074 | `03_REQUIREMENTS_AND_WORKFLOWS/07_RBAC_AND_PERMISSION_MATRIX.md`, `04_SYSTEM_ARCHITECTURE/07_AUTHORIZATION_AND_RBAC_ARCHITECTURE.md` | TEST-073, TEST-074, TEST-075, TEST-076, TEST-077 |
 
 The direct selected-role mapping, profile checklist categories, Super Admin-only global checklist management, bounded Admin override delegation, and Super Admin governance protection are approved. The proposed per-action default checkbox values and exact allow/deny conflict rule remain identified for user review before RBAC coding (`OPEN-030`, `OPEN-031`).
+
+### Implementation evidence (2026-11-30)
+
+`DEC-072`–`DEC-075` are implemented and locally executed. SyllabiHub full suite **60 passed / 265 assertions**; focused RBAC/handoff **25 passed / 156 assertions**; FRRS full suite **38 passed / 320 assertions**; focused FRRS **15 passed / 210 assertions**; browser **18/18**. Evidence: `09_DEVELOPMENT_OPERATIONS/22_SEQUENCE_03_RBAC_AND_LAUNCH_ACCESS_REPORT.md`. Individual `PROPOSED_DEFAULT` grants and resource scopes remain fail-closed.
+
+## RBAC catalogue and module enforcement traceability (2026-12-01)
+
+| Requirement | Decision | Implementation | Test evidence | Remaining issue |
+|---|---|---|---|---|
+| FR-029 Super Admin-only global checklists | DEC-066, DEC-070, DEC-076 | `/rbac/checklists` gated by `rbac.profiles.view`/`manage`; protected governance keys skipped; transaction guard | `PermissionCatalogueTest::test_governance_keys_are_protected_and_cannot_be_removed_by_a_crafted_post`; browser checklist save/restore | Individual `PROPOSED_DEFAULT` values remain configurable baseline |
+| FR-030 Account overrides | DEC-067, DEC-074 | `/rbac/overrides` with delegation-bound Admin scope and effective-permission preview | `ModuleEnforcementTest` admin scope/deny tests; browser Admin override creation | Root feature complete; no production identity |
+| FR-036 Server-side enforcement | DEC-073, DEC-076 | `EnsureFrrsContextIsValid`, `EnsurePermission`, `EnsureModuleAccess`, controller re-checks | 77-test suite incl. direct-URL `403`; browser module denial | Concrete later-module operations must add their own checks |
+| FR-044 Sidebar launch | DEC-057, DEC-063, DEC-069, DEC-078 | FRRS `canLaunchFromSidebar()` + signed `launch-access` | Live probe (4 roles) + 43-check browser run | Local runtime depends on both integration flags and migrated schema (`RISK-013`) |
+| FR-046 Selected-role mapping | DEC-054, DEC-064, DEC-075 | One `AuthContext` per selected role; role switch revokes | Browser role switch: old context denied, new Super Admin profile | None locally |
+| FR-048 Configurable checklists + overrides | DEC-055, DEC-072, DEC-073, DEC-074, DEC-076 | 62-key catalogue, 248 defaults, evaluator + scope helpers | `PermissionCatalogueTest` (7), `ModuleEnforcementTest` (10) | `OPEN-012`, `OPEN-013` unresolved |
+| FR-049 Protected governance | DEC-070, DEC-076 | `GOVERNANCE_KEYS` non-overrideable + save guard | Crafted-post test; governance path intact | Recovery only through FRRS `superadmin` |
+| FR-050 Bounded delegation | DEC-067, DEC-074 | `rbac_delegations` + `delegationFor()` exact-bound matching | Expiry/revocation tests; browser create→scope→revoke | Production delegation review policy open |
+| Nine-module surface (Module 1–9) | DEC-076, DEC-077 | `ModuleRegistry` + `/modules/{module}` | `ModuleEnforcementTest` (10) + browser matrix | Modules 2/3/4/6/9 are permission-surface only; no domain features yet |
+
+### Implementation evidence (2026-12-01)
+
+SyllabiHub full suite **77 passed / 927 assertions**; FRRS full suite **38 passed / 320 assertions**
+(14 pre-existing deprecations); browser **43/43**. Evidence:
+`09_DEVELOPMENT_OPERATIONS/23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_REPORT.md` and
+`23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_BROWSER_RESULTS.json`.
+
+Documented-only or partially implemented: Modules 2, 3, 4, 6 and 9 have no domain feature yet, so only
+their module/action permission surface is verified. `OPEN-012` (public eligibility) and `OPEN-013`
+(retention) were unresolved at this revision but are superseded by the review-decision resolution below;
+production identity and institutional approval remain unresolved.
+## Full application traceability (2026-12-02)
+
+| Requirement | Module | Implementation | Test evidence | Status |
+|---|---|---|---|---|
+| FR-001–FR-005 | Shell | Three-choice homepage; static IDP; verified handoff | Browser `public_home_three_choices`, `public_idp_static`; FRRS suite | `TESTED_PASS` (local) |
+| FR-006 | 1 | Workspace list/create with course/term/program | `SyllabusWorkflowTest` workspace test | `TESTED_PASS` (local) |
+| FR-010–FR-013 | 1 | Editor, autosave, manual save, checkpoints | Autosave/save tests + browser | `TESTED_PASS` (local) |
+| FR-014–FR-016 | 1 | Immutable revisions, compare, restore-as-new | Restore test + browser r1 | `TESTED_PASS` (local) |
+| FR-009 | 2 | Five-state technical readiness lifecycle | Template lifecycle test + browser | `TESTED_PASS` (local) |
+| FR-019–FR-022 | 2 | PDF upload/preview; DOCX generate/download; independent statuses; DOCX prerequisite | DOCX test + handoff test + browser | `TESTED_PASS` (local); PDF generation blocked by `OPEN-017` |
+| FR-023–FR-024 | 3 | Attempt vs receipt separation; no local approval | Handoff test (blocked) + browser | `PARTIAL`; no FRRS receipt endpoint |
+| FR-033 | 4 | Aggregate oversight + export | Oversight test + browser | `TESTED_PASS` (local) |
+| FR-031 | 6 | Notices, read-only mode, bypass | Maintenance test + browser | `TESTED_PASS` (local) |
+| FR-032 | 7 | Audit trail (preserved) + new module events | Existing audit tests | `TESTED_PASS` (local) |
+| FR-025–FR-028 | 9 | Catalogue presentation + public browse; no official file | Catalogue test + browser | `PARTIAL`; `OPEN-012` unresolved |
+| FR-034, FR-037 | 2/3 | Failure preserves revision/DOCX; provenance links | Readiness + artifact tests | `TESTED_PASS` (local) |
+| FR-035/039 | 2 | Archive not delete; month/year capture via term + timestamps | Schema + archive test | `PARTIAL`; retention `OPEN-013` |
+| FR-038 | Public | Drafts/private files not public | Public boundary browser check | `TESTED_PASS` (local) |
+
+Suites: SyllabiHub **92 passed / 1018 assertions**; FRRS **38 passed / 320 assertions**; browser **41/41**.
+Evidence: `09_DEVELOPMENT_OPERATIONS/24_FULL_APPLICATION_REPORT.md` and
+`24_FULL_APPLICATION_BROWSER_RESULTS.json`.
+
+## Review-decision traceability (2026-12-01)
+
+| Requirement | Decision | Design reference | Planned test | Status |
+|---|---|---|---|---|
+| FR-051 Director review decision | `DEC-082` | `03_REQUIREMENTS_AND_WORKFLOWS/07` §12; `04` UC-008 / WF-008 | TEST-078 | Not yet implemented |
+| FR-052 Auto-publish on approval | `DEC-083` | `03` §12; `04` WF-008 | TEST-079 | Not yet implemented |
+| FR-053 Super Admin withdrawal | `DEC-083` | `03` §12 | TEST-080 | Not yet implemented |
+| FR-054 Review/publication modal | `DEC-084` | `06_UI_UX_AND_BRAND/04`; `03` §12 | TEST-081 | Not yet implemented |
+| FR-025 publication history | `DEC-083` | `03` §12 | TEST-025 (revised) | Partial — catalogue presentation only |
+
+**Rules applied by this revision:** `BR-004`, `BR-027`, `BR-029`, `BR-056`–`BR-061`, `UC-008`, `WF-008`;
+RBAC keys `oversight.review.decide` and `public_catalogue.withdraw`; audit events `SYLLABUS_REVIEW_DECIDED`,
+`SYLLABUS_PUBLISHED`, `SYLLABUS_WITHDRAWN`. FRRS institutional approval remains a separate, unclaimed
+fact until a verified receipt exists (`DEC-090`).

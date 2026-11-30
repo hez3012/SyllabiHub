@@ -1,0 +1,406 @@
+﻿{
+    "startedAt":  "2026-11-30T16:57:43.673Z",
+    "roles":  {
+                  "faculty":  {
+                                  "workspace":  {
+                                                    "url":  "http://localhost:8001/workspace",
+                                                    "header":  "Authenticated profile: Faculty (faculty)",
+                                                    "profile":  {
+                                                                    "label":  "Faculty",
+                                                                    "key":  "faculty"
+                                                                },
+                                                    "count":  26
+                                                },
+                                  "rbacChecklistsStatus":  403,
+                                  "dashboard":  {
+                                                    "activeRole":  "faculty",
+                                                    "launcher":  [
+                                                                     {
+                                                                         "text":  "Enter to SyllabiHub",
+                                                                         "href":  "/syllabihub/authorize"
+                                                                     }
+                                                                 ]
+                                                }
+                              },
+                  "director":  {
+                                   "workspace":  {
+                                                     "url":  "http://localhost:8001/workspace",
+                                                     "header":  "Authenticated profile: Director (director)",
+                                                     "profile":  {
+                                                                     "label":  "Director",
+                                                                     "key":  "director"
+                                                                 },
+                                                     "count":  12
+                                                 },
+                                   "rbacChecklistsStatus":  403,
+                                   "dashboard":  {
+                                                     "activeRole":  "director",
+                                                     "launcher":  [
+                                                                      {
+                                                                          "text":  "Enter to SyllabiHub",
+                                                                          "href":  "/syllabihub/authorize"
+                                                                      }
+                                                                  ]
+                                                 }
+                               },
+                  "admin":  {
+                                "workspace":  {
+                                                  "url":  "http://localhost:8001/workspace",
+                                                  "header":  "Authenticated profile: Admin (admin)",
+                                                  "profile":  {
+                                                                  "label":  "Admin",
+                                                                  "key":  "admin"
+                                                              },
+                                                  "count":  17
+                                              },
+                                "rbacChecklistsStatus":  403,
+                                "dashboard":  {
+                                                  "activeRole":  "admin",
+                                                  "launcher":  [
+                                                                   {
+                                                                       "text":  "Enter to SyllabiHub",
+                                                                       "href":  "/syllabihub/authorize"
+                                                                   }
+                                                               ]
+                                              }
+                            },
+                  "superadmin":  {
+                                     "workspace":  {
+                                                       "url":  "http://localhost:8001/workspace",
+                                                       "header":  "Authenticated profile: Super Admin (superadmin)",
+                                                       "profile":  {
+                                                                       "label":  "Super Admin",
+                                                                       "key":  "superadmin"
+                                                                   },
+                                                       "count":  32
+                                                   },
+                                     "rbacChecklistsStatus":  200,
+                                     "dashboard":  {
+                                                       "activeRole":  "superadmin",
+                                                       "launcher":  [
+                                                                        {
+                                                                            "text":  "Enter to SyllabiHub",
+                                                                            "href":  "/syllabihub/authorize"
+                                                                        }
+                                                                    ]
+                                                   }
+                                 }
+              },
+    "moduleAccess":  {
+                         "faculty":  {
+                                         "workspace":  200,
+                                         "templates":  200,
+                                         "handoffs":  200,
+                                         "users":  200,
+                                         "configuration":  403,
+                                         "audit":  200,
+                                         "catalogue":  200,
+                                         "overrides":  403,
+                                         "delegations":  403,
+                                         "unknown":  404
+                                     },
+                         "adminWithoutDelegation":  {
+                                                        "overrides":  403,
+                                                        "usersModule":  403,
+                                                        "delegations":  403,
+                                                        "checklists":  403
+                                                    },
+                         "adminWithDelegation":  {
+                                                     "usersModule":  200,
+                                                     "overrides":  200,
+                                                     "hasScopeBanner":  true,
+                                                     "hasTarget":  true,
+                                                     "delegationsStillDenied":  403
+                                                 }
+                     },
+    "checklistEdit":  {
+                          "afterDeny":  {
+                                            "profile":  "director",
+                                            "key":  "workspace.oversight.view",
+                                            "effect":  "deny"
+                                        },
+                          "directorWorkspaceAfterDeny":  403
+                      },
+    "delegation":  {
+                       "rows":  [
+                                    {
+                                        "id":  2,
+                                        "delegatee_subject":  "2",
+                                        "target_subjects":  "[\"3\"]",
+                                        "target_profile_keys":  "[\"faculty\"]",
+                                        "revoked_at":  null,
+                                        "expires_at":  "2026-12-08 12:00:00"
+                                    }
+                                ],
+                       "overrideRows":  [
+                                            {
+                                                "id":  1,
+                                                "external_subject":  "3",
+                                                "role_key":  "faculty",
+                                                "permission_key":  "workspace.view",
+                                                "effect":  "deny",
+                                                "rbac_delegation_id":  2,
+                                                "revoked_at":  null
+                                            }
+                                        ]
+                   },
+    "roleSwitch":  {
+                       "switchResult":  {
+                                            "status":  200,
+                                            "location":  null
+                                        },
+                       "superWorkspace":  {
+                                              "url":  "http://localhost:8001/workspace",
+                                              "header":  "Authenticated profile: Super Admin (superadmin)",
+                                              "profile":  {
+                                                              "label":  "Super Admin",
+                                                              "key":  "superadmin"
+                                                          },
+                                              "count":  32
+                                          }
+                   },
+    "launchAccess":  {
+
+                     },
+    "cleanup":  {
+                    "reset":  true
+                },
+    "counts":  {
+                   "frrs":  {
+                                "users":  2,
+                                "sessions":  35,
+                                "codes":  32,
+                                "contexts":  32,
+                                "outbox":  1
+                            },
+                   "syllabihub":  {
+                                      "transactions":  35,
+                                      "contexts":  32,
+                                      "active_contexts":  31,
+                                      "audit_events":  35
+                                  }
+               },
+    "finishedAt":  "2026-11-30T16:58:29.181Z",
+    "summary":  {
+                    "total":  43,
+                    "passed":  43,
+                    "failed":  0
+                },
+    "checks":  [
+                   {
+                       "name":  "role_faculty_workspace_profile",
+                       "pass":  true,
+                       "detail":  "Faculty / 26 permissions"
+                   },
+                   {
+                       "name":  "role_faculty_rbac_checklists_status",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "role_faculty_sidebar_launcher_visible",
+                       "pass":  true,
+                       "detail":  "active_role=faculty"
+                   },
+                   {
+                       "name":  "role_director_workspace_profile",
+                       "pass":  true,
+                       "detail":  "Director / 12 permissions"
+                   },
+                   {
+                       "name":  "role_director_rbac_checklists_status",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "role_director_sidebar_launcher_visible",
+                       "pass":  true,
+                       "detail":  "active_role=director"
+                   },
+                   {
+                       "name":  "role_admin_workspace_profile",
+                       "pass":  true,
+                       "detail":  "Admin / 17 permissions"
+                   },
+                   {
+                       "name":  "role_admin_rbac_checklists_status",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "role_admin_sidebar_launcher_visible",
+                       "pass":  true,
+                       "detail":  "active_role=admin"
+                   },
+                   {
+                       "name":  "role_superadmin_workspace_profile",
+                       "pass":  true,
+                       "detail":  "Super Admin / 32 permissions"
+                   },
+                   {
+                       "name":  "role_superadmin_rbac_checklists_status",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "role_superadmin_sidebar_launcher_visible",
+                       "pass":  true,
+                       "detail":  "active_role=superadmin"
+                   },
+                   {
+                       "name":  "faculty_module_workspace_allowed",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "faculty_module_templates_allowed",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "faculty_module_users_self_profile",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "faculty_module_configuration_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "faculty_module_audit_own_allowed",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "faculty_rbac_overrides_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "faculty_rbac_delegations_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "unknown_module_not_found",
+                       "pass":  true,
+                       "detail":  "HTTP 404"
+                   },
+                   {
+                       "name":  "superadmin_checklist_page_rendered",
+                       "pass":  true,
+                       "detail":  "checklist page visible"
+                   },
+                   {
+                       "name":  "superadmin_checklist_uncheck_action",
+                       "pass":  true,
+                       "detail":  "director workspace.oversight.view unchecked"
+                   },
+                   {
+                       "name":  "checklist_change_persisted_deny",
+                       "pass":  true,
+                       "detail":  "{\"profile\":\"director\",\"key\":\"workspace.oversight.view\",\"effect\":\"deny\"}"
+                   },
+                   {
+                       "name":  "checklist_change_enforced_next_request",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "superadmin_checklist_restore_action",
+                       "pass":  true,
+                       "detail":  "director workspace.oversight.view re-checked"
+                   },
+                   {
+                       "name":  "checklist_change_persisted_allow",
+                       "pass":  true,
+                       "detail":  "{\"profile\":\"director\",\"key\":\"workspace.oversight.view\",\"effect\":\"allow\"}"
+                   },
+                   {
+                       "name":  "checklist_restore_enforced_next_request",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "admin_without_delegation_overrides_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "admin_without_delegation_users_module_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "admin_without_delegation_delegations_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "admin_without_delegation_checklists_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "delegation_created_by_superadmin",
+                       "pass":  true,
+                       "detail":  "1 delegation row(s)"
+                   },
+                   {
+                       "name":  "admin_with_delegation_users_module_allowed",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "admin_with_delegation_overrides_allowed",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   },
+                   {
+                       "name":  "admin_scope_banner_visible",
+                       "pass":  true,
+                       "detail":  "Targets: 3 ┬╖ Profiles: faculty ┬╖ Keys: 1 ┬╖ Expires: 2026-12-08T12:00:00+00:00"
+                   },
+                   {
+                       "name":  "admin_delegation_management_still_denied",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "admin_in_scope_override_created",
+                       "pass":  true,
+                       "detail":  "{\"id\":1,\"external_subject\":\"3\",\"role_key\":\"faculty\",\"permission_key\":\"workspace.view\",\"effect\":\"deny\",\"rbac_delegation_id\":2,\"revoked_at\":null}"
+                   },
+                   {
+                       "name":  "delegation_revoked_by_superadmin",
+                       "pass":  true,
+                       "detail":  "\"2026-11-30 16:58:21\""
+                   },
+                   {
+                       "name":  "revoked_delegation_removes_admin_authority",
+                       "pass":  true,
+                       "detail":  "HTTP 403"
+                   },
+                   {
+                       "name":  "role_switch_revokes_old_admin_context",
+                       "pass":  true,
+                       "detail":  "Access not authorized - SyllabiHub"
+                   },
+                   {
+                       "name":  "role_switch_superadmin_launcher_visible",
+                       "pass":  true,
+                       "detail":  "active_role=superadmin"
+                   },
+                   {
+                       "name":  "role_switch_new_superadmin_profile",
+                       "pass":  true,
+                       "detail":  "Super Admin / 32 permissions"
+                   },
+                   {
+                       "name":  "role_switch_superadmin_governance_allowed",
+                       "pass":  true,
+                       "detail":  "HTTP 200"
+                   }
+               ]
+}

@@ -1,0 +1,275 @@
+{
+  "generatedAt": "2026-11-30T11:47:15.948Z",
+  "checks": [
+    {
+      "name": "a_frrs_default_xsrf_issued",
+      "pass": true,
+      "detail": "cookie XSRF-TOKEN"
+    },
+    {
+      "name": "a_frrs_session_issued",
+      "pass": true,
+      "detail": "cookie FRRS_SESSION"
+    },
+    {
+      "name": "a_frrs_session_httponly",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_frrs_token_present_in_page",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_owned_xsrf_issued",
+      "pass": true,
+      "detail": "cookie SYLLABIHUB_XSRF"
+    },
+    {
+      "name": "a_sh_session_issued",
+      "pass": true,
+      "detail": "cookie SYLLABIHUB_SESSION"
+    },
+    {
+      "name": "a_sh_session_httponly",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_both_xsrf_cookies_coexist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_no_shared_cookie_name_overwrite",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_frrs_xsrf_not_overwritten_by_sh",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_frrs_session_not_overwritten_by_sh",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_xsrf_httponly_false",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_xsrf_path_root",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_xsrf_samesite_lax",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_xsrf_secure_false",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_session_cookie_names_distinct",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_session_cookie_values_distinct",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_token_present_in_page",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_xsrf_preserved_after_frrs_revisit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_frrs_session_still_present_after_sh_visit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_sh_session_preserved_after_frrs_revisit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_valid_frrs_csrf_post_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"formError\":null}"
+    },
+    {
+      "name": "a_cross_app_token_rejected_by_frrs",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/login\",\"title\":\"Page Expired\",\"expired\":true,\"formError\":null}"
+    },
+    {
+      "name": "a_missing_token_rejected_by_frrs",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/login\",\"title\":\"Page Expired\",\"expired\":true,\"formError\":null}"
+    },
+    {
+      "name": "a_invalid_token_rejected_by_frrs",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/login\",\"title\":\"Page Expired\",\"expired\":true,\"formError\":null}"
+    },
+    {
+      "name": "a_valid_sh_csrf_post_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"\",\"expired\":false,\"formError\":null}"
+    },
+    {
+      "name": "a_cross_app_token_rejected_by_sh",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"Page Expired\",\"expired\":true,\"formError\":null}"
+    },
+    {
+      "name": "a_missing_token_rejected_by_sh",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"Page Expired\",\"expired\":true,\"formError\":null}"
+    },
+    {
+      "name": "a_invalid_token_rejected_by_sh",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"Page Expired\",\"expired\":true,\"formError\":null}"
+    },
+    {
+      "name": "a_sh_functional_after_alternating",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_frrs_functional_after_alternating",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_both_tokens_final",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_both_tokens_still_present_final",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_token_cookie_names_distinct_final",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "a_frrs_logout_post_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/unauthorized\",\"title\":\"FRRS | 401 - Unauthorized\",\"expired\":false,\"formError\":null}"
+    },
+    {
+      "name": "a_frrs_logout_preserves_sh_csrf",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_sh_owned_xsrf_issued_first",
+      "pass": true,
+      "detail": "cookie SYLLABIHUB_XSRF"
+    },
+    {
+      "name": "b_no_frrs_xsrf_before_frrs_visit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_frrs_default_xsrf_issued",
+      "pass": true,
+      "detail": "cookie XSRF-TOKEN"
+    },
+    {
+      "name": "b_sh_xsrf_not_overwritten_by_frrs",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_both_xsrf_cookies_coexist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_both_sessions_coexist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_session_cookie_values_distinct",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_frrs_xsrf_preserved_after_sh_revisit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "b_valid_sh_csrf_post_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"\",\"expired\":false,\"formError\":null}"
+    },
+    {
+      "name": "b_valid_frrs_csrf_post_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"formError\":null}"
+    }
+  ],
+  "passed": 46,
+  "failed": 0,
+  "cookieInventory": [
+    {
+      "name": "SYLLABIHUB_XSRF",
+      "domain": "localhost",
+      "path": "/",
+      "sameSite": "Lax",
+      "secure": false,
+      "httpOnly": false,
+      "valueLength": 342
+    },
+    {
+      "name": "XSRF-TOKEN",
+      "domain": "localhost",
+      "path": "/",
+      "sameSite": "Lax",
+      "secure": false,
+      "httpOnly": false,
+      "valueLength": 342
+    },
+    {
+      "name": "FRRS_SESSION",
+      "domain": "localhost",
+      "path": "/",
+      "sameSite": "Lax",
+      "secure": false,
+      "httpOnly": true,
+      "valueLength": 342
+    },
+    {
+      "name": "SYLLABIHUB_SESSION",
+      "domain": "localhost",
+      "path": "/",
+      "sameSite": "Lax",
+      "secure": false,
+      "httpOnly": true,
+      "valueLength": 342
+    }
+  ]
+}

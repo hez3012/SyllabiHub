@@ -22,8 +22,8 @@ related:
 | App directory | Existing local checkout | Separate new app directory |
 | `.env` | Own file; never copy values | Own file; independently configured |
 | `APP_KEY` | Existing key stays local | Generate unique key for SyllabiHub |
-| Database | `frrs_staging_copy` (working copy); preserve `frrs_local` baseline | Dedicated SyllabiHub DB (exact name TBD) |
-| Sessions | Existing FRRS session store/cookie | Separate store/config + unique cookie name |
+| Database | `frrs_staging_copy` (working copy); preserve `frrs_local` baseline | Dedicated `syllabihub_local` database |
+| Sessions | Existing FRRS session store/cookie (`frrs-session`, derived from `APP_NAME`) | Separate store/config + explicit `SYLLABIHUB_SESSION` |
 | File storage | Existing local FRRS config | Separate private SyllabiHub storage |
 | Mail | Historical local setup uses log transport | Use log/fake transport during local development |
 | External services | No live FLSS/IDP/AWS/SMTP during local test without approval | No external integration unless explicitly approved |
@@ -33,6 +33,7 @@ related:
 - Local FRRS path recorded by the user: `C:\Laravel-Projects\FRRS`.
 - Supplied source snapshot: branch `syllabihub-integration`, commit `8fe46d7`; Laravel 12 / PHP `^8.2`.
 - Safe `.env` settings observed: `APP_ENV=local`, `APP_URL=http://localhost`, `DB_DATABASE=frrs_staging_copy`, `SESSION_DRIVER=database`, `MAIL_MAILER=log`.
+- **Runtime recheck 2026-12-01:** the local FRRS `.env` still has `APP_URL=http://localhost` **without a port**. Because the app runs on `localhost:8000`, any absolute redirect/callback built from `APP_URL` omits the port. Recommended minimal fix: set `APP_URL=http://localhost:8000` (owner approval required for an FRRS config change). Do **not** rename `SESSION_COOKIE`: `frrs-session` is already distinct from `SYLLABIHUB_SESSION`, and renaming it would invalidate existing sessions for no security benefit.
 - `SESSION_COOKIE` is not explicitly set in that `.env`; Laravel derives a default from `APP_NAME`.
 - The archive contains `.env` and is not safe to redistribute. Secret values were not read or reproduced.
 - The user's active local run behavior and DB connection must be rechecked before commands that could mutate data.
@@ -66,4 +67,4 @@ Browser cookies are scoped by host/path/domain, not by port. Both ports on `loca
 
 ## Non-negotiable exclusions
 
-No XAMPP. Do not point SyllabiHub DB to FRRS. Do not duplicate `.env` or APP_KEY. Do not run destructive FRRS migrations/seeders/reset/bulk SQL. Do not copy the separate environment reference file from FRRS into SyllabiHub. Do not display or log any `.env` values. Exact SyllabiHub version and DB names remain open (`OPEN-011`).
+No XAMPP. Do not point SyllabiHub DB to FRRS. Do not duplicate `.env` or APP_KEY. Do not run destructive FRRS migrations/seeders/reset/bulk SQL. Do not copy the separate environment reference file from FRRS into SyllabiHub. Do not display or log any `.env` values. SyllabiHub versions are confirmed locally (`OPEN-011` resolved) and the database is `syllabihub_local`; browser verification of cookie attributes and CSRF transport remains (`OPEN-026`, `OPEN-029`).

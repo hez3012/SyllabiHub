@@ -1,10 +1,12 @@
 ---
 title: "RBAC and Permission Matrix"
-status: "APPROVED_DIRECTION_WITH_PROPOSED_DEFAULT_CHECKLISTS"
+status: "APPROVED_WITH_FAIL_CLOSED_BASELINE"
 phase: "FoR M1/M2"
-reviewed: "2026-11-30"
+reviewed: "2026-12-01"
+revision: 11
 sources:
   - "User-approved FRRS active-role mapping and RBAC governance discussions, 2026-11-29 to 2026-11-30"
+  - "Owner resolution of D-25, OPEN-030 and OPEN-031, 2026-11-30 (`DEC-072`–`DEC-074`)"
   - "FRRS(2).zip, reviewed local snapshot branch `syllabihub-integration`, commit `8fe46d7`"
   - "SyllabiHub - Chapter 1 [Draft v5].pdf, pp. 13-14, 20-24"
   - "SyllabiHub - Chapter 2 [Draft v5].pdf, pp. 1-2, 5-6"
@@ -48,7 +50,7 @@ Each mapped role profile has a predefined checklist, grouped into the following 
 1. **Syllabus Workspace Management** — launch, workspace view/create, document access within permitted ownership/academic scope, revision view/compare/restore.
 2. **Template and Document Management** — source-template viewing, SyllabiHub template mapping/readiness management, PDF/DOCX generation and download.
 3. **Submission Handoff Monitoring** — faculty handoff initiation, own handoff status/retry, authorized oversight viewing of handoff status. Official receipt/review/approval remains FRRS-owned.
-4. **Academic Oversight and Review** — read-only oversight views where approved; no SyllabiHub action may impersonate FRRS's official review/approval authority.
+4. **Academic Oversight and Review** — read-only oversight views where approved, plus the Director's review decision that gates publication of a SyllabiHub-authored syllabus. The review decision is a SyllabiHub publication gate; it never impersonates or substitutes for FRRS's official review/approval authority (`DEC-082`).
 5. **User and Permission Management** — view permission profiles, manage global role checklists, manage individual context-scoped overrides subject to authority/delegation.
 6. **Maintenance Management** — SyllabiHub workspace maintenance, read-only mode, public catalogue maintenance, schedule/message settings and bypass.
 7. **Audit Trail Access** — view permitted SyllabiHub audit metadata and, if separately enabled, export permitted audit records.
@@ -56,6 +58,8 @@ Each mapped role profile has a predefined checklist, grouped into the following 
 9. **Public Catalogue Administration** — view SyllabiHub catalogue synchronization/publication state and operate SyllabiHub-owned public-catalogue maintenance; does not confer authority to approve a syllabus or decide FRRS public eligibility.
 
 ## 3. Permission vocabulary and identifiers
+
+> **Revision 10 supersedes this key list.** The implemented catalogue has 62 granular action keys with explicit scopes; see Section 11.3. The vocabulary below is retained as the original approved naming direction.
 
 Use explicit module/action keys. Names below are the recommended canonical vocabulary; OpenCode may refine naming only through a documented decision before implementation.
 
@@ -66,18 +70,20 @@ Use explicit module/action keys. Names below are the recommended canonical vocab
 | Revisions | `revisions.view`, `revisions.compare`, `revisions.restore` | View/compare own or explicitly scoped history; restore creates a new revision. |
 | Templates | `templates.source.view`, `templates.mapping.view`, `templates.mapping.manage`, `templates.readiness.view`, `templates.readiness.manage` | Source is read-only FRRS data; mapping/readiness changes apply only to SyllabiHub's representation/lifecycle. |
 | Document outputs | `documents.generate.pdf`, `documents.generate.docx`, `documents.download` | Generate/access output tied to an authorized revision; public document access is separately governed. |
-| Handoff | `handoff.initiate`, `handoff.view_own_status`, `handoff.retry_own`, `handoff.oversight.view` | Faculty-confirmed handoff; own status/retry; authorized read-only oversight. No `handoff.approve` permission exists in SyllabiHub. |
+| Handoff | `handoff.initiate`, `handoff.view_own_status`, `handoff.retry_own`, `handoff.oversight.view` | Faculty-confirmed handoff; own status/retry; authorized read-only oversight. Handoff has no approval permission; the separate Director review decision (`oversight.review.decide`) is a publication gate, not FRRS approval. |
 | RBAC | `rbac.profiles.view`, `rbac.profiles.manage`, `rbac.overrides.view`, `rbac.overrides.manage`, `rbac.overrides.delegate` | Global profile checklist governance and bounded individual override management. |
 | Maintenance | `maintenance.view`, `maintenance.manage`, `maintenance.bypass` | SyllabiHub-only controls. Integration revocation/health endpoints remain operational. |
 | Audit | `audit.view`, `audit.export` | Restricted SyllabiHub audit access; export is separately privileged. |
 | Configuration | `system_config.view`, `system_config.manage` | SyllabiHub-owned settings only. |
-| Public catalogue | `public_catalogue.sync_status.view`, `public_catalogue.maintenance.manage` | SyllabiHub sync visibility and maintenance, not official approval or public eligibility authority. |
+| Public catalogue | `public_catalogue.sync_status.view`, `public_catalogue.maintenance.manage`, `public_catalogue.withdraw` | SyllabiHub publication state, maintenance and withdrawal. Publication itself follows a recorded review decision; the catalogue keys do not decide approval. |
 
 Every permission is evaluated server-side and combined with an independent data-scope check. Permission to `documents.view` does not automatically grant access to every faculty member's documents.
 
 ## 4. Proposed initial role checklists
 
-The following is the **recommended starting configuration** for the four mapped profiles. It is intentionally classified `PROPOSED_DEFAULT` where exact module grants have not yet received a separate checkbox-by-checkbox sign-off. It gives OpenCode a coherent design target without silently presenting every suggested grant as an already-approved institutional policy.
+> **Revision 10 supersedes this default table.** The seeded defaults now follow the module/action catalogue in Section 11.3; notably `documents.archive` and `workspace.archive.own` are deny for Faculty because the approved matrix does not grant `A` there, and `maintenance.view` is allow for all four profiles.
+
+The following is the **fail-closed starting configuration** for the four mapped profiles (`DEC-073`). It preserves the approved nine categories and the documented matrix without inventing new grants. Values remain classified `PROPOSED_DEFAULT` where exact resource scope or a specific grant has not received separate checkbox-by-checkbox sign-off; those values seed the configurable checklist but are never a substitute for operation-level data-scope checks.
 
 Legend: `ALLOW` = recommended default; `DENY` = not granted by default; `DELEGATED` = only if a Super Admin creates a bounded delegation; `SCOPED` = allowed only for the stated resource scope.
 
@@ -157,7 +163,7 @@ The same person's Faculty-context override cannot leak into their Director, Admi
 7. Apply resource/data-scope checks.
 8. Deny if any required information is missing, stale, contradictory or unverifiable.
 
-**Proposed conflict rule for later final approval:** an explicit `DENY` should override a profile-level `ALLOW`. An explicit `ALLOW` should only override a profile-level `DENY` where the permission is marked overrideable, the target profile's ceiling permits it, and the manager has authority for that exact target/key. Protected permissions are never overrideable. Until this rule is approved, default deny and do not implement ambiguous conflict behavior.
+**Approved conflict rule (`DEC-073`):** an explicit `DENY` overrides a profile-level `ALLOW`. An explicit `ALLOW` may override a profile-level `DENY` only where the permission is overrideable, the target profile's ceiling permits it, and the manager has authority for that exact target/key. Protected permissions are never overrideable. Missing, ambiguous, expired, revoked, duplicated or unknown grants deny. Two active decisions for one exact scope are ambiguous and deny.
 
 ## 7. Protected governance and recovery
 
@@ -180,6 +186,205 @@ The same person's Faculty-context override cannot leak into their Director, Admi
 
 **Approved:** direct FRRS selected-role mapping; no separate SyllabiHub role assignment; predefined configurable checklists; context-scoped individual overrides; Super Admin-only global checklist management; Admin override management only under explicit bounded delegation; default launch access for the four mapped profiles; backend enforcement; protection of the Super Admin governance path.
 
-**Proposed for checkbox-by-checkbox review before RBAC coding:** the exact per-action defaults in Section 4 and the allow/deny conflict rule in Section 6. They are a recommended baseline, not a claim that implementation or final academic/institutional approval exists.
+**Resolved for implementation:** the allow/deny conflict rule in Section 6 (`DEC-073`) and the bounded delegation policy in Section 5 (`DEC-074`). The Section 4 matrix is the seeded engineering baseline; individual `PROPOSED_DEFAULT` grants and `SCOPED` annotations still require concrete operation-level authorization and are not new institutional approvals.
 
-See `OPEN-030`, `OPEN-031`, `OPEN-033`, and `OPEN-035` in the open-items register and planned tests `TEST-074`–`TEST-077`.
+See `OPEN-030`, `OPEN-031`, `OPEN-033`, `DEC-072`–`DEC-074`, and planned/executed tests `TEST-074`–`TEST-077`.
+
+## 10. Local implementation evidence (2026-11-30)
+
+The above fail-closed baseline is implemented and locally executed.
+
+| Evidence | Result |
+|---|---|
+| `PermissionRegistry` | Canonical keys, nine categories, four-profile defaults and protected keys; `launch.access` enabled for all four profiles. |
+| Governance migration | `2026_11_30_000100_create_rbac_governance_tables.php`; 148 seeded default rows (37 keys × 4 profiles). |
+| `PermissionEvaluator` | Deny-over-allow; missing/ambiguous/expired/revoked/unknown grants deny; Admin authority requires a live exact delegation. |
+| Protected routes | `/workspace`, `/rbac/checklists`, `/rbac/audit` enforce permissions through middleware. |
+| `launch.access` | Signed `GET /api/syllabihub/launch-access`; FRRS sidebar and issuance fail closed. |
+| SyllabiHub full suite | **60 passed, 265 assertions** |
+| SyllabiHub focused RBAC/handoff | **25 passed, 156 assertions** |
+| FRRS full suite | **38 passed, 320 assertions** |
+| FRRS focused handoff | **15 passed, 210 assertions** |
+| Browser verification | **18/18** checks, including four-role profiles, `/rbac/checklists` `403`/`200`, role-switch revocation and `launch.access` deny/restore. |
+
+Scope still not approved: individual `PROPOSED_DEFAULT` grants, resource/data-scope enforcement in concrete operations,
+retention, production identity and unapproved operational values. These remain fail-closed.
+
+## 11. Catalogue revision 10, scope model and enforcement evidence (2026-12-01)
+
+Revision 10 replaces the broad key list in Section 3 with a 62-action granular catalogue and aligns the seeded defaults of Section 4 with the approved matrix. Sections 1–10 remain the design authority; where Section 3 or 4 conflicts with this section, this section governs.
+
+### 11.1 Resource scope vocabulary
+
+| Scope | Meaning | Example |
+|---|---|---|
+| `self` | The authenticated FRRS subject only | `launch.access`, `rbac.profile.self.view` |
+| `own` | Records owned by the authenticated FRRS subject; ownership is rechecked per record | `workspace.update.own`, `documents.download` |
+| `assigned` | Records explicitly assigned by an upstream process | `documents.create` from an assigned approved template |
+| `delegated` | Only within a live, bounded Super Admin delegation | `handoff.retry.manage`, `audit.operational.view` |
+| `oversight` | Authorised read-only summaries; never body editing | `workspace.oversight.view`, `audit.summary.view` |
+| `global` | SyllabiHub-owned global configuration or governance | `system_config.manage`, `rbac.profiles.manage` |
+
+A permission key never widens its scope. `workspace.update.own` held by Faculty does not authorise another Faculty member's workspace, and a Director or Admin `oversight` key never exposes syllabus body content. `PermissionEvaluator::allowsOwnedResource()`, `allowsAssignedResource()` and `allowsDelegatedResource()` implement the scope checks next to the permission check.
+
+### 11.2 Authoritative evaluation algorithm
+
+Implemented in `app/Support/Rbac/PermissionEvaluator.php`. One request resolves the actor and the effective set once (`EnsureFrrsContextIsValid`); every middleware, controller and view in that request reads the same snapshot, and nothing is cached across requests.
+
+1. Resolve the active `AuthContext` from the session and require `status = active`; pending, failed, revoked or unknown contexts deny.
+2. Read the mapped `(issuer, external_subject, selected role key)` from the context. No email, name, title or first-role inference.
+3. Reject an unknown role key or an unknown permission key.
+4. Load the role default for `(profile, permission)`. The row must exist exactly once and its effect must be `allow` or `deny`; otherwise deny.
+5. Load active overrides for the exact `(issuer, subject, role, permission)` scope. Revoked and expired rows are excluded.
+6. Two active override rows for one scope are ambiguous → deny.
+7. An explicit override `deny` always wins → deny.
+8. An override `allow` is honoured only when the key is overrideable (not protected), the grantor is not the target, and either the grant is bound to a live delegation whose target/profile/key bounds all match, or it is a Super Admin grant in the same issuer.
+9. Otherwise the role default decides.
+10. The concrete operation then applies its resource-scope check. Missing, contradictory or unverifiable data at any step denies.
+
+Freshness policy (`D-05`): no positive authorization result is cached. A role-default change, override, revocation, delegation expiry or role switch is reflected on the next protected request.
+
+### 11.3 Complete action catalogue (62 keys)
+
+| Key | Category | Scope | Faculty | Admin | Director | Super Admin | Protected |
+|---|---|---|---|---|---|---|---|
+| `launch.access` | Syllabus Workspace Management | self | allow | allow | allow | allow | no |
+| `workspace.view` | Syllabus Workspace Management | own | allow | deny | deny | deny | no |
+| `workspace.create` | Syllabus Workspace Management | own | allow | deny | deny | deny | no |
+| `workspace.update.own` | Syllabus Workspace Management | own | allow | deny | deny | deny | no |
+| `workspace.archive.own` | Syllabus Workspace Management | own | deny | deny | deny | deny | no |
+| `workspace.recover.own` | Syllabus Workspace Management | own | allow | deny | deny | deny | no |
+| `workspace.export.own` | Syllabus Workspace Management | own | allow | deny | deny | deny | no |
+| `workspace.oversight.view` | Syllabus Workspace Management | oversight | deny | allow | allow | deny | no |
+| `workspace.metadata.view` | Syllabus Workspace Management | oversight | deny | allow | deny | deny | no |
+| `workspace.support.access` | Syllabus Workspace Management | oversight | deny | deny | deny | allow | no |
+| `documents.view` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `documents.create` | Template and Document Management | assigned | allow | deny | deny | deny | no |
+| `documents.update` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `documents.archive` | Template and Document Management | own | deny | deny | deny | allow | no |
+| `revisions.view` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `revisions.compare` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `revisions.restore` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `templates.source.view` | Template and Document Management | assigned | allow | allow | deny | deny | no |
+| `templates.mapping.view` | Template and Document Management | oversight | allow | allow | allow | allow | no |
+| `templates.mapping.manage` | Template and Document Management | global | deny | allow | deny | deny | no |
+| `templates.readiness.view` | Template and Document Management | oversight | allow | allow | allow | allow | no |
+| `templates.readiness.manage` | Template and Document Management | global | deny | allow | deny | allow | no |
+| `template.package.create` | Template and Document Management | global | deny | allow | deny | allow | no |
+| `template.package.validate` | Template and Document Management | global | deny | deny | deny | allow | no |
+| `template.package.publish` | Template and Document Management | global | deny | deny | deny | allow | no |
+| `template.package.retire` | Template and Document Management | global | deny | deny | deny | allow | no |
+| `documents.generate.pdf` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `documents.generate.docx` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `documents.download` | Template and Document Management | own | allow | deny | deny | deny | no |
+| `handoff.initiate` | Submission Handoff Monitoring | own | allow | deny | deny | deny | no |
+| `handoff.view_own_status` | Submission Handoff Monitoring | own | allow | deny | deny | deny | no |
+| `handoff.retry_own` | Submission Handoff Monitoring | own | allow | deny | deny | deny | no |
+| `handoff.oversight.view` | Submission Handoff Monitoring | oversight | deny | allow | allow | allow | no |
+| `handoff.retry.manage` | Submission Handoff Monitoring | delegated | deny | allow | deny | allow | no |
+| `handoff.troubleshoot` | Submission Handoff Monitoring | global | deny | deny | deny | allow | no |
+| `oversight.progress.view_own` | Academic Oversight and Review | own | allow | deny | deny | deny | no |
+| `oversight.reports.view` | Academic Oversight and Review | oversight | deny | deny | allow | deny | no |
+| `oversight.reports.export` | Academic Oversight and Review | oversight | deny | deny | allow | deny | no |
+| `oversight.operational.view` | Academic Oversight and Review | oversight | deny | allow | deny | allow | no |
+| `rbac.profile.self.view` | User and Permission Management | self | allow | deny | deny | deny | no |
+| `rbac.profiles.view` | User and Permission Management | global | deny | deny | deny | allow | yes |
+| `rbac.profiles.manage` | User and Permission Management | global | deny | deny | deny | allow | yes |
+| `rbac.overrides.view` | User and Permission Management | delegated | deny | deny | deny | allow | no |
+| `rbac.overrides.manage` | User and Permission Management | delegated | deny | deny | deny | allow | no |
+| `rbac.overrides.delegate` | User and Permission Management | global | deny | deny | deny | allow | yes |
+| `rbac.delegations.view` | User and Permission Management | global | deny | deny | deny | allow | yes |
+| `rbac.permissions.audit.view` | User and Permission Management | global | deny | deny | deny | allow | no |
+| `maintenance.view` | Maintenance Management | global | allow | allow | allow | allow | no |
+| `maintenance.manage` | Maintenance Management | global | deny | deny | deny | allow | no |
+| `maintenance.bypass` | Maintenance Management | global | deny | deny | deny | allow | yes |
+| `audit.view.own` | Audit Trail Access | own | allow | deny | deny | deny | no |
+| `audit.summary.view` | Audit Trail Access | oversight | deny | deny | allow | deny | no |
+| `audit.summary.export` | Audit Trail Access | oversight | deny | deny | allow | deny | no |
+| `audit.operational.view` | Audit Trail Access | delegated | deny | allow | deny | deny | no |
+| `audit.view` | Audit Trail Access | global | deny | deny | deny | allow | no |
+| `audit.export` | Audit Trail Access | global | deny | deny | deny | allow | no |
+| `system_config.view` | System Configuration | global | deny | deny | deny | allow | no |
+| `system_config.manage` | System Configuration | global | deny | deny | deny | allow | yes |
+| `public_catalogue.view` | Public Catalogue Administration | global | allow | allow | allow | allow | no |
+| `public_catalogue.sync_status.view` | Public Catalogue Administration | oversight | deny | allow | allow | allow | no |
+| `public_catalogue.monitor` | Public Catalogue Administration | oversight | deny | allow | deny | allow | no |
+| `public_catalogue.maintenance.manage` | Public Catalogue Administration | global | deny | deny | deny | allow | no |
+| `oversight.review.decide` | Academic Oversight and Review | assigned | deny | deny | allow | deny | no |
+| `public_catalogue.withdraw` | Public Catalogue Administration | global | deny | deny | deny | allow | no |
+
+### 11.4 Default allowance count per profile
+
+| Profile | Allowed by default | Notes |
+|---|---:|---|
+| Faculty | 26 | Own workspace/document/revision/output actions, own handoff, own progress, own audit history, maintenance notices, public catalogue. No archive (matrix `A` not granted), no permission management. |
+| Director | 13 | Read-only oversight plus the review decision: workspace oversight, template mapping/readiness view, handoff oversight, oversight reports + export, summary audit + export, maintenance view, public catalogue, `oversight.review.decide`. |
+| Admin | 17 | Operational: workspace metadata/oversight, template source/mapping/readiness management, handoff oversight + retry, operational oversight/audit, maintenance view, catalogue monitoring. No global permission authority without a delegation. |
+| Super Admin | 33 | Governance: checklists, overrides, delegations, permission history, configuration, maintenance management/bypass, audit view/export, broader template packages, catalogue presentation + withdrawal. |
+
+Revision 11 adds `oversight.review.decide` (Director only) and `public_catalogue.withdraw` (Super Admin only):
+**64 keys × 4 profiles = 256 seeded defaults**.
+
+Counts come from the rendered workspace in the browser run recorded in `09_DEVELOPMENT_OPERATIONS/23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_BROWSER_RESULTS.json`.
+
+### 11.5 Enforcement points (implementation)
+
+| Surface | Enforcement |
+|---|---|
+| `/workspace` | `frrs.context` + `frrs.permission:launch.access` |
+| `/modules`, `/modules/{module}` | `frrs.context` + `frrs.module` (module access keys, delegation-aware for the Users module) |
+| `/rbac/checklists` GET/POST | `rbac.profiles.view` / `rbac.profiles.manage` |
+| `/rbac/overrides` GET/POST/revoke | Explicit controller authorization (`rbac.overrides.view`/`manage` or a live exact delegation); Faculty/Director receive `403` and an audit event |
+| `/rbac/delegations` | `rbac.overrides.delegate` (Super Admin only) |
+| `/rbac/history` | `rbac.permissions.audit.view` |
+| `/audit`, `/audit/export` | Permission-driven row scope and export scope; summary-only profiles never receive rows |
+
+Hiding a link is never the boundary. Every route above also re-checks the permission in its controller before returning or mutating data.
+
+### 11.6 Still unresolved
+
+- `OPEN-012` public-catalogue eligibility: **resolved** by `DEC-082`/`DEC-083`. Publication is gated by the Director review decision (auto-publish) or an authorized Super Admin withdrawal; FRRS institutional approval remains a separate, unclaimed fact until a verified receipt exists. Verified evidence: the inspected FRRS schema has no public-eligibility column.
+- `OPEN-013` retention/deletion periods: unresolved. Archive is not permanent deletion and no retention period is invented.
+- Individual `PROPOSED_DEFAULT` values remain engineering baseline values that a Super Admin can change through the governed checklist.
+
+## 12. Review-decision revision 11 (2026-12-01)
+
+`DEC-082`–`DEC-084` add the Director review decision that gates publication. Revision 11 adds two keys to the catalogue:
+
+| Key | Category | Scope | Faculty | Admin | Director | Super Admin | Protected | Purpose |
+|---|---|---|---|---|---|---|---|---|
+| `oversight.review.decide` | Academic Oversight and Review | `assigned` | deny | deny | **allow** | deny | no | Record exactly one approve/reject decision on a submitted syllabus, with a bounded comment. |
+| `public_catalogue.withdraw` | Public Catalogue Administration | `global` | deny | deny | deny | **allow** | no | Withdraw an already published version from public view while preserving its record and history. |
+
+**Enforcement rules.**
+
+- `oversight.review.decide` is evaluated with an ownership/assignment scope check: a Director may decide only submissions assigned to that Director's review context, never arbitrary drafts.
+- The decision is append-only. A new decision supersedes the previous one; rows are never updated in place or deleted.
+- Approval with "Approve but keep private" records the approval but sets publication to private; it does not appear in the public catalogue.
+- Approval without that option automatically publishes the version.
+- `public_catalogue.withdraw` removes the version from public view but preserves the decision, artifact and audit history.
+- Neither key grants FRRS receipt/approval authority. The public interface must not describe a SyllabiHub review as FRRS institutional approval.
+- Both actions require a modal confirmation (`DEC-084`) and an audit event.
+
+**Audit events.** `SYLLABUS_REVIEW_DECIDED`, `SYLLABUS_PUBLISHED`, `SYLLABUS_WITHDRAWN`.
+
+**Migration note.** The existing 62-key alignment migration remains valid; revision 11 adds an additive alignment migration for the two keys and their four-profile defaults (256 total). No existing default is changed.
+
+## 13. Revision 12 — Admin module-scoped override authority (2026-12-01)
+
+`DEC-137` replaces the "delegation required for every Admin override" wording with a **standing, module-scoped authority**.
+
+| Admin may adjust individual overrides for | Admin may not |
+|---|---|
+| Template and Document Management | Edit global role-default checklists |
+| Submission Handoff Monitoring | Target the Super Admin profile |
+| Academic Oversight (operational) | Grant protected governance keys |
+| Audit (operational) | Self-escalate or edit its own account |
+| Public Catalogue monitoring | Act outside the listed module scope |
+
+Rules:
+- The same checklist UI is used: predefined defaults are shown and can be changed manually.
+- `DENY` beats `ALLOW`; ambiguity denies; protected keys are non-overrideable.
+- Super Admin may delegate additional scopes; no delegation is required for the standing scope.
+- Every change is audited with actor, target identity + selected role context, permission keys and before/after values.
+- Global role defaults remain Super Admin-only (`DEC-066`).

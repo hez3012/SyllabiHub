@@ -18,7 +18,7 @@ related:
 
 ## Upload safety
 
-Treat PDF, DOCX, images and any imported template as untrusted. Validate extension, MIME and signature; enforce an approved byte limit (currently unresolved), safe filename/key generation, authorization, storage quota and integrity checksum. Reject malformed or unsupported content. Consider malware scanning through an approved tool; no scanner/provider is currently selected. Do not assume a 10 MB limit from FRRS applies to SyllabiHub.
+Treat PDF, DOCX, images and any imported template as untrusted. Validate extension, MIME and signature; enforce the approved 100 MB limit; use safe filename/key generation, authorization, storage quota and integrity checksum. Reject malformed or unsupported content. DOCX and PDF are the only accepted formats (`DEC-087`). Scan with ClamAV where available (installed locally as 1.5.5); quarantine or reject on detection. Do not assume a 10 MB limit from FRRS applies to SyllabiHub.
 
 ## Processing safety
 
@@ -32,7 +32,7 @@ Treat PDF, DOCX, images and any imported template as untrusted. Validate extensi
 
 ## Storage and retrieval
 
-Drafts, revisions, internal mapped templates, pending submissions and working generated artifacts are private. Store outside the public web root or behind private object access. Authorize every fetch/preview/download on the server. Use opaque storage keys rather than user-supplied paths. For public files, resolve only verified approved and public-eligible version references. No guessable object key may bypass the catalogue check.
+Drafts, revisions, internal mapped templates, pending submissions and working generated artifacts are private. Store on the local private disk (`storage/app/private`, `DEC-088`) outside the public web root, and authorize every fetch/preview/download on the server. Use opaque storage keys rather than user-supplied paths. For public files, resolve only versions holding a recorded review approval that are not private or withdrawn. No guessable object key may bypass the catalogue check.
 
 ## Preview and download
 
@@ -40,4 +40,4 @@ Set safe content-type and disposition headers; serve untrusted files through a c
 
 ## Retention and deletion
 
-Do not hard-delete content with dependent revision, handoff, approval, audit or public-history references. Use archive/retire/unpublish/tombstone only after policy and behavior approval. Retention duration remains open (`OPEN-013`, `OPEN-024`).
+Do not hard-delete content with dependent revision, handoff, approval, audit or public-history references. Retention is indefinite (`DEC-085`); deletion is archive-first, and permanent removal happens only from the archive with explicit confirmation and audit. Withdrawn/deleted course behaviour remains subject to institutional confirmation (`OPEN-024`).

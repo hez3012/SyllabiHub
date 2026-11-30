@@ -18,6 +18,8 @@ related:
 
 The following are **recommended starting tokens**, not a final official PUP palette. Confirm exact brand values before visual sign-off.
 
+**Quality direction (`DEC-096`):** a custom high-fidelity design system on Bootstrap 5.3 + vanilla CSS. High visual quality comes from disciplined tokens, spacing, hierarchy, states and accessibility — not from importing a third-party admin template. Lucide icons; WCAG AA contrast target; no Tailwind.
+
 | Token | Direction | Status |
 |---|---|---|
 | `color.brand.primary` | Institutional red / deep red | Approved direction; exact hex TBD |
@@ -29,7 +31,8 @@ The following are **recommended starting tokens**, not a final official PUP pale
 | `color.state.warning` | Accessible amber | Proposed semantic state |
 | `color.state.danger` | Accessible red distinct from brand action | Proposed semantic state |
 | `color.state.info` | Accessible blue/teal | Proposed semantic state |
-| `font.family.ui` | Manrope or Poppins | Unresolved; choose one after client review |
+| `font.family.heading` | Poppins | Approved (`DEC-091`) |
+| `font.family.body` | Manrope | Approved (`DEC-091`) |
 | `space.base` | 4px | Approved direction |
 
 ## Spacing recommendations
@@ -55,6 +58,24 @@ Treat these as initial design values, test actual readability and density, and c
 - Alerts: distinguish local save, generation, submission, official review and sync messages.
 - Icons: Lucide; include accessible text/aria-label for icon-only actions.
 - Layout: task-specific, not all content inside generic cards.
+
+## Notice, warning and unavailable-state standards
+
+Notices are a first-class component, not ad-hoc red text.
+
+| Severity | Use | Treatment |
+|---|---|---|
+| `info` | Neutral guidance, template updates available | Muted surface, info icon, optional action |
+| `success` | Confirmed server outcome only | Subtle green accent, check icon, no animation |
+| `warning` | Archived template selected, import caveat, maintenance soon | Amber accent, warning icon, short reason + action |
+| `danger` | Irreversible or security-sensitive action | Red accent, shield/alert icon, explicit consequence + confirm |
+
+Rules:
+- Always **icon + title + message**; never color alone.
+- One action maximum per notice; destructive actions use a modal with typed confirmation.
+- Unavailable/withdrawn content gets a **designed empty state**, not a raw 404: clear status, no stale content, a "Back to search" action, and an optional link to a still-available previous version.
+- Warnings appear where the decision is made (template selection, publish, delete), not only after failure.
+- Copy is plain language and never exposes stack traces, file paths or internal IDs.
 
 ## Theme behavior
 

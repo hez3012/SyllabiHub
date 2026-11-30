@@ -18,6 +18,8 @@ related:
 
 # Sequence 02 Installation Record
 
+> **Historical record (`DEC-126`).** This documents the AI-built baseline scaffold. Binding environment facts (versions, database name, cookie, ports) are carried in the current technical documents; the rest is reference only.
+
 This record captures the executed Sequence 02 installation, the verified runtime
 inventory, the technical decisions taken inside already-approved direction, and the
 items that remain open. It adds facts; it does not change any approved decision.

@@ -21,7 +21,7 @@ related:
 1. **Browser / anonymous internet zone:** faculty browser and public visitors; treat requests, URL parameters, browser storage, uploaded files and editor messages as untrusted.
 2. **FRRS application zone:** authoritative institutional authentication/role context, academic data, official master templates and formal workflow. Its current internal implementation is not available in this handoff source set.
 3. **SyllabiHub application zone:** own authentication callback verifier, sessions, permissions, workspaces, revisions, file metadata, internal audit and public catalogue.
-4. **Private file storage zone:** faculty drafts and generated working files; public access only through explicit controlled retrieval of approved/public-eligible versions.
+4. **Private file storage zone:** faculty drafts and generated working files; public access only through explicit controlled retrieval of published versions.
 5. **Local developer zone:** local repos and staging copy. No live institutional calls by default.
 
 ## Principal data flows
@@ -34,7 +34,7 @@ related:
 | SyllabiHub → private storage | Working revision artifacts and generated files | Private ACL, path-safe generated identifiers, authorization on download | Fail without exposing private path; retain document state |
 | SyllabiHub → FRRS handoff | Prepared DOCX, source/course/revision metadata, idempotency/correlation reference | Explicit faculty consent, stored DOCX, verified endpoint and contract | Record attempt separately; preserve revision; retry only safely |
 | FRRS → SyllabiHub outcome | Receipt/approval/decline state and official version refs | Verify authoritative origin and correlate to attempt | Pending reconciliation; do not publish |
-| SyllabiHub → public | Approved/public-eligible version metadata and document stream | Anonymous route with strict record-level allow condition | Deny by default; no draft fallback |
+| SyllabiHub → public | Published version metadata and document stream (recorded review approval, not private, not withdrawn) | Anonymous route with strict record-level allow condition | Deny by default; no draft fallback |
 
 ## Proposed data minimization
 
@@ -46,7 +46,7 @@ Umo is intended to run in an isolated iframe. Treat `postMessage` messages as un
 
 ## Public boundary invariants
 
-Public query endpoints must filter on official approval plus a separately verified public-eligibility flag before returning metadata or files. Never implement public link access based only on a predictable ID or presence of a stored document. Draft and unapproved versions stay private even when the course record is visible.
+Public query endpoints must filter on a recorded review approval that permits publication, and must exclude private, rejected, pending and withdrawn versions before returning metadata or files. An FRRS institutional approval reference is optional and, when present, is displayed as a separate institutional fact. Never implement public link access based only on a predictable ID or presence of a stored document. Draft and unapproved versions stay private even when the course record is visible.
 
 ## Unresolved integration facts
 

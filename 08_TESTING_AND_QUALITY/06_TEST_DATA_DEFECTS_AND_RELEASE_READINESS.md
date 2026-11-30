@@ -24,7 +24,8 @@ Use synthetic data for routine tests, demos, screenshots and fixtures. If instit
 - Several faculty accounts with distinct assigned courses.
 - One SyllabiHub app administrator and one role with an individual override.
 - One Director/oversight context with the approved SyllabiHub scope (proposed read-only). For FRRS regression tests, remember the inspected local source permits both FRRS Admin and Director to update submission statuses.
-- Approved/public-eligible, approved/not-eligible, pending, declined and no-approved-file syllabus scenarios.
+- Published, kept-private, withdrawn and no-published-file syllabus scenarios.
+- Official and archived template versions, including an archived version selected for a new workspace.
 - Working documents with multiple revisions, restore event and current/outdated PDF/DOCX artifacts.
 - Handoff attempt without receipt, confirmed receipt, approved, declined, timeout and retry cases.
 - Malformed/oversized/incorrect MIME test documents, using safe non-malicious test fixtures.
@@ -38,9 +39,10 @@ Each defect should include ID, severity/priority, affected requirement/test, bui
 - Scope gate: all FoR requirements and exclusions mapped; no Capstone AI/full Dashboard included.
 - Integration gate: actual FRRS local behavior verified; explicit approvals for any FRRS changes; no mock adapter.
 - Data gate: separate databases/storage, safe migration history, backup/restore evidence.
-- Security gate: auth handoff, RBAC, public denial, secret handling, file processing and audit access tested.
+- Security gate: auth handoff, RBAC, public denial, secret handling, file processing and audit access tested; dependency audits clean of unresolved critical findings. No formal penetration test is claimed (`DEC-121`).
+- Performance gate: internal budgets met or deviations recorded with evidence (`DEC-122`); list pages show no N+1; downloads streamed.
 - Document gate: representative DOCX/PDF tests recorded and known conversion limitations disclosed.
-- UI gate: approved browser/device matrix and accessibility/responsive tests reviewed.
+- UI gate: approved browser/device matrix and accessibility/responsive tests reviewed; every screen passes keyboard, viewport and state checks (`DEC-116`, `DEC-123`).
 - Quality gate: test suite results, defects and non-blocking known limitations documented.
 - Operations gate: reproducible local setup, no secrets, logs useful and redacted, backup/recovery notes.
 - Research gate: questionnaires/instruments administered according to Chapter 3 protocol; technical pass/fail remains separate from perception ratings.
@@ -48,4 +50,4 @@ Each defect should include ID, severity/priority, affected requirement/test, bui
 
 ## No current release claim
 
-No application implementation, test execution, deployment, user acceptance or release has been performed in this Handoff v2 preparation. Release log starts empty.
+A local implementation and local test evidence exist (see `09_DEVELOPMENT_OPERATIONS/22`–`24`). That is **not** a release: no production deployment, no institutional acceptance, no formal penetration test and no complete regression of the rebuilt application have occurred. The release log records local milestones only.

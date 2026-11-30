@@ -35,8 +35,9 @@ related:
 | PDF generation | Engine unavailable or conversion failure | PDF status Failed; DOCX status unaffected; retain saved revision |
 | DOCX generation | PHPWord or storage failure | DOCX status Failed; handoff disabled; preserve draft; retry allowed |
 | Handoff | Timeout, no receipt, duplicate, FRRS unavailable | Mark attempted/unconfirmed/failed as appropriate; retain DOCX/revision; reconcile before retry; never assume receipt |
-| FRRS review | Decline | Record FRRS-confirmed decline, notify/guide faculty through approved workflow; faculty revision creates new working state |
-| Approval sync | FRRS approved but sync unavailable | Keep approval sync pending; public remains unpublished until verification succeeds |
+| Review decision | Rejection | Return the submission to Faculty with the reason; never publish; preserve decision history |
+| Publication | Approval recorded but publication fails | Keep publication pending and retry; public remains unpublished until the publication transaction succeeds; never publish partially |
+| Approval reference sync | FRRS reference received but storage fails | Keep the institutional reference pending; publication state is unaffected; retry reconciliation |
 | Public lookup | no approved version / ineligible / sync stale | Show safe availability notice or deny; never serve a draft as fallback |
 | Permission change | Invalid/unauthorized settings | Reject atomically; retain prior permission state; audit denial |
 

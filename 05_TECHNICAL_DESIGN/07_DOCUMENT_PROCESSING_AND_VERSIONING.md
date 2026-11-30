@@ -32,6 +32,49 @@ Never merge these lineages into a single generic file version field.
 
 This lifecycle describes the SyllabiHub mapped representation only. It does not change or replace FRRS's official HAP template status. A mapped representation must reference the source template ID/version and mapping version. Only a Ready for Faculty Use template is eligible as the default workspace template. Existing faculty drafts are not silently rebased when the source changes.
 
+### Course syllabus template synchronization with FRRS
+
+The inspected FRRS course-syllabus module stores the HAP course template as a file on a course record: `courses.syllabus_file_path` / `courses.syllabus_file_name` with `courses.syllabus_status = 'template'` (Admin route `course-syllabus-template.store`). `course_syllabi` rows hold per-faculty/program/section syllabus files with `draft` or `finalized` status. Accepted upload types are `pdf`, `doc` and `docx`.
+
+`document_templates` is a separate FRRS styling configuration used for FRRS's own generated documents. It is **not** the syllabus template and SyllabiHub does not use it as the DOCX source.
+
+SyllabiHub therefore uses the **HAP course syllabus template**:
+
+1. Retrieve the applicable HAP course template file for the authorized course/term.
+2. Store a versioned snapshot in the SyllabiHub template package: source course reference, source file name, content hash and a copied file.
+3. The Admin prepares the PHPWord template from that file (placeholders / marked regions), validates it, then marks it Ready for Faculty Use.
+4. A `.docx` source is required for PHPWord. A `pdf` or `doc` source cannot be used directly and stays not-ready until a `.docx` is supplied.
+5. A **new** syllabus binds to the latest Ready for Faculty Use snapshot.
+6. A **continued** draft keeps the snapshot it was created with.
+7. A newer source template never silently rebases an existing draft. Upgrading is an explicit, audited action that creates a new revision.
+
+Open points: the placeholder convention HAP templates must follow, and the read-only FRRS retrieval mechanism for the source file.
+
+### Template versioning, official marker and archive
+
+FRRS stores the course template as a single file field with no revision history. SyllabiHub therefore owns template lineage:
+
+- Every retrieval that detects a changed source (content hash or `syllabus_updated_at` change) creates a **new versioned snapshot**; the previous snapshot is never overwritten.
+- Exactly **one version per `(course_code, program)`** is `official/current`, mirroring the FRRS course-syllabus template table. Marking a newer version official automatically moves the previous official version to `archived`.
+- `archived` does **not** mean unavailable. Archived versions remain in the course-syllabus mapping table and can be selected by a faculty member when creating a new workspace, with an explicit warning that the template is not the current official version.
+- New workspaces default to the official version. A continued draft keeps its bound version.
+- The official/current designation is a SyllabiHub presentation and lineage marker. It does not change the FRRS master-template authority.
+- Only a `.docx` snapshot can be prepared and marked Ready for Faculty Use. A `pdf`/`doc` source stays archived/not-ready until a `.docx` is supplied.
+
+**Program resolution.** `courses` has no program column; the program for a course comes from `section_courses.program_id`, reached through `schedules.section_course_id` for the active term. `section_courses.program_id` is `NOT NULL`. If a course has no active-term offering, or resolves to several programs without an explicit target, the Admin confirms the target program(s) during readiness and the package stays not-ready until resolved.
+
+### Completed syllabus versioning and public archive
+
+The same official/archived model applies to **completed** syllabi:
+
+- When a Director-approved syllabus is published, the latest published version becomes the **official completed syllabus for that subject**.
+- Previous published versions automatically move to `archived` and remain visible in the public catalogue under "Previous versions".
+- Exactly one official version exists per `(course code, program)`, mirroring the FRRS course-syllabus template key, enforced transactionally.
+- A withdrawn version is never official; it remains in history with its withdrawal record.
+- An approved version marked "keep private" never becomes the official public syllabus.
+- Archived completed syllabi are never deleted and remain downloadable through the public history list.
+- PDF remains available for inline preview and download at every published version; DOCX remains the editable/generated artifact.
+
 ## Working document and revision behavior
 
 - Faculty explicitly creates/opens a course/term working document.
@@ -48,8 +91,8 @@ A syllabus may have PDF, DOCX, both or neither. Track each separately. The agree
 
 `Not Generated` → `Generating` → `Available` / `Failed`; content changes can make an existing artifact `Outdated` relative to the current revision. Preserve the exact state names consistently if approved in the final implementation; this status vocabulary comes from the discussion baseline and should be recorded as the chosen display model.
 
-- **PDF:** browser preview. PDF engine is unresolved. Test layout and fidelity against institution templates.
-- **DOCX:** PHPWord is primary generation/export. Import: PHPWord Word2007 Reader first candidate; Mammoth.js second. Candidate import strategy requires PoC/testing.
+- **PDF:** browser preview. Engine is **mPDF 8.3** (`DEC-086`); generation runs from the saved revision HTML with a dedicated print stylesheet. Test layout and fidelity against institution templates.
+- **DOCX:** PHPWord is primary generation/export. Import is **deferred** (`DEC-120`) unless a concrete requirement demands it. If implemented later, PHPWord Word2007 Reader is the first candidate and Mammoth.js the second; an import always creates a new draft with an explicit "may need reformatting" notice and never overwrites existing content.
 
 Successful re-generation of identical content need not create a new working revision. A failed generation must not delete the saved revision or valid previous artifact.
 
@@ -61,8 +104,21 @@ Internal readiness checks operate on a specific saved revision and include requi
 
 ## Submission and approval status separation
 
-Maintain at least distinct records/states for `handoff_attempt`, `FRRS_receipt`, `FRRS_review_decision`, and `public_sync/public_eligibility`. Handoff request does not mean receipt. Receipt does not mean approval. Approval does not itself prove public eligibility. A failure retains revision and DOCX and permits explicit retry subject to confirmed duplicate-prevention behavior.
+Maintain at least distinct records/states for `handoff_attempt`, `FRRS_receipt`, `FRRS_review_decision` (Director publication decision), `FRRS_institutional_approval_reference` (optional) and `publication`. Handoff request does not mean receipt. Receipt does not mean institutional approval. The Director review decision gates publication but is not FRRS approval. A failure retains revision and DOCX and permits explicit retry subject to confirmed duplicate-prevention behavior.
 
 ## Document fidelity test corpus
 
-Use representative institutional templates containing tables, merged cells, headers/footers, lists/numbering, page breaks, section/page settings, images, page numbers, styles/fonts, hyperlinks and long content. Validate both visual output and semantic structure. Do not claim exact fidelity until documented tests pass. PDF engine and exact import behavior remain `OPEN-009`/`OPEN-017`.
+Use representative institutional templates containing tables, merged cells, headers/footers, lists/numbering, page breaks, section/page settings, images, page numbers, styles/fonts, hyperlinks and long content. Validate both visual output and semantic structure. Do not claim exact fidelity until documented tests pass. DOCX import behavior remains `OPEN-009`.
+
+## Local implementation note (2026-12-02)
+
+Implemented: PDF and DOCX artifact records with independent states (`not_generated`, `available`,
+`failed`, `outdated`); uploaded PDF/DOCX with signature/MIME validation; DOCX generation from the
+saved revision; authorized download; artifact-to-revision association; outdated marking when content
+changes; handoff requires an available DOCX.
+
+PHPWord is **not installed** in this offline environment. A minimal OOXML writer produces a real
+`.docx` package from sanitized HTML, and that fallback is labelled in the UI and the report. DOCX
+import (Word2007 Reader / Mammoth) is not implemented because those libraries are absent. The PDF
+engine gap is now closed: **mPDF 8.3 is installed and smoke-tested** (`DEC-086`); PDF generation from
+the saved revision is part of the rebuild rather than a blocker.

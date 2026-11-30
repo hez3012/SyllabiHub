@@ -30,7 +30,7 @@ related:
 | UC-005 | Faculty | Manage working revisions | View revision list → compare → restore selection → new revision created | No historical revision; restore conflict; unavailable revision → no destructive overwrite | FoR M2 |
 | UC-006 | Faculty | Prepare outputs | Run readiness → resolve missing items → generate PDF preview and DOCX separately → verify status | Either format fails/outdated; retry without losing draft | FoR M2 |
 | UC-007 | Faculty, SyllabiHub, FRRS | Submit syllabus to FRRS | Review PDF/inspect DOCX → explicit confirm → handoff attempt → FRRS receipt | No DOCX, no confirmation, timeout, decline, duplicate retry → retain evidence and status | FoR M2 |
-| UC-008 | FRRS reviewer/director, SyllabiHub | Reflect official decision | FRRS review → approval/decline → SyllabiHub retrieves authoritative status → approved version synced only if eligible | Sync unavailable/stale → mark pending reconciliation, do not publish without proof | FoR M2 |
+| UC-008 | Director, SyllabiHub | Review and decide | Director opens submitted syllabus → reviews content and readiness → records approve or reject with comment → approval auto-publishes unless kept private | Reject → returns to Faculty with reason; withdrawn → removed from public view, history preserved | FoR M2 |
 | UC-009 | SyllabiHub Admin | Configure permissions | Select SyllabiHub role/account → configure permitted module actions → save and audit | Unauthorized change, conflicting override or invalid state → reject/rollback | FoR M1 |
 | UC-010 | Authorized oversight/admin | Inspect audit trail | Open restricted audit screen → filter events → view metadata | Unauthorized viewer; retention/record missing → deny and record safe outcome | FoR M1 |
 | UC-011 | SyllabiHub Admin | Perform app maintenance | Open app-owned setting/permission catalogue → edit approved item → save/audit | Unknown maintenance item or FRRS-owned record → do not expose action | FoR M1 |
@@ -48,9 +48,9 @@ related:
 5. FRRS validates the explicitly selected role is currently assigned to the authenticated identity.
 6. FRRS issues the approved-direction short-lived one-time handoff code bound to SyllabiHub state and PKCE challenge.
 7. SyllabiHub validates and redeems the code server-to-server, maps the selected role to the corresponding SyllabiHub profile, and establishes its own session.
-6. SyllabiHub server validates state/callback, redeems code server-to-server, validates issuer/client/audience/expiry/one-time use and role/context as applicable.
-7. Create SyllabiHub session with regenerated session ID and least-privilege context.
-8. On any failure, deny access safely; do not accept query string identity claims.
+8. SyllabiHub server validates state/callback, redeems code server-to-server, validates issuer/client/audience/expiry/one-time use and role/context as applicable.
+9. Create SyllabiHub session with regenerated session ID and least-privilege context.
+10. On any failure, deny access safely; do not accept query string identity claims.
 
 ### WF-002 — HAP master template retrieval and readiness (Part 1)
 
@@ -66,19 +66,23 @@ Faculty chooses Ready for Submission. SyllabiHub identifies the saved revision, 
 
 ### WF-005 — Explicit FRRS handoff (Part 2)
 
-Faculty reviews PDF preview and DOCX, selects Submit to FRRS, and confirms. SyllabiHub performs authorized package validation and attempts handoff using the actual verified FRRS contract. It records its local attempt status. Only FRRS-confirmed receipt may transition the SyllabiHub view to a received state. If FRRS does not confirm, retain revision/DOCX and record failed or unconfirmed state; allow user-initiated retry with idempotency/reconciliation rules only after those are verified. FRRS performs official file validation, review and decision. Upon official approval, SyllabiHub retrieves authoritative status and synchronizes approved version reference; it does not manufacture approval.
+Faculty reviews PDF preview and DOCX, selects Submit to FRRS, and confirms. SyllabiHub performs authorized package validation and attempts handoff using the actual verified FRRS contract. It records its local attempt status. Only FRRS-confirmed receipt may transition the SyllabiHub view to a received state. If FRRS does not confirm, retain revision/DOCX and record failed or unconfirmed state; allow user-initiated retry with idempotency/reconciliation rules only after those are verified. FRRS performs official file validation, review and decision. An FRRS institutional approval reference, when received, is recorded as a separate institutional fact; the Director's SyllabiHub review decision remains the publication gate described in WF-008.
 
 ### WF-006 — Public catalogue
 
-Anonymous visitor opens public URL, searches course subject/title and views availability. If no approved syllabus is available, display the approved notice and return-search option. If available, display only FRRS-approved and public-eligible current/historic versions; selected version may be viewed/downloaded. No SyllabiHub login is required. Drafts, pending submissions, internal reports and restricted metadata are denied at the data-access layer.
+Anonymous visitor opens public URL, searches course subject/title and views availability. If no published syllabus is available, display the availability notice and return-search option. If available, display only current/historic versions that hold a recorded review approval, are not marked private, and have not been withdrawn; the selected version may be viewed/downloaded. No SyllabiHub login is required. Drafts, pending submissions, rejected versions, internal reports and restricted metadata are denied at the data-access layer.
 
 ### WF-007 — Permission maintenance and audit
 
 An authorized SyllabiHub administrator opens app role/account settings, edits only permissions within their own authority, confirms the change and saves. SyllabiHub records actor, affected role/account, resource, changed permission identifiers, timestamp and outcome without logging credentials. Role default/override precedence must be approved before coding.
 
+### WF-008 — Director review and publication
+
+Faculty submits a saved revision for review. SyllabiHub places the submission in a pending-review state and notifies the Director profile. The Director opens the submission, reviews the content and readiness result, and records exactly one decision: `approved` or `rejected`, with a bounded comment, through a modal that states what the decision does and does not mean. A rejection returns the submission to Faculty with the reason and never publishes it. An approval publishes the version automatically unless "Approve but keep private" was selected. The published record stores the decision reference, approver, decision time, publication time and actor. Super Admin may later withdraw the version; withdrawal removes it from public view while preserving the decision and history. At no point does the decision claim FRRS receipt or institutional approval.
+
 ## Workflow invariants
 
-- A handoff attempt is not an FRRS receipt; receipt is not approval; approval is not public eligibility.
+- A handoff attempt is not an FRRS receipt; receipt is not institutional approval; a Director review decision gates publication but is not FRRS approval.
 - Template readiness is not official HAP template status.
 - PDF and DOCX output states are independent.
 - Public browsing is no-login but not public access to every record.

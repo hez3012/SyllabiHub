@@ -114,7 +114,9 @@ SyllabiHub Admin may manage individual account overrides only when a Super Admin
 
 Individual overrides are scoped to `(issuer, stable_external_subject, selected_frrs_role_key, permission_key)`. They never alter role mapping and cannot leak across the same person's different FRRS role contexts. Initial `launch.access` is enabled for all four mapped profiles, subject to Super Admin's global checklist and server-side recheck.
 
-A proposed default per-action matrix is documented in `03_REQUIREMENTS_AND_WORKFLOWS/07_RBAC_AND_PERMISSION_MATRIX.md`. The category structure, direct role mapping, Super Admin-only global checklist authority and bounded Admin override delegation are approved. Exact per-action checkbox values, override conflict precedence, delegation schema/expiry, protected-key catalogue and the full recovery design remain open for review before RBAC coding (`OPEN-030`, `OPEN-031`). Ambiguous/unverifiable permission resolution must fail closed.
+The documented per-action matrix in `03_REQUIREMENTS_AND_WORKFLOWS/07_RBAC_AND_PERMISSION_MATRIX.md` is the fail-closed implementation baseline (`DEC-073`). It preserves the nine approved categories and does not invent grants: individual values not separately signed off remain `PROPOSED_DEFAULT`, and every concrete operation must still apply its resource/data-scope check. An explicit `DENY` overrides an explicit `ALLOW`; missing, ambiguous, expired, revoked or unknown values deny. Delegation is explicit, target-account/profile bounded, permission-key bounded, expiring, revocable and audited (`DEC-074`); Admin cannot self-escalate, redelegate, edit global defaults, target Super Admin or grant protected keys.
+
+For handoff eligibility (`D-25`, `DEC-072`), `admin`, `director` and `superadmin` are eligible when the FRRS user exists, is not soft-deleted, the explicitly selected role is assigned, and the FRRS session is valid. Faculty additionally requires exactly one active term with an explicit `Active` row. No global account-status field is invented. The same HAP identity selecting `admin` and `superadmin` receives different, non-unioned contexts, and a role switch requires a fresh handoff (`DEC-075`).
 
 ## 9. Super Admin governance protection
 
@@ -136,6 +138,43 @@ The supplied local FRRS source snapshot was inspected read-only at branch `sylla
 
 The database backup aggregate of 85 user rows and 89 role assignments is test-environment evidence only. It must never be confused with the Chapter 3 academic population of 65 individuals (64 faculty + 1 HAP) and 39 target faculty respondents. The latest user-supplied Chapter 1 passage clarifies faculty are primary questionnaire respondents and students are excluded; the older v5 PDF remains unchanged as a frozen source copy.
 
+## 13. Local implementation evidence (2026-11-30)
+
+The RBAC and `launch.access` decisions in sections 8–9 are implemented and locally executed.
+
+| Evidence | Result |
+|---|---|
+| FRRS handoff suite | **15 passed / 210 assertions** |
+| FRRS full suite | **38 passed / 320 assertions** (14 pre-existing deprecations) |
+| SyllabiHub RBAC/handoff suite | **25 passed / 156 assertions** |
+| SyllabiHub full suite | **60 passed / 265 assertions** |
+| Browser checks | **18/18**, including four-role profiles, `/rbac/checklists` server results, role-switch revocation and `launch.access` deny/restore. |
+
+The non-Faculty denial was removed from FRRS issuance/introspection and the SyllabiHub callback. `resumePendingAuthorize()` now uses `Inertia::location()` so Inertia XHR login/role selection cannot swallow the cross-application redirect. The signed `launch.access` endpoint gates both sidebar visibility and backend entry. Evidence files:
+`09_DEVELOPMENT_OPERATIONS/22_SEQUENCE_03_RBAC_AND_LAUNCH_ACCESS_REPORT.md` and
+`22_SEQUENCE_03_RBAC_LAUNCH_ACCESS_BROWSER_RESULTS.json`.
+
 ## 12. Sequence 01 and exit gate
 
 The next OpenCode task is to create the separate local SyllabiHub sibling folder, place the Handoff v2 tree at its root, establish a safe `.gitignore`, initialize local Git on `main` only if no repository exists, review staged files and make a documentation-only initial commit after user review. Do not scaffold Laravel, create `.env`/APP_KEY/database, install dependencies, run migrations or modify FRRS during this first sequence. A private GitHub remote remains gated by explicit owner/name/visibility confirmation. Use `FIRST_OPENCODE_SEQUENCE_01.md` and `09_DEVELOPMENT_OPERATIONS/07_PROJECT_BOOTSTRAP_AND_REPOSITORY_SETUP.md`.
+
+## 14. Revision 10 catalogue, module enforcement and launcher repair (2026-12-01)
+
+The decisions in sections 8–9 are now implemented at action level across the nine modules.
+
+| Evidence | Result |
+|---|---|
+| Permission catalogue | 62 granular keys across the nine categories in approved order; six explicit resource scopes; 248 seeded default rows (62 × 4). |
+| Evaluation | Deny-over-allow, ambiguity deny, protected-key refusal, delegation-bound grants, per-record ownership/assignment checks, one effective set per request. |
+| Governance protection | Four protected governance keys cannot be disabled or overridden; a crafted checklist post leaves Super Admin values unchanged; the save transaction asserts `governancePathIsIntact()`. |
+| Module enforcement | `/modules/{module}` is server-gated; Faculty/Director/Admin/Super Admin receive different `200`/`403` results; unknown module `404`. |
+| Delegation lifecycle | Super Admin creates a bounded delegation in the UI; Admin sees only the delegated target/keys and creates an in-scope override; revocation removes Admin authority immediately (`403`). |
+| Faculty launcher | Root cause: local integration flags were off and the local SyllabiHub schema was unmigrated, so the fail-closed sidebar gate hid the launcher for all roles. Repaired in local `.env` + additive migrations; verified for real Faculty (1), Director (10), Admin and Super Admin (86). |
+| SyllabiHub suite | **77 passed / 927 assertions** |
+| FRRS suite | **38 passed / 320 assertions** (14 pre-existing deprecations) |
+| Browser checks | **43/43**, four roles, module denial, checklist save/restore, delegation lifecycle, revoke enforcement, role-switch revocation. |
+
+The same HAP identity (subject 86) resolves Admin when FRRS `admin` is selected and Super Admin when
+FRRS `superadmin` is selected; permissions are never combined. Evidence:
+`09_DEVELOPMENT_OPERATIONS/23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_REPORT.md` and
+`23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_BROWSER_RESULTS.json`.

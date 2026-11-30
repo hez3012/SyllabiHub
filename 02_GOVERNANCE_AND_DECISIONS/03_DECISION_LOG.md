@@ -57,3 +57,72 @@ Future decisions must receive a unique `DEC-###`, an explicit status, date/sourc
 | DEC-051 | CONFIRMED | Updated Chapter 1 Study Context and Participants excerpt states 64 faculty + 1 HAP, faculty are primary respondents, students are excluded from questionnaire evaluation, and public viewing is assessed technically. | Treat screenshot as updated passage-level evidence; leave frozen Chapter 1 v5 PDF unchanged until a complete revised PDF is supplied. | User-provided screenshot 2026-11-29; Chapter 3 §§3.2.2–3.2.3 |
 | DEC-052 | CONFIRMED | Local test identity role choices are user-confirmed: HAP can select FRRS `admin` or `superadmin`; Director can select `director` or `faculty`; Faculty selects `faculty`. | Use the explicitly selected FRRS role as the SyllabiHub authority context; credentials remain excluded from docs, fixtures, logs and prompts. | User clarification 2026-11-29 and explicit confirmation 2026-11-30 |
 | DEC-053 | CONFIRMED | Implementing the local FRRS-to-SyllabiHub launcher and secure same-tab handoff is a required OpenCode FoR development task; minimal local FRRS source changes are in scope where needed. | Recheck the user's current checkout, propose the precise route/contract/plan and obtain approval for that technical contract before editing. No live IDP/FLSS/production calls or unrelated FRRS changes. | User clarification 2026-11-29; inspected local source snapshot |
+
+## Additions from RBAC and handoff resolution (2026-11-30)
+
+| Log entry | Decision IDs | Recorded date | Change / provenance |
+|---|---|---|---|
+| LOG-010 | DEC-060–DEC-071 | 2026-11-30 | Separate project/session boundary, SyllabiHub Maintenance, `Go back to FRRS`, sidebar launch and role mapping decisions were consolidated into the approved decision baseline before this follow-up. |
+| LOG-011 | DEC-072–DEC-075 | 2026-11-30 | Owner resolved `D-25`, `OPEN-030` and `OPEN-031`: non-Faculty roles are eligible under explicit-role/session rules; deny overrides allow with fail-closed ambiguity; bounded expiring revocable audited Admin delegations; the same HAP identity's Admin and Super Admin contexts remain distinct. `DEC-071` is superseded by `DEC-073`. |
+| LOG-012 | DEC-072–DEC-075 | 2026-11-30 | Implementation completed and locally executed. FRRS issuer/introspection and the SyllabiHub callback apply four-role eligibility; SyllabiHub permission governance enforces deny-over-allow, bounded delegation and protected Super Admin paths; the signed `launch.access` check gates launcher visibility and backend entry; `Inertia::location()` is used for the cross-application resume after Inertia login/role selection. Evidence: full suites **60/265** (SyllabiHub) and **38/320** (FRRS); browser **18/18**; see `09_DEVELOPMENT_OPERATIONS/22_SEQUENCE_03_RBAC_AND_LAUNCH_ACCESS_REPORT.md`. |
+
+| ID | Status | Decision / finding | Rationale / implementation consequence | Evidence |
+|---|---|---|---|---|
+| DEC-072 | APPROVED | D-25 is resolved for `admin`, `director` and `superadmin` using user existence, non-soft-deleted status, assigned selected role and valid FRRS session; Faculty still requires the active-term rule. | Remove the non-Faculty denial while retaining explicit selected-role validation and server-side SyllabiHub permission checks. | Owner resolution 2026-11-30 |
+| DEC-073 | APPROVED | OPEN-030 conflict rule: explicit deny wins; missing, ambiguous, expired, revoked or unknown grants deny; preserve the nine categories and documented matrix without inventing grants. | Seed the documented fail-closed baseline and document every still-unapproved per-action scope as `PROPOSED_DEFAULT`; enforce resource scope separately in concrete operations. | Owner resolution 2026-11-30 |
+| DEC-074 | APPROVED | OPEN-031 delegation: explicit, target-account/profile bounded, permission-key bounded, expiring, revocable and audited; no self-escalation, redelegation, global checklist edit, Super Admin target or protected-key grant. | Admin authority requires a live exact delegation; ambiguous delegations deny. | Owner resolution 2026-11-30 |
+| DEC-075 | APPROVED | HAP Admin and HAP Super Admin are the same identity but different role contexts; only the currently verified selected FRRS role maps to a SyllabiHub profile. | No union of roles, no persistent elevation after role switch, and old contexts are revoked. | Owner resolution 2026-11-30 |
+
+### Implementation status of DEC-072-DEC-075 (2026-11-30)
+
+| Decision | Local implementation status | Executed evidence |
+|---|---|---|
+| DEC-072 | `TESTED_PASS` | Four-role issuance, introspection and callback; FRRS full 38/320; focused FRRS 15/210; SyllabiHub full 60/265; four browser handoffs passed. |
+| DEC-073 | `TESTED_PASS` | Deny precedence, ambiguity/expiry/revocation denial, 148 seeded defaults, server-enforced `/rbac/checklists` `403`/`200` outcomes. |
+| DEC-074 | `TESTED_PASS` | Bounded delegation tests, self-escalation and Super Admin target denial, audit rows for governance actions. |
+| DEC-075 | `TESTED_PASS` | Browser role switch revoked the old Faculty context (`role_changed`), denied the old workspace and accepted a fresh Director handoff. |
+
+The browser matrix is 18/18 in
+`09_DEVELOPMENT_OPERATIONS/22_SEQUENCE_03_RBAC_LAUNCH_ACCESS_BROWSER_RESULTS.json`. These are local
+results against the inspected source and disposable schemas; they do not approve production
+identity, retention or unapproved individual grants.
+
+## Additions from the RBAC catalogue and module enforcement execution (2026-12-01)
+
+| Log entry | Decision IDs | Recorded date | Change / provenance |
+|---|---|---|---|
+| LOG-013 | DEC-076–DEC-078 | 2026-12-01 | Revision 10 implements the action-level catalogue (62 keys, six scopes, 248 defaults), the nine-module enforcement surface and the local launcher repair. `OPEN-030`, `OPEN-031`, `OPEN-033` and `S03-OPEN-01` remain locally `TESTED_PASS`; `OPEN-012` and `OPEN-013` remain unresolved. |
+
+| Decision | Local implementation status | Executed evidence |
+|---|---|---|
+| DEC-076 | `TESTED_PASS` (local) | `PermissionCatalogueTest` 7 tests; 62 keys / 248 rows; scope helpers; crafted protected-key post rejected. SyllabiHub full suite 77 passed / 927 assertions. |
+| DEC-077 | `TESTED_PASS` (local) | `ModuleEnforcementTest` 10 tests plus 43-check browser run: Faculty/Director/Admin/Super Admin module results, `403` on forbidden modules, `404` on unknown module. |
+| DEC-078 | `TESTED_PASS` (local) | Live probe: Faculty (1), Director (10), Admin (86) and Super Admin (86) all `launcher_visible=true`; three additive migrations applied to `syllabihub_local` with 0 users and 8 session rows preserved. |
+
+Detail: `09_DEVELOPMENT_OPERATIONS/23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_REPORT.md`. These results are
+local and do not establish production identity, institutional approval or retention policy.
+## Additions from the full application implementation (2026-12-02)
+
+| Log entry | Decision IDs | Recorded date | Change / provenance |
+|---|---|---|---|
+| LOG-014 | DEC-079–DEC-081 | 2026-12-02 | Workspace/document/template/handoff/oversight/maintenance/configuration/catalogue domain implemented with additive migrations; sanitized interim editor and OOXML DOCX writer documented; FRRS submission receipt remains blocked and unclaimed because no authorized endpoint exists. Evidence: SyllabiHub 92/1018, FRRS 38/320, browser 41/41. |
+| LOG-015 | DEC-082–DEC-089 | 2026-12-01 | Owner resolved the catalogue-authority, retention, document-output, upload, storage and timing items: Director approves/rejects course syllabi in SyllabiHub with auto-publication; indefinite retention with archive-only deletion; mPDF selected and installed; 100 MB DOCX/PDF with ClamAV; local private disk; 180s code / 120min idle / 8h absolute. |
+| LOG-016 | DEC-090–DEC-093 | 2026-12-01 | Owner authorized the local FRRS submission-receipt endpoint, accepted the brand direction, confirmed the GitHub repository identity, and directed that the handoff implementation be redeveloped (not frozen) after folders 03–11 are reviewed. |
+| LOG-017 | DEC-094–DEC-096 | 2026-12-01 | Owner set FoR frontend sequencing: Livewire deferred in favor of Blade + Alpine, the Umo POC required before integration, and a custom high-fidelity Bootstrap-based design system with explicit tokens and WCAG AA targeting. |
+| LOG-018 | DEC-097–DEC-098 | 2026-12-01 | Owner selected PHPWord-only template-first DOCX generation and configuration-based synchronization of FRRS `document_templates`, with versioned snapshots, new-versus-continued workspace binding and no silent rebase. |
+| LOG-019 | DEC-099 | 2026-12-01 | Owner corrected the template source: the PHPWord template derives from the HAP **course syllabus template** (`courses.syllabus_file_path`, status `template`), not `document_templates`. Snapshot/versioning/no-rebase rules remain; `document_templates` is FRRS-only styling. |
+| LOG-020 | DEC-100–DEC-102 | 2026-12-01 | Owner restricted template uploads to `.docx`, assigned template versioning/archiving to SyllabiHub (FRRS has no template revision history), defined one official/current version per course+term with archived-but-selectable older versions, and confirmed local private copies of template files. |
+| LOG-021 | DEC-103–DEC-107 | 2026-12-01 | Owner confirmed PDF remains required for preview/public view, set the template module's official-first/archived-collapsed presentation, extended official/archived versioning to completed syllabi per subject, required a workspace storage locator, and approved the small FRRS template-upload/retrieval change set. |
+| LOG-022 | DEC-108–DEC-110 | 2026-12-01 | Owner allowed faculty draft deletion (archive-first), scoped the editor to Umo's realistic Word-like capabilities with layout owned by the PHPWord template, and fixed official-syllabus uniqueness to course code + program. |
+| LOG-023 | DEC-111–DEC-112 | 2026-12-01 | Owner set a Google Docs-like workspace shell and confirmed that FRRS course records are seeded/fixed, so SyllabiHub only maps course code + program read-only. |
+| LOG-024 | DEC-113 | 2026-12-01 | Official template uniqueness corrected from (course, term) to (course_code, program), superseding the DEC-101 wording. |
+| LOG-025 | DEC-114 | 2026-12-01 | Program resolution confirmed from FRRS `section_courses.program_id` (via schedules); unresolved or ambiguous offerings require Admin confirmation and keep the package not-ready. |
+| LOG-026 | DEC-115–DEC-120 | 2026-12-01 | Owner accepted the remaining security recommendations: security-gated Umo POC, pragmatic browser matrix, deferred production hosting, tombstone/unpublish handling with polished UI, lightweight security review, and deferred DOCX import. |
+| LOG-027 | DEC-121–DEC-123 | 2026-12-01 | Owner disregarded the formal penetration test (budget), retained free dependency audits, made performance an engineering requirement with internal budgets, and made responsive/UI quality a release gate. |
+| LOG-028 | DEC-124–DEC-126 | 2026-12-01 | Rebuild strategy set: preserve `syllabihub_local` and the AI implementation on `reference/ai-baseline`, rebuild on `main` with a new `syllabihub_fresh` database, and classify 09/01–06 as binding standards versus 09/07+ as historical AI records. |
+| LOG-029 | DEC-127 | 2026-12-01 | Rebuild testing database set to `syllabihub_fresh_test` with MySQL-only, fail-closed isolation. |
+| LOG-030 | DEC-128–DEC-130 | 2026-12-01 | Approved the FRRS logout logging security patch, corrected FRRS `APP_URL` to include port 8000, and cleared leaked local log references before the rebuild. |
+| LOG-031 | DEC-131 | 2026-12-01 | Chapters 1–3 in reference materials are outdated; updated versions will be supplied, and folder 11 is reference-only until then. |
+| LOG-032 | DEC-132–DEC-135 | 2026-12-01 | Updated manuscripts received; decision-transmission items were initially recorded, then **superseded** after the owner identified the proposed process flow as incorrect. |
+| LOG-033 | DEC-134–DEC-136 | 2026-12-01 | Plan confirmed unchanged: Director review gates publication in SyllabiHub; FRRS remains the institutional record; no decision-transmission requirement. New manuscripts retained as reference pending owner correction. |
+| LOG-034 | DEC-137 | 2026-12-01 | Admin granted standing, module-scoped authority over individual account overrides; global defaults remain Super Admin-only and self-escalation remains forbidden. |

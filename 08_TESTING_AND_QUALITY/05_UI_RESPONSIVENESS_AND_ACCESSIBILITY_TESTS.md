@@ -36,12 +36,12 @@ related:
 
 ## Device/browser matrix
 
-The official evaluation target browsers, mobile/tablet/desktop breakpoints and minimum browser versions remain unresolved (`OPEN-020`). Before testing, record the exact browser/version, OS/device, viewport, zoom and assistive technology. Do not report blanket “mobile supported” based on one screenshot.
+**Adopted for FoR (`DEC-116`):** Chrome, Edge and Firefox (latest) on desktop; Chrome Android and Safari iOS (latest two versions) on mobile; viewports 360/768/1024/1440 px. Full editing is desktop-scoped; mobile supports viewing and limited editing, documented explicitly. Safari is marked `UNVERIFIED` where it cannot be tested locally. Before testing, record the exact browser/version, OS/device, viewport, zoom and assistive technology. Do not report blanket “mobile supported” based on one screenshot.
 
 ## Accessibility target
 
-Recommend reviewing against WCAG 2.2 AA, but this is proposed pending explicit adoption. Chapter 3's product-quality questionnaire does not establish formal conformance. Automated scans are supplementary; manual keyboard and assistive technology checks remain necessary.
+**WCAG 2.2 AA is adopted** as the FoR target (`DEC-096`). Automated scans are supplementary; manual keyboard and assistive-technology checks remain necessary. This is an internal conformance target, not a certification claim.
 
 ## Status
 
-All UI-TEST cases are `NOT_EXECUTED`. Record actual screenshots using synthetic data and do not show private documents/identifiers.
+UI-TEST cases remain `NOT_EXECUTED` unless a later report cites evidence. Record actual screenshots using synthetic data and do not show private documents/identifiers.

@@ -34,4 +34,4 @@ Never record raw password, authorization code, API key, cookie, session identifi
 
 ## Retention
 
-Retention, archival, export format and deletion policy are unresolved. Do not schedule purges or promise indefinite retention until institutional policy approves it (`OPEN-013`).
+Retention is indefinite (`DEC-085`): no scheduled purge, archive-first deletion, and permanent removal only from the archive with explicit confirmation and audit. Audit export format remains a proposal.

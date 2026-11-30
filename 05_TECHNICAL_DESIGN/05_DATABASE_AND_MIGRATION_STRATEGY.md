@@ -32,7 +32,10 @@ SyllabiHub uses a dedicated MySQL database. Never create SyllabiHub tables in FR
 | Permission | Module/action capability | Server-side policy lookup |
 | Role-default permission checklist | Configurable module/action defaults per mapped SyllabiHub role profile | SyllabiHub-owned and audited |
 | Account permission override | Account-specific exception scoped to external identity + selected FRRS role key + permission key | Audited; Admin may manage only under explicit bounded Super Admin delegation; final conflict precedence still requires approval |
-| Template source reference | FRRS master-template ID/version/metadata | Reference, not source-of-truth record |
+| Course reference (read-only) | FRRS `courses` (`course_code`, `course_subject`); program resolved from `section_courses.program_id` via schedules | `CourseSeeder` is a fixed list; `courses` has no program column; SyllabiHub never creates authoritative course records |
+| Template source reference | FRRS HAP course syllabus template (`courses.syllabus_file_path`, status `template`) plus a copied file snapshot | Reference plus versioned snapshot; never the source-of-truth record |
+| Template version snapshot | SyllabiHub-owned history of retrieved course templates | `source_course_id`, `source_file_name`, `content_hash`, stored file, `is_official`, `archived_at`, `supersedes_id`; one official per (course_code, program) |
+| Completed syllabus version | Published syllabus per subject with official/archived lineage | `is_official`, `superseded_by_id`, `archived_at`, `withdrawn_at`, decision reference; one official per (course_code, program) |
 | Template mapping version | Mapped editor-compatible representation | Trace source version and mapping version |
 | Template readiness record | Internal readiness state and validation outcomes | Separate from FRRS official status |
 | Workspace | Course/term and faculty-authorized context | FRRS context reference and SyllabiHub owner |
@@ -41,7 +44,7 @@ SyllabiHub uses a dedicated MySQL database. Never create SyllabiHub tables in FR
 | Generated artifact | PDF or DOCX file metadata | Linked to exact working revision and format |
 | Handoff attempt | Faculty confirmation + request correlation | Independent of receipt/approval |
 | FRRS receipt/status reference | Authoritative returned state | No locally invented approval |
-| Approved public version reference | FRRS approved + public eligibility | Public serving only after verified state |
+| Approved public version reference | Director review decision (publication gate) plus optional FRRS institutional reference | Public serving only from the recorded review approval; FRRS approval is a separate, unclaimed fact (`DEC-082`, `DEC-083`) |
 | Audit event | SyllabiHub significant event metadata | Protected; no full document or credentials |
 
 These are conceptual data responsibilities, not a final schema. Do not build tables from this list without inspecting existing SyllabiHub source and approving an ERD/data dictionary.
@@ -68,7 +71,7 @@ These are conceptual data responsibilities, not a final schema. Do not build tab
 
 ## Unresolved
 
-Entity schema, retention, soft delete/tombstone policy, exact external identity fields, revocation context persistence, unique identifiers, concurrency control, expected data volume and database version are unresolved until the actual SyllabiHub repository/environment and institutional policy are inspected (`OPEN-011`, `OPEN-013`, `OPEN-023`, `OPEN-024`, `OPEN-032`).
+Entity schema, soft delete/tombstone policy, exact external identity fields, revocation context persistence, unique identifiers, concurrency control, expected data volume and database version are still to be confirmed against the rebuilt application (`OPEN-023`, `OPEN-024`, `OPEN-032`). `OPEN-011` (versions) is resolved for the current local machine. `OPEN-013` (retention) is resolved as indefinite retention with archive-only deletion (`DEC-085`).
 
 ### Identity and role-context data safety
 
@@ -86,3 +89,30 @@ A proposed external identity mapping is keyed by `(issuer, external_subject)`. A
 - Apply data/resource scopes independently from permission keys; a profile-level `documents.view` does not imply access to all users' drafts.
 
 These are logical data constraints, not a migration-ready schema. OpenCode must propose an ERD/data dictionary and obtain approval before migrations.
+
+## Implemented schema (2026-12-02)
+
+Migration `2026_12_02_000000_create_syllabus_domain_tables.php` (additive) creates:
+
+| Table | Purpose | Key relations/constraints |
+|---|---|---|
+| `template_packages` | SyllabiHub technical readiness lifecycle | status index; source reference/version |
+| `workspaces` | Course/term faculty workspace | unique `(issuer, subject, course_code, term)`; FK template |
+| `syllabus_documents` | Current draft content + save state | unique workspace FK |
+| `syllabus_revisions` | Immutable checkpoints | unique `(document, revision_number)`; restrict delete |
+| `document_artifacts` | PDF/DOCX uploads and generated output | FK document/revision; status index |
+| `handoff_attempts` | Handoff attempt evidence | unique correlation; FK revision; restrict delete |
+| `maintenance_notices` | SyllabiHub notices | active/start index |
+| `system_settings` | Allow-listed configuration | unique key |
+| `catalogue_entries` | Presentation listing | unique `(course_code, term, program)` |
+
+No FRRS database received SyllabiHub tables. No hard-delete cascade exists for history. Retention
+(`OPEN-013`) is now resolved as indefinite retention with archive-only deletion (`DEC-085`).
+
+### Revision 11 catalogue and review columns (planned, additive)
+
+`DEC-082`–`DEC-084` require catalogue review/publication columns that the current 2026-12-02 schema
+does not yet have: `approval_reference`, `approved_at`, `approved_by_subject`, `review_comment`,
+`published_at`, `published_by_subject`, `withdrawn_at`, `withdrawn_by_subject`, and a review-decision
+relation that is append-only. They are added by a new additive migration in the rebuild; no existing
+column is changed or dropped.

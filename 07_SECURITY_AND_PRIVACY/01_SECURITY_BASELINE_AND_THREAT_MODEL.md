@@ -29,7 +29,7 @@ Protect institutional identity and authorization context, faculty working conten
 | SEC-002 | Session fixation and host-scoped session/CSRF cookie collision | Session regeneration, unique session cookie, app-specific CSRF token transport, separate store/key and hostname consistency | TEST-041, TEST-044, TEST-060, TEST-068 |
 | SEC-003 | Privilege escalation through role/override | Deny-by-default, server-side policy and delegation ceiling; approved precedence | TEST-029/030/036/045 |
 | SEC-004 | Cross-faculty document access | Resource ownership/academic assignment checks on every view/update/download | TEST-047 |
-| SEC-005 | Public disclosure of drafts/unapproved files | Public eligibility and official approval filter at data access layer; private file storage | TEST-004/026–028/038/047 |
+| SEC-005 | Public disclosure of drafts/unapproved files | Recorded review approval filter plus private/withdrawn exclusion at the data-access layer; private file storage | TEST-004/026–028/038/047 |
 | SEC-006 | Malicious upload/document | Extension+MIME+signature+size validation, safe private storage, approved scanner if available, safe preview | TEST-052 and file security matrix |
 | SEC-007 | XSS/injection via rich text | Server-side sanitization, safe output encoding and editor trust boundary | Umo PoC tests |
 | SEC-008 | postMessage origin/source spoofing | Exact origin/source/schema/version checks, bounded payload, allow-listed event types | Umo POC acceptance |
@@ -51,6 +51,7 @@ Protect institutional identity and authorization context, faculty working conten
 - Redact logs and provide restricted audit access.
 - Use synthetic data for testing and screen captures.
 - Local-only testing by default; no live FRRS/FLSS/IDP/S3/SMTP access without approval.
+- Formal penetration testing is **disregarded** (`DEC-121`) because it requires budget and an external engagement. Free dependency audits (`composer audit`, `npm audit`) remain a normal build step. No security certification or penetration-test claim is made.
 
 ## Threat model scope
 
@@ -58,7 +59,7 @@ Assets: identity context, faculty documents, approved files, audit events, DB, s
 
 ## Out of scope / unresolved controls
 
-No penetration test, threat assessment or security scan was executed during handoff preparation. Retention, upload cap, malware scanner, production TLS/reverse proxy, exact token format, provider and formal accessibility/security standard remain to be selected or approved. See `OPEN-003`–`OPEN-022`.
+No penetration test, threat assessment or security scan was executed during handoff preparation. Retention (`DEC-085`), upload cap and malware scanning (`DEC-087`) and the PDF engine (`DEC-086`) are now resolved. Production TLS/reverse proxy, exact token format, provider selection and formal accessibility/security standards remain to be selected or approved. See `OPEN-003`–`OPEN-022`.
 
 
 ## App-to-app authentication, role binding and revocation controls

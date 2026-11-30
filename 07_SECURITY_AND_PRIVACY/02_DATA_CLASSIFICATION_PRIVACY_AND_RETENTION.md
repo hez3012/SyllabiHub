@@ -20,7 +20,7 @@ related:
 
 | Class | Examples | Expected handling |
 |---|---|---|
-| Public-approved | FRRS-confirmed approved syllabus version with public eligibility | May be served anonymously through a controlled catalogue |
+| Published syllabus | Version holding a recorded Director review approval, not private and not withdrawn | May be served anonymously through a controlled catalogue; FRRS institutional approval is a separate, optional reference |
 | Internal operational | App config keys (non-secret), template mapping metadata, course/term workspace metadata | Authenticated/authorized access; avoid public exposure |
 | Confidential academic | Faculty drafts, revisions, DOCX/PDF working outputs, AI analysis in future, private reviewer feedback | Private storage, least privilege, no public route, minimize logs |
 | Restricted security | Passwords, APP_KEY, client secret, auth code, token, session cookie, API keys, raw claims | Never display/log/commit/share in package; server secret store only |
@@ -38,8 +38,8 @@ Collect only fields required for the active task. Keep stable external subject r
 
 ## Retention and deletion
 
-No approved schedule for working drafts, revisions, generated outputs, audit trail, handoff evidence, public historical versions or research responses is supplied. Do not invent number of years or automated purge behavior. `OPEN-013` blocks retention automation. Historical preservation is a project requirement where version lineage/withdrawn file traceability is required; any deletion/unpublish behavior must preserve provenance and receive institutional approval (`OPEN-024`).
+Retention is **indefinite** on local private storage (`DEC-085`). Deleting removes an item from active views only; permanent removal is possible only from the archive, requires explicit confirmation and audit, and is irreversible. No automated purge is scheduled. Withdrawn/deleted course behaviour and public-history retention remain subject to institutional confirmation (`OPEN-024`), but historical preservation is the default.
 
 ## Public release rule
 
-Public release requires both official FRRS approval and explicit public eligibility. Until the source field/policy is verified, default deny. A public file link must not reveal draft/private object locations or expose unapproved historical versions.
+Public release requires a recorded Director review approval that permits publication, and the version must not be private or withdrawn (`DEC-082`, `DEC-083`). A public file link must not reveal draft/private object locations or expose unpublished historical versions. FRRS institutional approval, when present, is displayed as a separate reference and is never inferred.

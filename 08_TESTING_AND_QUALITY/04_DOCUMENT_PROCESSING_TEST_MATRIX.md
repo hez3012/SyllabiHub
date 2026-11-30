@@ -44,12 +44,12 @@ Use synthetic copies of authorized PUP-Taguig syllabus structures, never confide
 
 ## DOCX generation direction
 
-PHPWord is primary. Exact PHPWord version, output profile and formatting limitations are not fixed yet. For DOCX import, evaluate PHPWord Word2007 Reader first; Mammoth.js second. Do not promote either import tool to “approved and tested” until the corpus tests and decision note are complete.
+PHPWord (`phpoffice/phpword ^1.4`) is the selected engine, template-first (`TemplateProcessor` + `addHtml()`), installed and smoke-tested (`DEC-097`). DOCX import is deferred (`DEC-120`); if implemented later, evaluate PHPWord Word2007 Reader first and Mammoth.js second, with a new-draft caveat and no overwrite.
 
 ## PDF engine direction
 
-No engine has been selected. Compare candidates only when real local environment and representative documents are available. Record license, rendering dependencies, pagination, fonts, tables, images, long-document performance, security, PHP/runtime compatibility, maintainability and deployment needs. Do not install a speculative PDF package during documentation-only handoff.
+**mPDF 8.3 is selected** (`DEC-086`), installed and smoke-tested. Validate pagination, fonts, tables, images, long-document performance, security and PHP/runtime compatibility against the representative corpus. Report any limitation honestly.
 
 ## Status
 
-All DP cases are `NOT_EXECUTED`. PDF engine selection remains `OPEN-017`; storage provider/upload constraints remain `OPEN-010` and `OPEN-018`.
+DP cases remain `NOT_EXECUTED` unless a later report cites evidence. `DP-009`/`DP-010` now run against mPDF; `DP-007`/`DP-008` (import) are deferred. Storage (`DEC-088`) and upload constraints (`DEC-087`) are resolved.

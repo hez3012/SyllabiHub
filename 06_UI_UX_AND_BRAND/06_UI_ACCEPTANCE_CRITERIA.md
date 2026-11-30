@@ -37,16 +37,16 @@ The IDs below align with `UI-*` references in the functional requirement catalog
 | UI-016 | Allow restoration of a prior working revision only by creating a new current revision; preserve the original historical revision. | FR-016 | TEST-016 |
 | UI-017 | Provide keyword-based and filter-based search over records authorized for the current actor. | FR-017 | TEST-017 |
 | UI-018 | Run internal completeness/readiness checks on a saved working revision before submission handoff; distinguish them from FRRS official validation. | FR-018 | TEST-018 |
-| UI-019 | Generate/serve an in-browser PDF preview for a saved working revision; exact PDF engine is unresolved. | FR-019 | TEST-019 |
+| UI-019 | Generate an in-browser PDF preview for a saved working revision using mPDF. | FR-019 | TEST-019 |
 | UI-020 | Generate and store a DOCX file from a saved working revision using PHPWord as the primary approach, subject to fidelity tests. | FR-020 | TEST-020 |
 | UI-021 | Track PDF and DOCX output statuses independently, including absent, generating, available, failed and outdated states; exact status vocabulary is governed by document processing spec. | FR-021 | TEST-021 |
 | UI-022 | Require a successfully generated and stored DOCX plus explicit faculty confirmation before initiating FRRS handoff. | FR-022 | TEST-022 |
 | UI-023 | Record a handoff attempt and distinguish it from FRRS-confirmed receipt. | FR-023 | TEST-023 |
 | UI-024 | Reflect only authoritative FRRS receipt/review/approval/decline status once verified; never infer official outcome from local handoff success. | FR-024 | TEST-024 |
-| UI-025 | Synchronize FRRS-approved syllabus versions and preserve previous approved versions in the SyllabiHub public catalogue, subject to confirmed public eligibility. | FR-025 | TEST-025 |
-| UI-026 | Allow public search for course subject/title and display course records plus approved-syllabus availability. | FR-026 | TEST-026 |
-| UI-027 | Allow selection, viewing and downloading of current or previous approved syllabus versions only when publicly eligible. | FR-027 | TEST-027 |
-| UI-028 | Display a clear no-approved-syllabus notice where a course exists but no currently approved syllabus is available; provide an option to return to search. | FR-028 | TEST-028 |
+| UI-025 | Publish a syllabus version after a recorded Director review approval and preserve previous published versions, showing decision references. | FR-025 | TEST-025 |
+| UI-026 | Allow public search for course subject/title and display course records plus published-syllabus availability. | FR-026 | TEST-026 |
+| UI-027 | Allow selection, viewing and downloading of current or previous published versions only when a recorded review approval permits publication and the version is not private or withdrawn. | FR-027 | TEST-027 |
+| UI-028 | Display a clear no-published-syllabus notice where a course exists but no currently published syllabus is available; provide an option to return to search. | FR-028 | TEST-028 |
 | UI-029 | Only mapped SyllabiHub Super Admin edits global role-default module/action checklists. | FR-029, FR-049 | TEST-029, TEST-074, TEST-077 |
 | UI-030 | Super Admin manages eligible account overrides; Admin only when explicitly delegated bounded scope. | FR-030, FR-050 | TEST-030, TEST-075, TEST-076 |
 | UI-031 | Provide Maintenance for SyllabiHub-owned configuration and permission settings only; do not duplicate FRRS institutional account, role, academic context or master-template maintenance. | FR-031 | TEST-031 |
@@ -76,7 +76,7 @@ The IDs below align with `UI-*` references in the functional requirement catalog
 ## Global acceptance
 
 - Screen purpose and actor are clear; labels match approved terminology.
-- Public pages reveal only approved/public-eligible data.
+- Public pages reveal only published, non-private, non-withdrawn data.
 - Permission-dependent controls are not presented as available to unauthorized actors, and server-side checks are present.
 - Save/generation/handoff/receipt/approval messages reflect confirmed source state.
 - Keyboard, focus, responsive, contrast and accessible naming checks pass against approved test matrix.
@@ -90,3 +90,14 @@ The IDs below align with `UI-*` references in the functional requirement catalog
 |---|---|---|---|
 | UI-049 | Only the mapped SyllabiHub Super Admin context can edit global role-default checklists; required governance permissions remain protected; changes show a before/after confirmation and are audited. | FR-049 | TEST-077 |
 | UI-050 | Individual overrides show the exact identity and selected FRRS role context; Admin override UI is available only when a bounded Super Admin delegation exists; self-escalation and out-of-scope targets are unavailable/denied. | FR-050 | TEST-075, TEST-076 |
+| UI-051 | The Director sees only submissions assigned to that review context and can record exactly one decision per submission. | FR-051 | TEST-078 |
+| UI-052 | The decision dialog states what the decision does and does not mean, including the SyllabiHub-versus-FRRS distinction, and requires explicit confirmation. | FR-051, FR-054 | TEST-078, TEST-081 |
+| UI-053 | An approval publishes automatically unless "Approve but keep private" is selected; the publication state and decision reference are visible. | FR-052 | TEST-079 |
+| UI-054 | Super Admin can withdraw a published version through a modal; the version disappears from public view while its decision and history remain. | FR-053 | TEST-080 |
+| UI-055 | The template version list shows exactly one official version per course+program and marks older versions archived; archived versions are not deleted. | FR-008, FR-009 | TEST-008, TEST-009 |
+| UI-056 | Workspace creation preselects the official template; selecting an archived version requires an explicit, warned choice, and a continued draft keeps its bound version. | FR-010, FR-011 | TEST-010, TEST-011 |
+| UI-057 | The public catalogue shows the official completed syllabus for the subject plus a collapsible previous-versions list; archived versions remain downloadable and withdrawn versions are not official. | FR-025, FR-027 | TEST-025, TEST-027 |
+| UI-058 | The workspace module lists every draft, revision and artifact with its mapped location; a draft can be deleted archive-first with confirmation and remains recoverable. | FR-006, FR-013, FR-037 | TEST-006, TEST-013, TEST-037 |
+| UI-059 | The workspace document list shows the faculty member's documents with title, last edited, status and owner, and never shows another faculty member's drafts. | FR-006, FR-017 | TEST-006, TEST-017 |
+| UI-060 | A withdrawn or unavailable public syllabus shows a designed empty state with no content or file, a back-to-search action and no private metadata. | FR-028, FR-035 | TEST-028, TEST-035 |
+| UI-061 | If import is later implemented, an import caveat notice appears and the import creates a new draft without overwriting existing content. | FR-010 | TEST-010 |

@@ -34,7 +34,8 @@ related:
 - SyllabiHub app role defaults, module/action permissions and individual overrides.
 - PDF/DOCX processing and file status for SyllabiHub outputs.
 - Faculty-confirmed submission orchestration and local handoff evidence.
-- Public catalogue serving only FRRS-approved and publicly eligible versions.
+- The Director's review decision that gates publication of a SyllabiHub-authored syllabus.
+- Public catalogue serving only versions that hold a recorded review approval and are not private or withdrawn.
 
 ## Allowed integration capabilities (target)
 
@@ -43,7 +44,10 @@ related:
 3. Retrieve applicable official template and academic context with authorization.
 4. Transfer a faculty-confirmed DOCX package to FRRS for formal submission.
 5. Obtain authoritative receipt and later review/approval/decline status.
-6. Synchronize official approved version references and public eligibility for catalogue publication.
+6. Synchronize an optional official approved-version reference when FRRS supplies one; publication itself follows the recorded Director review decision.
+7. Retrieve the FRRS HAP course syllabus template file (`courses.syllabus_file_path`, status `template`) for read-only mapping into a SyllabiHub template snapshot.
+
+**Approved FRRS change set (`DEC-107`, `DEC-100`):** a template-specific Admin upload that accepts `.docx` only and preserves `syllabus_status = 'template'`, plus a read-only retrieval endpoint for the course template file. No schema change; existing non-DOCX template files remain readable but cannot become Ready for Faculty Use.
 
 
 ## Two distinct authenticated entry paths

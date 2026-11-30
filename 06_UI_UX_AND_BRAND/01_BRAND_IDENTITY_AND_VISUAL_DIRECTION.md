@@ -21,7 +21,7 @@ related:
 - Supporting neutrals: gray and charcoal.
 - Default appearance: light mode; dark mode is an intended option.
 - Icon preference: Lucide icon set.
-- Typeface candidates: Manrope or Poppins; final selection unresolved (`OPEN-019`).
+- Typeface: **Poppins** for headings and **Manrope** for body text (`DEC-091`).
 - General style: clean, professional, academic/admin tool with restrained decoration and clear workflow hierarchy.
 
 ## Practical design principles

@@ -26,14 +26,14 @@ related:
 | Views | Laravel Blade | `APPROVED_DIRECTION` |
 | CSS/UI | Bootstrap + Vanilla CSS | `APPROVED_DIRECTION`; no Tailwind without a new explicit decision |
 | Browser interaction | Alpine.js + Livewire | `APPROVED_DIRECTION`; compatible versions must be verified |
-| Rich editor | Umo Editor | Primary candidate, isolated Vue iframe POC required; not proven integrated |
-| DOCX generation/export | PHPWord | Primary approach; fidelity testing required |
-| DOCX import | PHPWord Word2007 Reader, first; Mammoth.js, second | Ordered candidates, not final implementation selection |
-| PDF engine | Not selected | `UNRESOLVED` (`OPEN-017`) |
-| File/object storage | Not selected | `UNRESOLVED` (`OPEN-010`) |
+| Rich editor | Umo Editor | Primary candidate, isolated Vue iframe POC required; must be integrated |
+| DOCX generation/export | **PHPWord** (`phpoffice/phpword ^1.4`) | Approved and installed 2026-12-01; template-first (`TemplateProcessor` + `addHtml()`); deprecation notices on PHP 8.5 are non-fatal |
+| DOCX import | PHPWord Word2007 Reader; final implementation selection |
+| PDF engine | **mPDF 8.3** (`mpdf/mpdf ^8.3`) — installed and smoke-tested 2026-12-01 (`DEC-086`) |
+| File/object storage | **Local private disk** (`storage/app/private`) — confirmed (`DEC-088`) |
 | Dashboard chart library | Not selected | Capstone only (`OPEN` item after Capstone requirements) |
 | SyllabiHub AI provider/model | Not selected | Capstone only; `OPEN` pending provider/privacy/cost review |
-| Font | Manrope or Poppins | Candidate options, not locked (`OPEN-019`) |
+| Font | **Poppins** headings + **Manrope** body (`DEC-091`); exact tokens pending logo |
 | Icons | Lucide | Preferred direction |
 
 ## Do not inherit FRRS frontend choices
@@ -52,6 +52,23 @@ Before selecting exact versions:
 6. Obtain approval for dependencies that add meaningful attack surface, licensing obligations or external services.
 
 Do not copy the user's FRRS PHP/Laravel/Node version into SyllabiHub without checking actual manifests and compatibility. The previous notes mention FRRS Laravel 12 / PHP `^8.2`; that is a historical FRRS source finding, not a SyllabiHub version lock.
+
+## Verified local versions (2026-12-01)
+
+Recorded from the actual local environment (`OPEN-011` resolved for the current machine):
+
+| Component | Version |
+|---|---|
+| PHP | 8.5.12 (CLI, NTS VC++ 2022 x64) |
+| Laravel | 13.44.1 |
+| Composer | 2.11.1 |
+| Node.js | 26.13.0 |
+| npm | 11.20.0 |
+
+Extensions verified: `mbstring` and `gd` present (required by mPDF). PHP limits after the approved
+upload change: `upload_max_filesize=100M`, `post_max_size=105M`, `memory_limit=256M`.
+
+These values are the local baseline, not a production lock. Re-verify after any environment change.
 
 ## Dependency restraint
 

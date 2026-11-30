@@ -16,6 +16,8 @@ related:
 
 # Implementation Roadmap
 
+> **Rebuild note (2026-12-01).** The stage sequence remains valid, with these current decisions: Stage 2 is a **redevelopment** of the handoff (`DEC-093`); Stage 5's Umo POC is a hard gate (`DEC-095`); Stage 8 uses **mPDF + PHPWord** with DOCX import deferred (`DEC-086`, `DEC-097`, `DEC-120`); Stage 9 includes the approved FRRS receipt endpoint (`DEC-090`); Stage 10 uses the Director review/publication model (`DEC-082`, `DEC-083`); the UI targets a high-fidelity Bootstrap design system (`DEC-096`). Evidence from the AI baseline does not carry over to the rebuild.
+
 ## Phase ordering
 
 The roadmap follows the addendum's Stage 0–13 sequence. FoR is Stages 0–11 and covers Module 1 plus Module 2. Capstone is Stages 12–13 and covers Module 3 full Dashboard and SyllabiHub AI integration. No Capstone implementation may be moved into FoR without a new explicit approved decision and academic authorization.

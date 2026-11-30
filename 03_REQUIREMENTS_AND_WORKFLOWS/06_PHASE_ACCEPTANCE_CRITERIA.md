@@ -32,7 +32,7 @@ related:
 - `Login Locally via FRRS` navigates in the same browser tab to local FRRS and returns to SyllabiHub only after authentication and role selection.
 - Invalid, expired, reused, altered, wrong-audience or wrong-callback handoff is rejected without establishing a SyllabiHub session.
 - `Login SyllabiHub via FRRS (IDP)` remains visible but static/non-operational in FoR; no live provider request occurs.
-- Public browse does not require a session but is restricted to approved/public-eligible content.
+- Public browse does not require a session but is restricted to versions with a recorded review approval that are not marked private and have not been withdrawn.
 
 ### RBAC acceptance
 
@@ -64,7 +64,10 @@ related:
 - Handoff is impossible without valid stored DOCX and explicit faculty confirmation.
 - SyllabiHub does not claim FRRS receipt/approval until authoritative evidence exists.
 - Failure/retry paths preserve the working revision and prevent duplicate submission where the contract supports idempotency.
-- Only official approved/public-eligible versions can be synchronized and displayed publicly; public data tests include negative cases.
+- Only versions with a recorded review approval, not marked private and not withdrawn can be displayed publicly; public data tests include negative cases.
+- A Director can record exactly one review decision per submission; a rejection returns it to Faculty and never publishes it.
+- A Director approval publishes automatically unless "Approve but keep private" is selected; Super Admin can withdraw a published version without deleting its history.
+- Review, publication and withdrawal attempts show the approved modal text and audit event, and never describe the SyllabiHub decision as FRRS institutional approval.
 
 ## FoR release gate
 

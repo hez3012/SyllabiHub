@@ -21,7 +21,7 @@ related:
 - **BR-001:** FRRS is the identity/authentication and institutional-role authority; SyllabiHub must not store or verify a parallel institutional password.
 - **BR-002:** Complete FRRS role selection before issuing a SyllabiHub handoff.
 - **BR-003:** A successful local login/handoff must be cryptographically/contractually verified by the server; client-provided role labels are not trusted.
-- **BR-004:** Public access is anonymous and limited to FRRS-confirmed approved plus public-eligible syllabus versions.
+- **BR-004:** Public access is anonymous and limited to versions that hold a recorded, verified review decision permitting publication. A Director review approval in SyllabiHub satisfies this publication gate; an FRRS institutional approval reference is additionally required before the interface may describe a version as institutionally approved (`DEC-082`, `DEC-083`).
 - **BR-005:** SyllabiHub app permissions are distinct from FRRS institutional roles. Deny by default if effective permission is absent or uncertain.
 - **BR-006:** Role defaults and individual overrides must be auditable. The selected FRRS role maps deterministically to the corresponding SyllabiHub profile; account overrides are scoped to external identity + selected role context. Global checklists are Super Admin-only; Admin override management requires explicit bounded delegation. Exact allow/deny conflict behavior and delegation schema remain open (`OPEN-030`, `OPEN-031`).
 
@@ -42,6 +42,15 @@ related:
 - **BR-054:** SyllabiHub's initial `launch.access` checklist default is enabled for the four mapped profiles; a Super Admin may disable a profile's access, and both the FRRS sidebar visibility and SyllabiHub server must use the effective permission.
 - **BR-055:** The proposed initial Faculty/Admin/Director/Super Admin action checklists are defaults for review, not claims of institutional policy approval. Unapproved/ambiguous grants fail closed until the user confirms the exact checklist before RBAC implementation.
 
+## Review and publication
+
+- **BR-056:** Faculty submits a saved revision for review. The Director records exactly one decision per submission: `approved` or `rejected`, with a bounded comment. A rejected submission returns to Faculty and is never published.
+- **BR-057:** An `approved` decision automatically publishes the corresponding syllabus version to the public catalogue, unless the Director explicitly selected "Approve but keep private". Publication is a system consequence of the decision, not a separate manual catalogue step.
+- **BR-058:** Super Admin may withdraw an already published version at any time. Withdrawal removes it from public view but preserves the record, its history and the original decision.
+- **BR-059:** Review, rejection, publication and withdrawal actions present a modal dialog that states exactly what the action does and does not mean, including that a SyllabiHub review is not FRRS institutional receipt or approval unless a verified FRRS receipt exists.
+- **BR-060:** Review decisions are append-only history. A later decision supersedes an earlier one; no decision row is overwritten or deleted.
+- **BR-061:** A Director review decision never creates, implies or substitutes for FRRS receipt, institutional approval or FRRS public eligibility. Where a verified FRRS receipt exists, it is recorded as a separate institutional fact.
+
 ## Template and workspace
 
 - **BR-007:** FRRS owns official HAP master templates and official status.
@@ -51,6 +60,21 @@ related:
 - **BR-011:** The applicable mapped representation of the FRRS HAP-approved/Finalized template is loaded by default for the authorized course/term workspace.
 - **BR-012:** A later FRRS source-template change does not silently overwrite or rebase an existing faculty working document.
 - **BR-013:** Each working document references its course, term, actor/owner, source-template version and the corresponding working revision history.
+- **BR-062:** SyllabiHub derives its DOCX template from the FRRS **HAP course syllabus template** (`courses.syllabus_file_path`, `syllabus_status = 'template'`) and stores a versioned local snapshot. The FRRS `document_templates` styling module is not the syllabus template and is not used as the DOCX source.
+- **BR-063:** A new working document binds to the latest `Ready for Faculty Use` template snapshot for its scope; a continued draft keeps the snapshot it was created with. A newer source template never silently rebases an existing draft.
+- **BR-064:** Upgrading a working document to a newer template snapshot is an explicit, audited action that creates a new working revision and preserves the original snapshot reference. Ambiguous template matching prevents the package from becoming Ready for Faculty Use.
+- **BR-065:** FRRS course-syllabus **template** uploads are `.docx` only. Faculty submission uploads continue to accept `pdf`, `doc` and `docx`. A non-DOCX template snapshot cannot become Ready for Faculty Use.
+- **BR-066:** SyllabiHub owns template versioning because FRRS keeps only a single overwritable file field. Each detected change creates a new immutable snapshot; no snapshot is overwritten.
+- **BR-067:** Exactly one template version per `(course_code, program)` is `official/current`. Marking a newer version official archives the previous one. Archived versions remain selectable by faculty for a new workspace with an explicit warning, and are never deleted.
+- **BR-068:** The latest published syllabus version becomes the `official` completed syllabus for its subject; the previous official version is archived automatically.
+- **BR-069:** Archived completed syllabi remain publicly visible as previous versions and are never deleted or hidden from history.
+- **BR-070:** A withdrawn version is never official. An approved-but-private version never becomes the official public syllabus.
+- **BR-071:** The workspace module must show every draft, revision and generated artifact with its mapped location/context; a draft must never disappear from the owner's view.
+- **BR-072:** Faculty may delete their own draft from the active workspace. Deletion is archive-first and recoverable; permanent removal follows `DEC-085` with explicit confirmation and audit.
+- **BR-073:** The editor owns body content only. Page size, margins, headers, footers and logos come from the PHPWord course template. Unsupported Word features are documented, never simulated.
+- **BR-074:** The workspace UI follows a Google Docs pattern: document list plus an editor shell with title bar, toolbar, page canvas and persistent save state, exposing only Umo-supported capabilities.
+- **BR-075:** FRRS course records are seeded/fixed and mapped read-only by `course_code` + `program`. SyllabiHub never creates or edits authoritative course master data.
+- **BR-076:** CRUD "delete" in permission management means archive/delete. Permanent removal remains archive-only with explicit confirmation and audit; no ordinary hard-delete capability exists.
 
 ## Saving, revisions and history
 
@@ -70,9 +94,9 @@ related:
 - **BR-024:** A successful, stored DOCX is a prerequisite to enabling the handoff action.
 - **BR-025:** Handoff requires explicit faculty confirmation; opening a workspace, saving, generating PDF or generating DOCX does not submit anything by itself.
 - **BR-026:** SyllabiHub success means only that its own submission attempt is recorded; it must not report FRRS receipt until confirmed by FRRS.
-- **BR-027:** FRRS remains the only authority for formal review, approval or decline.
+- **BR-027:** The Director's SyllabiHub review decision governs whether a SyllabiHub-authored syllabus may be published. FRRS remains the only authority for the institutional record, formal receipt and institutional approval; SyllabiHub must never describe its own review as FRRS approval (`DEC-082`, `DEC-083`).
 - **BR-028:** Failed/unconfirmed handoff retains the valid saved revision/DOCX and allows explicit retry; duplicate protection/idempotency requires the verified contract.
-- **BR-029:** Approved version synchronization is based only on authoritative FRRS approval status; public listing additionally requires public eligibility.
+- **BR-029:** Publication is triggered by a recorded Director review approval (auto-publish) or an authorized Super Admin action, and additionally requires that the version is not marked private. FRRS approval status, when a verified receipt exists, is recorded as a separate institutional fact and is never inferred (`DEC-083`).
 
 ## Public access
 

@@ -70,6 +70,11 @@ When the user returns to FRRS and switches from one active role to another:
 - The new SyllabiHub profile/checklist is derived from the newly selected FRRS role.
 - Individual overrides from the prior role context must not carry over.
 
+The authenticated SyllabiHub shell displays the current mapped profile (for example
+"Signed in as: Super Admin (via FRRS)") and offers `Switch role in FRRS`, which navigates in the same
+tab to the FRRS role-selection surface. This is navigation only. SyllabiHub never provides its own
+role picker, because the selected role must be chosen and validated by FRRS.
+
 ## 7. Explicitly prohibited
 
 - No independent SyllabiHub login/password or role picker.

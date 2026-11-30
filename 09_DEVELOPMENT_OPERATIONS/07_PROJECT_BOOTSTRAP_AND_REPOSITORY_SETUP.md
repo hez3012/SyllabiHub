@@ -17,6 +17,8 @@ related:
 
 # Project Bootstrap and Repository Setup
 
+> **Historical record (`DEC-126`).** This runbook documents the completed Sequence 01 bootstrap of the AI-built baseline. It is retained for reference and lessons. The rebuild follows the current decisions in `02_GOVERNANCE_AND_DECISIONS/02_APPROVED_DECISION_BASELINE.md`.
+
 ## 1. Purpose and scope
 
 This is the first OpenCode execution sequence. Its purpose is to establish a completely separate local SyllabiHub project directory and Git repository, place the approved Handoff v2 documentation at the project root, and make an initial documentation-only commit.

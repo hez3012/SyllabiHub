@@ -2,7 +2,8 @@
 title: "Open Questions, Risks and Unverified Items"
 status: "UNRESOLVED"
 phase: "FoR + Capstone"
-reviewed: "2026-11-30"
+reviewed: "2026-12-01"
+revision: 11
 sources:
   - "Final Chapters 1–3 PDFs"
   - "SyllabiHub New Conversation Pack, all four Markdown files"
@@ -54,10 +55,11 @@ Do not silently decide these items. They are recorded with a next verification a
 
 | OPEN-029 | CSRF/XSRF and other host-scoped cookie isolation across local Laravel apps. | `UNVERIFIED`; FRRS logout explicitly expires `XSRF-TOKEN`; SyllabiHub's final Laravel/Livewire mechanism is not yet implemented. | Inventory all cookies from both apps on shared `localhost`; verify whether FRRS logout clears SyllabiHub's CSRF token; design app-specific CSRF token transport/cookie handling and browser test it. Do not disable CSRF or change FRRS without approval. | OpenCode + user |
 
-| OPEN-030 | Exact per-action default checkbox values for Faculty/Admin/Director/Super Admin profiles and final override conflict rule. | `PARTIALLY_RESOLVED`; categories and a complete proposed default checklist are documented. Role mapping, profile configurability and `launch.access` default for all four profiles are approved. Exact per-action grants and explicit deny/allow conflict behavior still require user review before RBAC coding. | Review the proposed matrix in `03_REQUIREMENTS_AND_WORKFLOWS/07_RBAC_AND_PERMISSION_MATRIX.md`; approve or adjust individual grants and the recommended deny-overrides rule before implementation. | User + OpenCode/security owner |
-| OPEN-031 | Exact override delegation schema, target/permission ceilings, protected-key catalogue and Super Admin recovery procedure. | `PARTIALLY_RESOLVED`; only mapped Super Admin may edit global role checklists. Admin may manage individual overrides only under explicit bounded delegation; no self-escalation, redelegation, global default edit or Super Admin targeting. Super Admin governance capabilities must be protected. | Finalize delegation record fields/expiry, target-role and permission-key allow-lists, override conflict policy, protected permission catalogue and FRRS-based recovery procedure before building the editor. | User + OpenCode/security owner |
+| OPEN-030 | Exact per-action default checkbox values and final override conflict rule. | `RESOLVED_FOR_IMPLEMENTATION` (`DEC-073`); explicit `DENY` overrides explicit `ALLOW`; missing, ambiguous, expired, revoked or unknown grants deny. The documented nine-category matrix is the fail-closed baseline. Individual `PROPOSED_DEFAULT` grants and resource scopes are not new institutional approvals and remain fail-closed at the operation/data layer. | Implement the evaluator and seeded defaults from `03_REQUIREMENTS_AND_WORKFLOWS/07_RBAC_AND_PERMISSION_MATRIX.md` without expanding grants; enforce resource scope in each concrete operation. **Local implementation `TESTED_PASS` 2026-11-30**: `PermissionEvaluator` and 148 seeded defaults; SyllabiHub full suite 60/265. **Revision 10 (2026-12-01)**: 62 granular keys across the same nine categories, six explicit scopes and 248 seeded defaults; evaluator scope helpers and a 77-test suite (927 assertions) pass. | User + OpenCode/security owner |
+| OPEN-031 | Exact override delegation schema, target/permission ceilings, protected-key catalogue and Super Admin recovery procedure. | `RESOLVED_FOR_IMPLEMENTATION` (`DEC-074`); delegation is explicit, target-account/profile bounded, permission-key bounded, expiring, revocable and audited. Self-escalation, redelegation, global checklist edits, Super Admin targeting and protected-key grants are denied; ambiguous delegations deny. FRRS-Super-Admin-based recovery remains the only governance recovery path. | Implement bounded delegation records and evaluator checks; keep Super Admin governance permissions protected. **Local implementation `TESTED_PASS` 2026-11-30**: bounded/expiring/revocable delegation and protected Super Admin paths tested; `/rbac/checklists` server-enforced. **Revision 10 (2026-12-01)**: delegation lifecycle exercised in Chrome (create → Admin scoped override → revoke → Admin `403`); protected governance keys cannot be changed by a crafted checklist post. | User + OpenCode/security owner |
+| S03-OPEN-01 / D-25 | Non-Faculty eligibility for `admin`, `director` and `superadmin` handoff. | `RESOLVED` (`DEC-072`); eligible when the FRRS user exists, is not soft-deleted, the explicitly selected role is assigned, and the FRRS session is valid. Faculty keeps the active-term rule; no global account-status field is invented. | Remove the prior non-Faculty denial in FRRS issuance/introspection and SyllabiHub callback; preserve effective `launch.access` and server-side permission checks. **Local implementation `TESTED_PASS` 2026-11-30**: four-role browser handoffs; FRRS 38/320 and focused 15/210. **Revision 10 (2026-12-01)**: re-verified live for real Faculty (1), Director (10) and the same HAP identity (86) as `admin` and `superadmin`; re-executed FRRS full suite 38/320. | Owner resolution 2026-11-30 |
 | OPEN-032 | Exact FRRS context introspection and logout-revocation delivery/recovery contract. | `APPROVED_DIRECTION`; per-protected-request validity check and authenticated FRRS back-channel revocation are approved; endpoints/retry guarantees are not implemented. | Design current-context validation, signed/idempotent revocation, durable retry, outage fail-closed behavior and role-switch invalidation. | OpenCode + FRRS owner |
-| OPEN-033 | Default `launch.access` checklist state for each FRRS-mapped SyllabiHub role. | `RESOLVED_FOR_INITIAL_DEFAULT`; user approved the launch access intent for Faculty, Admin, Director and specifically authorized SyllabiHub administrator contexts. The initial proposed checklist enables `launch.access` for all four mapped profiles, subject to Super Admin checklist configuration and independent backend enforcement. | Implement the checkbox using the role checklist; test both visible sidebar and backend denial when a profile's effective `launch.access` is disabled. | User + OpenCode |
+| OPEN-033 | Default `launch.access` checklist state for each FRRS-mapped SyllabiHub role. | `RESOLVED_FOR_INITIAL_DEFAULT`; user approved the launch access intent for Faculty, Admin, Director and specifically authorized SyllabiHub administrator contexts. The initial proposed checklist enables `launch.access` for all four mapped profiles, subject to Super Admin checklist configuration and independent backend enforcement. | Implement the checkbox using the role checklist; test both visible sidebar and backend denial when a profile's effective `launch.access` is disabled. **Local implementation `TESTED_PASS` 2026-11-30**: sidebar visibility and backend denial verified in Chrome; see report 22. **Revision 10 (2026-12-01)**: the missing Faculty launcher was traced to disabled integration flags and an unmigrated local SyllabiHub schema, repaired, and re-verified for all four real role contexts and in the 43-check browser run. | User + OpenCode |
 | OPEN-034 | SyllabiHub Maintenance operational parameters. | `PARTIALLY_RESOLVED`; control categories approved, detailed behavior open. | Finalize mode precedence (workspace unavailable vs read-only), schedule timezone, public catalogue behavior, bypass scope and emergency recovery. | User + OpenCode |
 
 | OPEN-035 | Final SyllabiHub GitHub remote owner/name/visibility. | `PROPOSED`; create a local project folder and local Git repository first. Recommended remote repository name `SyllabiHub`, Private visibility, default branch `main`; owner must be confirmed from the authenticated GitHub CLI/account. | OpenCode must inspect `gh auth status` without displaying tokens, then propose the exact owner/name/private setting and ask the user before creating or pushing to any remote. Local folder and local Git initialization can proceed independently. | User + OpenCode |
@@ -86,3 +88,75 @@ Do not silently decide these items. They are recorded with a next verification a
 - `ASSUMP-003`: Public version availability is derived from a verified FRRS-approved state plus a separately confirmed public-eligibility rule.
 
 Do not treat assumptions as decisions; confirm or replace them through change control.
+
+## Risk addendum (2026-12-01)
+
+| ID | Risk | Affected area | Mitigation / trigger |
+|---|---|---|---|
+| RISK-013 | The FRRS launcher silently disappears because the sidebar gate fails closed: `SYLLABIHUB_ENABLED`/`FRRS_INTEGRATION_ENABLED` are off, the SyllabiHub RBAC schema is unmigrated, the SyllabiHub process is down, or the signed `launch.access` call fails. This affects all four roles, not only Faculty. | Launch and handoff | `S03-OPEN-01`/`OPEN-033` remain fail-closed by design. Before any demo, verify both flags in the serving process, run `php artisan migrate:status` on the SyllabiHub database, and confirm the signed `launch-access` endpoint answers `active:true, allow:true`. Recorded in `23_SEQUENCE_03_RBAC_MODULE_ENFORCEMENT_REPORT.md`. |
+| RISK-014 | The in-code permission registry and the seeded `role_permission_defaults` rows drift after a catalogue change. | RBAC | Every catalogue change ships an idempotent alignment migration and a catalogue test asserting category, scope, defaults and protected-key invariants. Revision 10 aligns 62 keys × 4 profiles = 248 rows. |
+
+## Implementation evidence (2026-12-01)
+
+Revision 10 is implemented and locally executed.
+
+| Item | Status | Evidence |
+|---|---|---|
+| `OPEN-030` action-level catalogue | `TESTED_PASS` (local) | 62 keys, nine categories, six scopes; `PermissionCatalogueTest` (7 tests) passes. |
+| `OPEN-031` delegation | `TESTED_PASS` (local) | Delegation create/scope/expiry/revoke unit + browser coverage; Admin `403` after revocation. |
+| `OPEN-033` launch default | `TESTED_PASS` (local) | `launch.access` allow for all four profiles; live probe and browser launcher checks pass. |
+| `S03-OPEN-01` / `D-25` | `TESTED_PASS` (local) | FRRS full 38/320; four-role handoffs. |
+| Nine-module enforcement | `TESTED_PASS` (local) | `ModuleEnforcementTest` (10 tests) and 43 browser checks; modules 1/5/7 fully exercised, others permission-surface only. |
+| SyllabiHub suite | `TESTED_PASS` (local) | 77 passed / 927 assertions. |
+| FRRS suite | `TESTED_PASS` (local) | 38 passed / 320 assertions (14 pre-existing deprecations). |
+
+`OPEN-012`, `OPEN-013` and the production/institutional items remain unresolved and are not silently
+resolved by this revision.
+## Full application implementation evidence (2026-12-02)
+
+| Item | Status | Note |
+|---|---|---|
+| Workspace/draft/revision feature | `TESTED_PASS` (local) | Ownership-scoped CRUD, autosave, checkpoint save, compare and restore; 15 module tests plus browser journey. |
+| Template readiness lifecycle | `TESTED_PASS` (local) | Admin prepares/validates, Super Admin publishes/retires; role boundaries enforced. |
+| DOCX output | `TESTED_PASS` (local) | Real OOXML package generated from the saved revision and downloaded with correct MIME. PHPWord remains the approved library but is not installed. |
+| PDF output | `PARTIAL` | Upload + authorized inline preview implemented; generation engine `OPEN-017` unresolved. |
+| Handoff | `PARTIAL` | Attempt/preflight/duplicate prevention/monitoring/retry implemented; no authorized FRRS receipt endpoint, so attempts stay `blocked` and receipt is never claimed. |
+| Oversight | `TESTED_PASS` (local) | Aggregate-only reports and scoped CSV export. |
+| Maintenance | `TESTED_PASS` (local) | Notices, severity/window, read-only mode and protected bypass. |
+| Configuration | `TESTED_PASS` (local) | Strict allow-list; secrets never rendered. |
+| Catalogue | `PARTIAL` | Presentation listing, public search/detail; `OPEN-012` boundary preserved and no official file served. |
+
+### New risk
+
+| ID | Risk | Affected area | Mitigation / trigger |
+|---|---|---|---|
+| RISK-015 | A dependency-free fallback (interim editor, OOXML writer) is mistaken for the approved Umo/PHPWord implementation, or the blocked handoff is mistaken for a completed FRRS submission. | Document/handoff presentation | The UI and this documentation state the limitation on every relevant page. Do not present Umo/PHPWord/FRRS receipt as implemented until the dependencies and contract are authorized. |
+
+`OPEN-008` (Umo POC), `OPEN-009` (DOCX import), `OPEN-010` (storage provider), `OPEN-017` (PDF engine),
+`OPEN-018` (upload limits/scanner), `OPEN-012` (public eligibility) and `OPEN-013` (retention) remain
+unresolved. No unresolved policy was silently decided.
+
+## Resolution update — 2026-12-01 (owner session)
+
+| ID | New status | Resolution | Decision |
+|---|---|---|---|
+| OPEN-012 | `RESOLVED_FOR_IMPLEMENTATION` | Director approves/rejects the course syllabus in SyllabiHub; approval auto-publishes; "Approve but keep private" and Super-Admin withdraw exist. Verified: no FRRS public-eligibility column exists. | `DEC-082`, `DEC-083`, `DEC-084` |
+| OPEN-013 | `RESOLVED_FOR_IMPLEMENTATION` | Indefinite local retention; archive-only deletion; permanent removal only from the archive with confirmation and audit. | `DEC-085` |
+| OPEN-014 | `RESOLVED` | Code lifetime 180s; session idle 120 min; absolute 8h; autosave during authoring. | `DEC-089` |
+| OPEN-015 | `APPROVED_FOR_LOCAL_IMPLEMENTATION` | FRRS receipt endpoint authorized; exact contract to be recorded before coding. | `DEC-090` |
+| OPEN-017 | `RESOLVED` | mPDF 8.3 installed and smoke-tested. | `DEC-086` |
+| OPEN-018 | `PARTIALLY_RESOLVED` | 100 MB; DOCX/PDF only; MIME + magic-byte validation; ClamAV 1.5.5 installed. | `DEC-087` |
+| OPEN-010 | `RESOLVED` | Local private disk confirmed. | `DEC-088` |
+| OPEN-019 | `PARTIALLY_RESOLVED` | Poppins + Manrope accepted; logo and exact palette pending. | `DEC-091` |
+| OPEN-035 | `RESOLVED` | `hez3012/SyllabiHub`, owner Hezekiah Mejilla; local `origin` matches. | `DEC-092` |
+| OPEN-004 | `APPROVED_FOR_REDEVELOPMENT` | Redevelop after folders 03–11 are reviewed; not frozen. | `DEC-093` |
+
+**Evidence for the `OPEN-012` resolution.** The inspected FRRS checkout (`syllabihub-integration`,
+`8fe46d7`) has no `is_public`, `publish_status`, `visibility` or `published_at` column. It exposes only
+`course_syllabi.syllabus_status` (`draft|template|finalized`), `course_syllabi.faculty_decision`
+(`pending|accepted|revised|declined`) and `submissions.status` (`pending|approved|declined`). Course
+syllabus status is writable only inside the `role:admin` route group; Director can update submission
+status only (`PATCH /submission-tracker/{id}/status`). No public route serves syllabus files.
+
+`OPEN-006` / `OPEN-034` (Maintenance parameters) and `OPEN-009` (DOCX import) remain open and are
+deferred until the remaining documentation folders are reviewed.

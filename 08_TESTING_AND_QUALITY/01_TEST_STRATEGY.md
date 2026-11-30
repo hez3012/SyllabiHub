@@ -48,7 +48,7 @@ The sampling plan is purposive: target 39 faculty respondents from the 64 facult
 - Every test defines preconditions, steps, expected result, data, environment and evidence.
 - Use synthetic data or data explicitly authorized for the local staging environment.
 - Keep FRRS and SyllabiHub DB/test storage separate.
-- All tests in this handoff are `NOT_EXECUTED`; no implementation/source is present to test.
+- This package's test definitions are specifications. Later implementation reports record locally executed results; anything without evidence remains `NOT_EXECUTED`.
 - Record actual command, environment, commit, date, result, logs/screenshots and defect references before changing a test to PASS/FAIL/BLOCKED.
 
 ## Quality characteristics

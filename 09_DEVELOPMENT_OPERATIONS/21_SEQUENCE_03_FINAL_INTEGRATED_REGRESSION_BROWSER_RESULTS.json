@@ -1,0 +1,234 @@
+{
+  "generatedAt": "2026-11-30T12:33:25.329Z",
+  "checks": [
+    {
+      "name": "csrf_frrs_owned_xsrf_issued",
+      "pass": true,
+      "detail": "cookie=XSRF-TOKEN",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_frrs_session_issued",
+      "pass": true,
+      "detail": "cookie=FRRS_SESSION",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_frrs_session_httponly",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_owned_xsrf_issued",
+      "pass": true,
+      "detail": "cookie=SYLLABIHUB_XSRF",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_session_issued",
+      "pass": true,
+      "detail": "cookie=SYLLABIHUB_SESSION",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_both_xsrf_cookies_coexist",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_both_sessions_coexist",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_xsrf_names_distinct",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_xsrf_values_distinct",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_session_names_distinct",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_session_values_distinct",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_xsrf_readable",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_session_httponly",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_xsrf_path_root",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_xsrf_samesite_lax",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_sh_xsrf_secure_false",
+      "pass": true,
+      "detail": "",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_cookie_inventory_recorded",
+      "pass": true,
+      "detail": "[{\"name\":\"XSRF-TOKEN\",\"domain\":\"localhost\",\"path\":\"/\",\"sameSite\":\"Lax\",\"secure\":false,\"httpOnly\":false,\"valueLength\":342},{\"name\":\"FRRS_SESSION\",\"domain\":\"localhost\",\"path\":\"/\",\"sameSite\":\"Lax\",\"secure\":false,\"httpOnly\":true,\"valueLength\":342},{\"name\":\"SYLLABIHUB_XSRF\",\"domain\":\"localhost\",\"path\":\"/\",\"sameSite\":\"Lax\",\"secure\":false,\"httpOnly\":false,\"valueLength\":342},{\"name\":\"SYLLABIHUB_SESSION\",\"domain\":\"localhost\",\"path\":\"/\",\"sameSite\":\"Lax\",\"secure\":false,\"httpOnly\":true,\"valueLength\":342}]",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_valid_sh_token_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":true,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_invalid_token_rejected_by_sh",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"Page Expired\",\"expired\":true,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_missing_token_rejected_by_sh",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"Page Expired\",\"expired\":true,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_cross_frrs_token_rejected_by_sh",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__csrf-probe\",\"title\":\"Page Expired\",\"expired\":true,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_valid_frrs_token_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_cross_sh_token_rejected_by_frrs",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/login\",\"title\":\"Page Expired\",\"expired\":true,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_invalid_token_rejected_by_frrs",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/login\",\"title\":\"Page Expired\",\"expired\":true,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "csrf_missing_token_rejected_by_frrs",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/login\",\"title\":\"Page Expired\",\"expired\":true,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "entry_a_faculty_callback_reached",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "entry_a_faculty_protected_access",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"\",\"expired\":false,\"protectedOk\":true,\"csrfOk\":false,\"handoffDenied\":false,\"status\":200}",
+      "phase": "main"
+    },
+    {
+      "name": "entry_b_faculty_callback_reached",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "entry_b_faculty_protected_access",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"\",\"expired\":false,\"protectedOk\":true,\"csrfOk\":false,\"handoffDenied\":false,\"status\":200}",
+      "phase": "main"
+    },
+    {
+      "name": "non_faculty_handoff_denied",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/auth/frrs/callback?error=role_not_eligible&state=[REDACTED]\",\"title\":\"Handoff denied - SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":true,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "non_faculty_protected_access_denied",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"Access not authorized - SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":403}",
+      "phase": "main"
+    },
+    {
+      "name": "revocation_prep_callback_reached",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "revocation_prep_protected_access",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"\",\"expired\":false,\"protectedOk\":true,\"csrfOk\":false,\"handoffDenied\":false,\"status\":200}",
+      "phase": "main"
+    },
+    {
+      "name": "frrs_logout_accepted",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8000/\",\"title\":\"FRRS\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "main"
+    },
+    {
+      "name": "revoked_user_protected_access_denied",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"Access not authorized - SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":403}",
+      "phase": "revoked"
+    },
+    {
+      "name": "frrs_outage_fail_closed",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"Access not authorized - SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":403}",
+      "phase": "outage"
+    },
+    {
+      "name": "restore_1796042088070_callback_reached",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/\",\"title\":\"SyllabiHub\",\"expired\":false,\"protectedOk\":false,\"csrfOk\":false,\"handoffDenied\":false,\"status\":null}",
+      "phase": "restore"
+    },
+    {
+      "name": "restore_1796042088070_protected_access",
+      "pass": true,
+      "detail": "{\"url\":\"http://localhost:8001/__frrs-protected-probe\",\"title\":\"\",\"expired\":false,\"protectedOk\":true,\"csrfOk\":false,\"handoffDenied\":false,\"status\":200}",
+      "phase": "restore"
+    }
+  ],
+  "updatedAt": "2026-11-30T12:34:52.125Z"
+}

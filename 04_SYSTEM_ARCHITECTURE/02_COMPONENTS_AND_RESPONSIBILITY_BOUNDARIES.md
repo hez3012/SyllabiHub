@@ -28,8 +28,9 @@ related:
 | Revision manager | SyllabiHub | Saved working content | Viewable/compared/restorable revision checkpoints | FRRS audit/history or hidden overwrite |
 | Document processor | SyllabiHub | Saved revision and template mapping | PDF preview, DOCX output, independent status | Claim of official institutional validation |
 | Handoff orchestrator | SyllabiHub | Confirmed prepared DOCX + faculty consent | FRRS submission handoff attempt and local correlation record | Official receipt/review/approval decision |
-| Review/approval workflow | FRRS | Formal submitted file | Official receipt, review, approval/decline, record | SyllabiHub |
-| Public catalogue | SyllabiHub read-only interface, based on FRRS authority | Official approved status plus public eligibility | Current/historic public version list and document | Drafts, pending, internal-only content |
+| Institutional approval workflow | FRRS | Formal submitted file | Official receipt, institutional review, approval/decline, institutional record | SyllabiHub |
+| Publication review decision | SyllabiHub (Director profile) | Submitted SyllabiHub syllabus | Approve/reject decision with comment; publication gate | FRRS institutional approval, official receipt, or FRRS public-eligibility authority |
+| Public catalogue | SyllabiHub read-only interface, based on the recorded review decision | Recorded review approval plus publication state | Current/historic public version list and document | Drafts, rejected, pending, private, withdrawn or internal-only content |
 | App RBAC/Maintenance | SyllabiHub | Approved app-specific roles and config | Enforced permission set | FRRS institutional user/role settings |
 | Audit trail | Each application owns its own event history | Significant events in that system | Traceable audit metadata | Cross-system replacement of other's audit log |
 

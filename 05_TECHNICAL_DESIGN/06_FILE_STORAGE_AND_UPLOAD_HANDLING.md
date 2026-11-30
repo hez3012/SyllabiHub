@@ -23,7 +23,9 @@ SyllabiHub stores its faculty working files, generated PDF/DOCX outputs and any 
 
 ## Storage direction
 
-Provider is unresolved (`OPEN-010`). For local FoR work, use a dedicated private SyllabiHub storage location and synthetic/test documents. Do not connect to AWS/S3 or an institutional bucket without explicit approval. Production storage requires an approved provider, access model, encryption, retention, backup and operational owner.
+Provider is **resolved**: the local private disk (`storage/app/private`) is the confirmed FoR storage provider (`DEC-088`). Serve files only through authorized download routes; never expose a public URL. Do not connect to AWS/S3 or an institutional bucket without explicit approval. Production storage requires an approved provider, access model, encryption, retention, backup and operational owner.
+
+**Approved upload policy (`DEC-087`):** 100 MB maximum; DOCX and PDF only; extension + MIME + magic-byte validation; randomized storage names; private disk. ClamAV scanning is required where available — locally installed as ClamAV 1.5.5 with updated signatures.
 
 ## Upload validation
 
@@ -39,7 +41,7 @@ Before accepting any file, verify:
 
 ## Download and preview
 
-Private draft files and generated working outputs are served only through authorized controller/storage access. Public files are served only after the authoritative approved + public-eligible condition is verified. Avoid direct persistent public URLs for drafts. Set safe content-disposition and content-type headers; use attachment disposition for private downloads where appropriate. Validate every file retrieval, not just the page list.
+Private draft files and generated working outputs are served only through authorized controller/storage access. Public files are served only after the recorded review approval permits publication and the version is not private or withdrawn. Avoid direct persistent public URLs for drafts. Set safe content-disposition and content-type headers; use attachment disposition for private downloads where appropriate. Validate every file retrieval, not just the page list.
 
 ## Integrity and lifecycle
 
