@@ -388,3 +388,7 @@ Rules:
 - Super Admin may delegate additional scopes; no delegation is required for the standing scope.
 - Every change is audited with actor, target identity + selected role context, permission keys and before/after values.
 - Global role defaults remain Super Admin-only (`DEC-066`).
+
+### Seeded defaults and delegation expansion
+
+Under `DEC-137`, the seeded defaults for `rbac.overrides.view` and `rbac.overrides.manage` are **allow for Admin**, with the module-scope check enforced by `PermissionEvaluator::isAdminOverrideable()`. An active `RbacDelegation` can expand the Admin's overrideable key set beyond the standing modules; revoking the delegation removes that authority immediately. The delegation's `modules` value is recorded for audit and UI context; the explicit `permission_keys` list is the authority boundary. Protected keys remain non-overrideable and non-delegable.

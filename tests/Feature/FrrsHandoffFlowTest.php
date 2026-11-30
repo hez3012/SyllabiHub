@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuthContext;
 use App\Models\AuthTransaction;
+use Database\Seeders\RbacPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -29,6 +30,8 @@ class FrrsHandoffFlowTest extends TestCase
         // The array session driver cannot persist a session id across test
         // requests; the handoff browser binding needs the database driver.
         config(['session.driver' => 'database']);
+
+        $this->seed(RbacPermissionSeeder::class);
     }
 
     public function test_redirect_creates_a_transaction_and_goes_to_frrs(): void

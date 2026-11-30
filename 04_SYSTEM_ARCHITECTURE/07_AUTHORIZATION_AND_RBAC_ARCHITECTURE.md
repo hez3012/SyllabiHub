@@ -219,3 +219,8 @@ Review decisions and publication are separate state transitions. Approval with "
 private" records the approval without publishing. Neither key confers FRRS institutional approval.
 Both actions require the approved modal (`DEC-084`) and an audit event. Existing defaults are not
 changed by this revision; the alignment migration is additive.
+
+**Revision 13 (`DEC-137`).** `rbac.overrides.view` and `rbac.overrides.manage` are seeded as
+`allow` for Admin, with a module-scope check in `PermissionEvaluator::isAdminOverrideable()`.
+An active delegation can expand the Admin's key set; revocation removes it immediately. Protected
+keys remain non-overrideable and non-delegable.

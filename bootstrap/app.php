@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureFrrsContextIsValid;
+use App\Http\Middleware\EnsureModuleAccess;
+use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\FinalizeFrrsHandoff;
 use App\Http\Middleware\SyllabiHubRequestForgery;
 use Illuminate\Foundation\Application;
@@ -26,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'frrs.context' => EnsureFrrsContextIsValid::class,
+            'frrs.permission' => EnsurePermission::class,
+            'frrs.module' => EnsureModuleAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

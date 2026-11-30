@@ -1,14 +1,15 @@
-@extends('layouts.public')
+@extends('layouts.app')
 
 @section('title', 'SyllabiHub · Signed in')
+@section('heading', 'Session')
 
 @section('content')
-    <div class="sh-stack" style="max-width: 720px; margin: 0 auto;">
+    <div class="sh-stack" style="max-width: 760px;">
         <span class="sh-eyebrow">Signed in via FRRS</span>
         <h1 class="sh-title">Welcome to SyllabiHub.</h1>
         <p class="sh-lead">
             Your FRRS context has been verified and your SyllabiHub session is active.
-            The full workspace arrives in Phase 4.
+            Governance pages are available from the sidebar; the full workspace arrives in Phase 4.
         </p>
 
         <section class="sh-card">
@@ -36,19 +37,14 @@
                     </div>
                 </div>
             </div>
-            <div class="sh-card-foot">
-                <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('frrs.back') }}">
-                    Go back to FRRS
-                </a>
-            </div>
         </section>
 
         <div class="sh-notice sh-notice-info">
             <div>
-                <div class="sh-notice-title">Phase 2 verification surface</div>
+                <div class="sh-notice-title">Phase 3 verification surface</div>
                 <div>
-                    This page proves the handoff and per-request FRRS context check.
-                    Navigation, workspaces and the public catalogue are built in later phases.
+                    The handoff and per-request FRRS context check are active.
+                    Permission checklists and account overrides are available to authorized profiles.
                 </div>
             </div>
         </div>

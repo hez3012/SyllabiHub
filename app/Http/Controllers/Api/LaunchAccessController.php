@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\Rbac\PermissionEvaluator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class LaunchAccessController extends Controller
 {
     private const ROLES = ['faculty', 'admin', 'director', 'superadmin'];
+
+    public function __construct(private readonly PermissionEvaluator $permissions) {}
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -35,9 +38,14 @@ final class LaunchAccessController extends Controller
             return response()->json(['active' => false, 'allow' => false], 401);
         }
 
-        // Phase 2 bootstrap: the four mapped roles are allowed. Phase 3 replaces
-        // this with the effective permission evaluator (launch.access).
-        $allowed = $subject !== '' && in_array($role, self::ROLES, true);
+        // Phase 3: the effective launch.access checklist governs the launcher.
+        $allowed = $subject !== ''
+            && in_array($role, self::ROLES, true)
+            && $this->permissions->allows([
+                'issuer' => (string) config('services.frrs.issuer'),
+                'subject' => $subject,
+                'role_key' => $role,
+            ], 'launch.access');
 
         return response()->json([
             'active' => $allowed,

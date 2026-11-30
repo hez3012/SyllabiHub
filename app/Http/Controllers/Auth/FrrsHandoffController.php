@@ -7,6 +7,7 @@ use App\Models\AuthContext;
 use App\Models\AuthTransaction;
 use App\Models\ExternalIdentity;
 use App\Support\Frrs\FrrsClient;
+use App\Support\Rbac\PermissionEvaluator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ final class FrrsHandoffController extends Controller
 
     private const TRANSACTION_MINUTES = 10;
 
-    public function __construct(private readonly FrrsClient $frrs) {}
+    public function __construct(
+        private readonly FrrsClient $frrs,
+        private readonly PermissionEvaluator $permissions,
+    ) {}
 
     public function redirect(Request $request): RedirectResponse
     {
@@ -92,6 +96,14 @@ final class FrrsHandoffController extends Controller
 
         if (! $this->claimsAreValid($claims, $transaction)) {
             return $this->fail('The FRRS response could not be verified.');
+        }
+
+        if (! $this->permissions->allows([
+            'issuer' => (string) $claims['iss'],
+            'subject' => (string) $claims['sub'],
+            'role_key' => (string) $claims['role'],
+        ], 'launch.access')) {
+            return $this->fail('This FRRS profile is not enabled for SyllabiHub.');
         }
 
         $consumed = AuthTransaction::whereKey($transaction->id)

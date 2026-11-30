@@ -4,13 +4,17 @@ namespace App\Http\Middleware;
 
 use App\Models\AuthContext;
 use App\Support\Frrs\FrrsClient;
+use App\Support\Rbac\PermissionEvaluator;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final class EnsureFrrsContextIsValid
 {
-    public function __construct(private readonly FrrsClient $frrs) {}
+    public function __construct(
+        private readonly FrrsClient $frrs,
+        private readonly PermissionEvaluator $permissions,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -31,6 +35,15 @@ final class EnsureFrrsContextIsValid
         if (! $context || ! $context->isActive()) {
             $this->clearSession($request);
             abort(403, 'Your SyllabiHub session is no longer active.');
+        }
+
+        if (! $this->permissions->allows([
+            'issuer' => (string) $context->externalIdentity->issuer,
+            'subject' => (string) $context->externalIdentity->subject,
+            'role_key' => (string) $context->role_key,
+        ], 'launch.access')) {
+            $this->clearSession($request);
+            abort(403, 'This FRRS profile is not enabled for SyllabiHub.');
         }
 
         try {

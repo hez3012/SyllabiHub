@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Support\Rbac;
+
+final class PermissionRegistry
+{
+    public const ALLOW = 'allow';
+
+    public const DENY = 'deny';
+
+    /** @var list<string> */
+    public const PROFILES = ['faculty', 'admin', 'director', 'superadmin'];
+
+    /** @var list<string> */
+    public const SCOPES = ['self', 'own', 'assigned', 'delegated', 'oversight', 'global'];
+
+    /** @var array<string, string> */
+    public const CATEGORY_LABELS = [
+        'workspace' => 'Syllabus Workspace Management',
+        'template_document' => 'Template and Document Management',
+        'submission_handoff' => 'Submission Handoff Monitoring',
+        'academic_oversight' => 'Academic Oversight and Review',
+        'user_permission' => 'User and Permission Management',
+        'maintenance' => 'Maintenance Management',
+        'audit' => 'Audit Trail Access',
+        'system_configuration' => 'System Configuration',
+        'public_catalogue' => 'Public Catalogue Administration',
+    ];
+
+    /** @var list<string> */
+    public const PROTECTED_KEYS = [
+        'rbac.profiles.view',
+        'rbac.profiles.manage',
+        'rbac.overrides.delegate',
+        'rbac.delegations.view',
+        'maintenance.bypass',
+        'system_config.manage',
+    ];
+
+    /** Modules an Admin may manage individual overrides for (DEC-137). */
+    public const ADMIN_OVERRIDE_MODULES = [
+        'template_document',
+        'submission_handoff',
+        'academic_oversight',
+        'audit',
+        'public_catalogue',
+    ];
+
+    /** Keys an Admin may never grant even inside its modules. */
+    public const ADMIN_DENIED_KEYS = [
+        'oversight.review.decide',
+        'public_catalogue.withdraw',
+        'public_catalogue.maintenance.manage',
+        'handoff.troubleshoot',
+        'template.package.validate',
+        'template.package.publish',
+        'template.package.retire',
+    ];
+
+    /**
+     * @return array<string, array{category: string, scope: string, label: string, description: string, protected: bool, defaults: array<string, string>}>
+     */
+    public static function keys(): array
+    {
+        $allow = self::ALLOW;
+        $deny = self::DENY;
+
+        return [
+            'launch.access' => self::key('workspace', 'self', 'Enter SyllabiHub', 'Launch the authenticated workspace.', ['faculty' => $allow, 'admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'workspace.view' => self::key('workspace', 'own', 'View own workspaces', 'See workspaces the actor owns or is assigned to.', ['faculty' => $allow]),
+            'workspace.create' => self::key('workspace', 'own', 'Create workspace', 'Create a course/term workspace from an approved template.', ['faculty' => $allow]),
+            'workspace.update.own' => self::key('workspace', 'own', 'Edit own workspace', 'Update a workspace the actor owns.', ['faculty' => $allow]),
+            'workspace.archive.own' => self::key('workspace', 'own', 'Archive own workspace', 'Archive or delete an owned draft (archive-first).', ['faculty' => $allow]),
+            'workspace.recover.own' => self::key('workspace', 'own', 'Recover own workspace', 'Recover an archived workspace the actor owns.', ['faculty' => $allow]),
+            'workspace.export.own' => self::key('workspace', 'own', 'Export own workspace', 'Export owned workspace metadata.', ['faculty' => $allow]),
+            'workspace.oversight.view' => self::key('workspace', 'oversight', 'Workspace oversight', 'Read-only workspace oversight without body content.', ['admin' => $allow, 'director' => $allow]),
+            'workspace.metadata.view' => self::key('workspace', 'oversight', 'Workspace metadata', 'View workspace metadata only.', ['admin' => $allow]),
+            'workspace.support.access' => self::key('workspace', 'oversight', 'Support access', 'Support metadata access; never body editing.', ['superadmin' => $allow]),
+
+            'documents.view' => self::key('template_document', 'own', 'View documents', 'View owned syllabus documents.', ['faculty' => $allow]),
+            'documents.create' => self::key('template_document', 'assigned', 'Create document', 'Create a document from an assigned template.', ['faculty' => $allow]),
+            'documents.update' => self::key('template_document', 'own', 'Edit document', 'Edit an owned document.', ['faculty' => $allow]),
+            'documents.archive' => self::key('template_document', 'own', 'Archive document', 'Archive a document record.', ['superadmin' => $allow]),
+            'revisions.view' => self::key('template_document', 'own', 'View revisions', 'View owned revision history.', ['faculty' => $allow]),
+            'revisions.compare' => self::key('template_document', 'own', 'Compare revisions', 'Compare two owned revisions.', ['faculty' => $allow]),
+            'revisions.restore' => self::key('template_document', 'own', 'Restore revision', 'Restore a prior revision as a new revision.', ['faculty' => $allow]),
+            'templates.source.view' => self::key('template_document', 'assigned', 'View source template', 'View the assigned FRRS source template.', ['faculty' => $allow, 'admin' => $allow]),
+            'templates.mapping.view' => self::key('template_document', 'oversight', 'View template mapping', 'View the mapped template representation.', ['faculty' => $allow, 'admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'templates.mapping.manage' => self::key('template_document', 'global', 'Manage template mapping', 'Prepare and manage the mapped template.', ['admin' => $allow]),
+            'templates.readiness.view' => self::key('template_document', 'oversight', 'View readiness', 'View the internal readiness lifecycle.', ['faculty' => $allow, 'admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'templates.readiness.manage' => self::key('template_document', 'global', 'Manage readiness', 'Move a template through the readiness lifecycle.', ['admin' => $allow, 'superadmin' => $allow]),
+            'template.package.create' => self::key('template_document', 'global', 'Create template package', 'Create a versioned template package.', ['admin' => $allow, 'superadmin' => $allow]),
+            'template.package.validate' => self::key('template_document', 'global', 'Validate template package', 'Validate a template package.', ['superadmin' => $allow]),
+            'template.package.publish' => self::key('template_document', 'global', 'Publish template package', 'Mark a template package Ready for Faculty Use.', ['superadmin' => $allow]),
+            'template.package.retire' => self::key('template_document', 'global', 'Retire template package', 'Retire a template package.', ['superadmin' => $allow]),
+            'documents.generate.pdf' => self::key('template_document', 'own', 'Generate PDF', 'Generate a PDF preview from a saved revision.', ['faculty' => $allow]),
+            'documents.generate.docx' => self::key('template_document', 'own', 'Generate DOCX', 'Generate a DOCX from a saved revision.', ['faculty' => $allow]),
+            'documents.download' => self::key('template_document', 'own', 'Download document', 'Download an owned generated artifact.', ['faculty' => $allow]),
+
+            'handoff.initiate' => self::key('submission_handoff', 'own', 'Initiate handoff', 'Start a faculty-confirmed handoff.', ['faculty' => $allow]),
+            'handoff.view_own_status' => self::key('submission_handoff', 'own', 'View own handoff', 'View owned handoff status.', ['faculty' => $allow]),
+            'handoff.retry_own' => self::key('submission_handoff', 'own', 'Retry own handoff', 'Retry an owned handoff attempt.', ['faculty' => $allow]),
+            'handoff.oversight.view' => self::key('submission_handoff', 'oversight', 'Handoff oversight', 'View handoff status as oversight.', ['admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'handoff.retry.manage' => self::key('submission_handoff', 'delegated', 'Manage handoff retries', 'Retry handoffs within an approved scope.', ['admin' => $allow, 'superadmin' => $allow]),
+            'handoff.troubleshoot' => self::key('submission_handoff', 'global', 'Troubleshoot handoff', 'Troubleshoot failed handoffs.', ['superadmin' => $allow]),
+
+            'oversight.progress.view_own' => self::key('academic_oversight', 'own', 'View own progress', 'View the actor\'s own progress.', ['faculty' => $allow]),
+            'oversight.reports.view' => self::key('academic_oversight', 'oversight', 'View oversight reports', 'View aggregate oversight reports.', ['director' => $allow]),
+            'oversight.reports.export' => self::key('academic_oversight', 'oversight', 'Export oversight reports', 'Export aggregate oversight reports.', ['director' => $allow]),
+            'oversight.operational.view' => self::key('academic_oversight', 'oversight', 'Operational oversight', 'View operational oversight summaries.', ['admin' => $allow, 'superadmin' => $allow]),
+            'oversight.review.decide' => self::key('academic_oversight', 'assigned', 'Review decision', 'Approve or reject a submitted syllabus.', ['director' => $allow]),
+
+            'rbac.profile.self.view' => self::key('user_permission', 'self', 'View own permissions', 'View the actor\'s own effective permissions.', ['faculty' => $allow]),
+            'rbac.profiles.view' => self::key('user_permission', 'global', 'View role checklists', 'View global role-default checklists.', ['superadmin' => $allow], true),
+            'rbac.profiles.manage' => self::key('user_permission', 'global', 'Edit role checklists', 'Edit global role-default checklists.', ['superadmin' => $allow], true),
+            'rbac.overrides.view' => self::key('user_permission', 'delegated', 'View overrides', 'View individual account overrides.', ['admin' => $allow, 'superadmin' => $allow]),
+            'rbac.overrides.manage' => self::key('user_permission', 'delegated', 'Manage overrides', 'Create or revoke individual overrides.', ['admin' => $allow, 'superadmin' => $allow]),
+            'rbac.overrides.delegate' => self::key('user_permission', 'global', 'Delegate overrides', 'Create bounded override delegations.', ['superadmin' => $allow], true),
+            'rbac.delegations.view' => self::key('user_permission', 'global', 'View delegations', 'View delegation records.', ['superadmin' => $allow], true),
+            'rbac.permissions.audit.view' => self::key('user_permission', 'global', 'Permission audit', 'View permission change history.', ['superadmin' => $allow]),
+
+            'maintenance.view' => self::key('maintenance', 'global', 'View maintenance', 'View maintenance notices and state.', ['faculty' => $allow, 'admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'maintenance.manage' => self::key('maintenance', 'global', 'Manage maintenance', 'Manage SyllabiHub maintenance controls.', ['superadmin' => $allow]),
+            'maintenance.bypass' => self::key('maintenance', 'global', 'Bypass read-only mode', 'Bypass read-only mode under audit.', ['superadmin' => $allow], true),
+
+            'audit.view.own' => self::key('audit', 'own', 'View own audit', 'View the actor\'s own event history.', ['faculty' => $allow]),
+            'audit.summary.view' => self::key('audit', 'oversight', 'View audit summaries', 'View summary audit events.', ['director' => $allow]),
+            'audit.summary.export' => self::key('audit', 'oversight', 'Export audit summaries', 'Export summary audit events.', ['director' => $allow]),
+            'audit.operational.view' => self::key('audit', 'delegated', 'Operational audit', 'View operational audit events.', ['admin' => $allow]),
+            'audit.view' => self::key('audit', 'global', 'View full audit', 'View the full SyllabiHub audit trail.', ['superadmin' => $allow]),
+            'audit.export' => self::key('audit', 'global', 'Export audit', 'Export audit records.', ['superadmin' => $allow]),
+
+            'system_config.view' => self::key('system_configuration', 'global', 'View configuration', 'View allow-listed configuration.', ['superadmin' => $allow]),
+            'system_config.manage' => self::key('system_configuration', 'global', 'Manage configuration', 'Change allow-listed configuration.', ['superadmin' => $allow], true),
+
+            'public_catalogue.view' => self::key('public_catalogue', 'global', 'View catalogue', 'View the public catalogue administration surface.', ['faculty' => $allow, 'admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'public_catalogue.sync_status.view' => self::key('public_catalogue', 'oversight', 'View sync status', 'View catalogue synchronization status.', ['admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'public_catalogue.monitor' => self::key('public_catalogue', 'oversight', 'Monitor catalogue', 'Monitor catalogue operations.', ['admin' => $allow, 'superadmin' => $allow]),
+            'public_catalogue.maintenance.manage' => self::key('public_catalogue', 'global', 'Manage catalogue presentation', 'Manage catalogue presentation and notices.', ['superadmin' => $allow]),
+            'public_catalogue.withdraw' => self::key('public_catalogue', 'global', 'Withdraw published version', 'Withdraw a published syllabus from public view.', ['superadmin' => $allow]),
+        ];
+    }
+
+    public static function has(string $key): bool
+    {
+        return array_key_exists($key, self::keys());
+    }
+
+    public static function isProtected(string $key): bool
+    {
+        return in_array($key, self::PROTECTED_KEYS, true);
+    }
+
+    public static function categoryFor(string $key): ?string
+    {
+        return self::keys()[$key]['category'] ?? null;
+    }
+
+    public static function moduleFor(string $key): ?string
+    {
+        return self::categoryFor($key);
+    }
+
+    public static function defaultFor(string $profile, string $key): string
+    {
+        return self::keys()[$key]['defaults'][$profile] ?? self::DENY;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function defaultsFor(string $profile): array
+    {
+        $defaults = [];
+
+        foreach (self::keys() as $key => $definition) {
+            $defaults[$key] = $definition['defaults'][$profile] ?? self::DENY;
+        }
+
+        return $defaults;
+    }
+
+    public static function isAdminOverrideable(string $key): bool
+    {
+        $definition = self::keys()[$key] ?? null;
+
+        if ($definition === null || $definition['protected'] || in_array($key, self::ADMIN_DENIED_KEYS, true)) {
+            return false;
+        }
+
+        return in_array($definition['category'], self::ADMIN_OVERRIDE_MODULES, true);
+    }
+
+    /**
+     * @return array{category: string, scope: string, label: string, description: string, protected: bool, defaults: array<string, string>}
+     */
+    private static function key(string $category, string $scope, string $label, string $description, array $defaults, bool $protected = false): array
+    {
+        return [
+            'category' => $category,
+            'scope' => $scope,
+            'label' => $label,
+            'description' => $description,
+            'protected' => $protected,
+            'defaults' => $defaults,
+        ];
+    }
+}

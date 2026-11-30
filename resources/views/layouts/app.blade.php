@@ -1,3 +1,8 @@
+{{-- Phase 3 authenticated shell. Navigation is extended in later phases. --}}
+@php
+    $actor = \App\Support\Http\ActorContext::fromRequest(request());
+    $permissions = app(\App\Support\Rbac\PermissionEvaluator::class);
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,19 +15,33 @@
 <body>
     <div class="sh-shell">
         <aside class="sh-sidebar" aria-label="Primary navigation">
-            <a class="sh-brand" href="{{ url('/') }}">
+            <a class="sh-brand" href="{{ route('frrs.complete') }}">
                 <span class="sh-brand-mark" aria-hidden="true">S</span>
                 <span class="sh-brand-name">SyllabiHub</span>
             </a>
 
-            <nav class="sh-nav">
-                <span class="sh-muted" style="font-size: 12px; padding: 0 8px;">
-                    Navigation is enabled in Phase 4.
-                </span>
+            <nav class="sh-nav" aria-label="Workspace sections">
+                <a class="sh-nav-link" href="{{ route('frrs.complete') }}">Session</a>
+
+                @if($actor && $permissions->allows($actor, 'rbac.profiles.view'))
+                    <a class="sh-nav-link" href="{{ route('rbac.checklists') }}">Permission checklists</a>
+                @endif
+
+                @if($actor && $permissions->allows($actor, 'rbac.overrides.view'))
+                    <a class="sh-nav-link" href="{{ route('rbac.overrides') }}">Account overrides</a>
+                @endif
+
+                @if($actor && $permissions->allows($actor, 'rbac.overrides.delegate'))
+                    <a class="sh-nav-link" href="{{ route('rbac.delegations') }}">Delegations</a>
+                @endif
+
+                @if($actor && $permissions->allows($actor, 'rbac.permissions.audit.view'))
+                    <a class="sh-nav-link" href="{{ route('rbac.history') }}">Permission history</a>
+                @endif
             </nav>
 
             <div style="margin-top: auto;">
-                <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ url('/') }}">
+                <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('frrs.back') }}">
                     Go back to FRRS
                 </a>
             </div>
@@ -33,10 +52,30 @@
                 <div class="sh-row">
                     <strong>@yield('heading', 'Workspace')</strong>
                 </div>
-                <span class="sh-role-chip">Role context pending</span>
+                <span class="sh-role-chip">
+                    {{ $actor ? ucfirst($actor['role_key']).' (via FRRS)' : 'Role context pending' }}
+                </span>
             </header>
 
             <main class="sh-content">
+                @if(session('status'))
+                    <div class="sh-notice sh-notice-success" style="margin-bottom: 16px;">
+                        <div>
+                            <div class="sh-notice-title">Saved</div>
+                            <div>{{ session('status') }}</div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="sh-notice sh-notice-danger" style="margin-bottom: 16px;">
+                        <div>
+                            <div class="sh-notice-title">Action not completed</div>
+                            <div>{{ $errors->first() }}</div>
+                        </div>
+                    </div>
+                @endif
+
                 @yield('content')
             </main>
         </div>

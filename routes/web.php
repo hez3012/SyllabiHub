@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\FrrsHandoffController;
+use App\Http\Controllers\RbacController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('home'))->name('home');
@@ -12,3 +13,36 @@ Route::get('/auth/frrs/back', [FrrsHandoffController::class, 'back'])->name('frr
 Route::get('/auth/frrs/complete', [FrrsHandoffController::class, 'complete'])
     ->middleware('frrs.context')
     ->name('frrs.complete');
+
+Route::middleware('frrs.context')->group(function (): void {
+    Route::get('/rbac/checklists', [RbacController::class, 'checklists'])
+        ->middleware('frrs.permission:rbac.profiles.view')
+        ->name('rbac.checklists');
+    Route::post('/rbac/checklists', [RbacController::class, 'updateChecklists'])
+        ->middleware('frrs.permission:rbac.profiles.manage')
+        ->name('rbac.checklists.update');
+
+    Route::get('/rbac/overrides', [RbacController::class, 'overrides'])
+        ->middleware('frrs.permission:rbac.overrides.view')
+        ->name('rbac.overrides');
+    Route::post('/rbac/overrides', [RbacController::class, 'storeOverride'])
+        ->middleware('frrs.permission:rbac.overrides.manage')
+        ->name('rbac.overrides.store');
+    Route::post('/rbac/overrides/{override}/revoke', [RbacController::class, 'revokeOverride'])
+        ->middleware('frrs.permission:rbac.overrides.manage')
+        ->name('rbac.overrides.revoke');
+
+    Route::get('/rbac/delegations', [RbacController::class, 'delegations'])
+        ->middleware('frrs.permission:rbac.overrides.delegate')
+        ->name('rbac.delegations');
+    Route::post('/rbac/delegations', [RbacController::class, 'storeDelegation'])
+        ->middleware('frrs.permission:rbac.overrides.delegate')
+        ->name('rbac.delegations.store');
+    Route::post('/rbac/delegations/{delegation}/revoke', [RbacController::class, 'revokeDelegation'])
+        ->middleware('frrs.permission:rbac.overrides.delegate')
+        ->name('rbac.delegations.revoke');
+
+    Route::get('/rbac/history', [RbacController::class, 'history'])
+        ->middleware('frrs.permission:rbac.permissions.audit.view')
+        ->name('rbac.history');
+});

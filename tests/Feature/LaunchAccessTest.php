@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Database\Seeders\RbacPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,6 +17,8 @@ class LaunchAccessTest extends TestCase
         parent::setUp();
 
         config(['services.frrs.revocation_secret' => self::SECRET]);
+
+        $this->seed(RbacPermissionSeeder::class);
     }
 
     public function test_a_valid_signature_allows_the_four_mapped_roles(): void
