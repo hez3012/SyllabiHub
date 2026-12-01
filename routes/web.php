@@ -6,6 +6,7 @@ use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OversightController;
 use App\Http\Controllers\Poc\UmoPocController;
+use App\Http\Controllers\PublicCatalogueAdminController;
 use App\Http\Controllers\PublicCatalogueController;
 use App\Http\Controllers\RbacController;
 use App\Http\Controllers\SessionRoleController;
@@ -69,6 +70,10 @@ Route::middleware(['frrs.context', 'maintenance:writes'])->group(function (): vo
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
     Route::get('/audit/suggest', [AuditController::class, 'suggest'])->name('audit.suggest');
+
+    Route::get('/public-catalogue', [PublicCatalogueAdminController::class, 'index'])->name('public-catalogue.index');
+    Route::post('/public-catalogue/{workspace}/withdraw', [PublicCatalogueAdminController::class, 'withdraw'])->name('public-catalogue.withdraw');
+    Route::post('/public-catalogue/{workspace}/restore', [PublicCatalogueAdminController::class, 'restore'])->name('public-catalogue.restore');
 
     Route::get('/system-config', [SystemConfigController::class, 'index'])->name('system-config.index');
     Route::post('/system-config', [SystemConfigController::class, 'update'])->name('system-config.update');

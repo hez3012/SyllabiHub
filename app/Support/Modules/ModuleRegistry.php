@@ -58,9 +58,9 @@ final class ModuleRegistry
             'label' => 'Public Catalogue',
             'description' => 'Published syllabus versions, official current and previous history.',
             'phase' => 'Phase 10',
-            'keys' => ['public_catalogue.view', 'public_catalogue.sync_status.view', 'public_catalogue.monitor', 'public_catalogue.maintenance.manage'],
-            'status' => 'PLANNED',
-            'route' => null,
+            'keys' => ['public_catalogue.withdraw'],
+            'status' => 'ACTIVE',
+            'route' => 'public-catalogue.index',
         ],
     ];
 

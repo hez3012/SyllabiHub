@@ -139,6 +139,61 @@ final class SyllabusReviewService
         return $workspace->refresh();
     }
 
+    /**
+     * Withdraw an approved syllabus from the public catalogue. The version, its
+     * files and its history stay untouched.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function withdraw(SyllabusWorkspace $workspace, array $actor): SyllabusWorkspace
+    {
+        if (! $workspace->isPublished()) {
+            throw new \RuntimeException('This syllabus is not in the public catalogue.');
+        }
+
+        $workspace->update(['withdrawn_at' => now()]);
+
+        AuditService::record(
+            'SYLLABUS_WITHDRAWN',
+            'Withdraw a published syllabus from the public catalogue',
+            $actor,
+            [
+                'course_code' => $workspace->course_code,
+                'program' => $workspace->program_key,
+            ],
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
+
+        return $workspace->refresh();
+    }
+
+    /**
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function restoreToCatalogue(SyllabusWorkspace $workspace, array $actor): SyllabusWorkspace
+    {
+        if ($workspace->published_at === null) {
+            throw new \RuntimeException('This syllabus was never published.');
+        }
+
+        $workspace->update(['withdrawn_at' => null]);
+
+        AuditService::record(
+            'SYLLABUS_REPUBLISHED',
+            'Restore a withdrawn syllabus to the public catalogue',
+            $actor,
+            [
+                'course_code' => $workspace->course_code,
+                'program' => $workspace->program_key,
+            ],
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
+
+        return $workspace->refresh();
+    }
+
     private function assertSubmitted(SyllabusWorkspace $workspace): void
     {
         if ($workspace->status !== SyllabusWorkspace::STATUS_SUBMITTED) {
