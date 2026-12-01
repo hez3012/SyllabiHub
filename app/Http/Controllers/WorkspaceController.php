@@ -74,9 +74,12 @@ final class WorkspaceController extends Controller
      */
     private function lockedMessage(SyllabusWorkspace $workspace): ?string
     {
-        return $workspace->isAwaitingReview()
-            ? 'This syllabus was sent to the Director and is read-only until it is reviewed.'
-            : null;
+        return match ($workspace->status) {
+            SyllabusWorkspace::STATUS_SUBMITTED => 'This syllabus was sent to the Director and is read-only until it is reviewed.',
+            SyllabusWorkspace::STATUS_APPROVED => 'This syllabus was approved and is the official version; it is read-only.',
+            SyllabusWorkspace::STATUS_ARCHIVED => 'This workspace is archived. Restore it before editing.',
+            default => null,
+        };
     }
 
     public function index(Request $request): View
@@ -467,6 +470,23 @@ final class WorkspaceController extends Controller
 
         $workspace->load(['currentRevision', 'revisions', 'preset']);
 
+        $readOnlyReason = match ($workspace->status) {
+            SyllabusWorkspace::STATUS_SUBMITTED => [
+                'title' => 'Waiting for the Director',
+                'body' => 'Sent '.($workspace->submitted_at?->diffForHumans() ?? 'for review')
+                    .'. Editing resumes only if the Director returns it.',
+            ],
+            SyllabusWorkspace::STATUS_APPROVED => [
+                'title' => 'Approved and official',
+                'body' => 'This is the official syllabus for the course and program, so it is read-only.',
+            ],
+            SyllabusWorkspace::STATUS_ARCHIVED => [
+                'title' => 'Archived',
+                'body' => 'Restore this workspace from the list before editing it again.',
+            ],
+            default => null,
+        };
+
         $editorConfig = [
             'revisions' => $workspace->revisions->take(50)->map(fn ($revision): array => [
                 'id' => $revision->id,
@@ -486,8 +506,9 @@ final class WorkspaceController extends Controller
             'editorConfig' => $editorConfig,
             'canManage' => $this->canManage($actor, $workspace ?? null),
             'canPush' => $this->permissions->allows($actor, 'syllabus_authoring.push'),
-            'canSubmit' => $this->isFacultyWorkspace($workspace) && ! $workspace->isAwaitingReview(),
-            'readOnly' => $workspace->isAwaitingReview(),
+            'canSubmit' => $this->isFacultyWorkspace($workspace) && $readOnlyReason === null,
+            'readOnly' => $readOnlyReason !== null,
+            'readOnlyReason' => $readOnlyReason,
             'isBound' => (bool) ($workspace->frrs_course_id && $workspace->frrs_program_id),
         ]);
     }
@@ -842,6 +863,10 @@ final class WorkspaceController extends Controller
             return back()->with('error', 'This syllabus is with the Director and cannot be deleted.');
         }
 
+        if ($workspace->status === SyllabusWorkspace::STATUS_APPROVED) {
+            return back()->with('error', 'This syllabus was approved and is the official version; it cannot be deleted.');
+        }
+
         $title = $workspace->title;
         $revisionCount = $workspace->revisions()->count();
 
@@ -886,6 +911,10 @@ final class WorkspaceController extends Controller
 
         if ($workspace->status === SyllabusWorkspace::STATUS_SUBMITTED) {
             return back()->with('error', 'This syllabus is with the Director and cannot be changed.');
+        }
+
+        if ($workspace->status === SyllabusWorkspace::STATUS_APPROVED) {
+            return back()->with('error', 'This syllabus was approved and is the official version; it cannot be archived.');
         }
 
         $workspace->update(['status' => $status]);

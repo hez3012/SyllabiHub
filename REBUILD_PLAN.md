@@ -467,17 +467,24 @@ See `09_DEVELOPMENT_OPERATIONS/33_PHASE_05B_AUTHORING_PLAN.md` through
 
 **Goal:** the approved review and public catalogue model.
 
-### Tasks
+### Delivered
 
-- Faculty submit for review.
-- Director queue: submitted syllabi, course/term, faculty, revision, readiness summary.
-- Review screen: content and readiness; approve or reject with a bounded comment.
-- "Approve but keep private."
-- Approve → auto-publish unless private.
-- Official completed syllabus per `(course_code, program)`; previous published versions archived and visible.
-- Super Admin withdraw; history preserved.
-- Public catalogue: search, official current, previous versions, PDF preview/download, unavailable state.
-- Modal confirmation for review, publish and withdraw.
+- Director queue of submitted syllabi with course, program, faculty reference,
+  revision and submission time.
+- Review screen built on the frozen submitted PDF/DOCX.
+- Approve with a **publish** choice, or approve privately; return with a required note.
+- Official syllabus per course and program, enforced by a DB unique index; the
+  previous official steps down to archived but stays publicly visible.
+- Public catalogue: anonymous list and reader, search, previous versions, PDF and
+  DOCX endpoints, guarded to published and non-withdrawn versions.
+
+See `09_DEVELOPMENT_OPERATIONS/42_PHASE_10_OVERSIGHT_AND_CATALOGUE_REPORT.md`.
+
+### Remaining
+
+- Super Admin withdraw with history and the catalogue administration surface.
+- Reviewer assignment so the queue is scoped to the assigned Director.
+- Faculty notification when a syllabus is returned.
 
 ### Gate
 

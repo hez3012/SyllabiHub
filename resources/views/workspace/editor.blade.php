@@ -57,11 +57,17 @@
                 @if($readOnly)
                     <div class="sh-notice sh-notice-info" style="margin: 0;">
                         <div>
-                            <div class="sh-notice-title">Waiting for the Director</div>
-                            <div>
-                                Sent {{ $workspace->submitted_at?->diffForHumans() ?? 'for review' }}.
-                                Editing resumes only if the Director returns it.
-                            </div>
+                            <div class="sh-notice-title">{{ $readOnlyReason['title'] }}</div>
+                            <div>{{ $readOnlyReason['body'] }}</div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($workspace->status === 'rejected' && filled($workspace->review_note))
+                    <div class="sh-notice sh-notice-warning" style="margin: 0;">
+                        <div>
+                            <div class="sh-notice-title">Returned by the Director</div>
+                            <div style="white-space: pre-line;">{{ $workspace->review_note }}</div>
                         </div>
                     </div>
                 @endif

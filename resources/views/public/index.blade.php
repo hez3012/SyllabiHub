@@ -8,39 +8,99 @@
             <span class="sh-eyebrow">Public access</span>
             <h1 class="sh-title">Published syllabi.</h1>
             <p class="sh-lead">
-                Search published course syllabi without logging in. Only versions approved by the
-                Director and cleared for public release appear here.
+                Read course syllabi approved by the Director. Only versions cleared for public
+                release appear here; drafts and returned work never do.
             </p>
         </section>
 
         <form method="GET" action="{{ route('public.catalogue') }}" class="sh-row" role="search">
-            <label class="visually-hidden" for="public-q">Search course code or title</label>
-            <input class="sh-input" id="public-q" name="q" value="{{ request('q') }}"
-                   placeholder="Search course code or title" style="max-width: 420px;">
+            <label class="visually-hidden" for="public-q">Search course code, program or title</label>
+            <input class="sh-input" id="public-q" name="q" value="{{ $term }}"
+                   placeholder="Search course code, program or title" style="max-width: 420px;">
             <button class="sh-btn sh-btn-primary" type="submit">Search</button>
+            @if($term !== '')
+                <a class="sh-btn sh-btn-ghost" href="{{ route('public.catalogue') }}">Clear</a>
+            @endif
         </form>
 
-        <div class="sh-notice sh-notice-info">
-            <div>
-                <div class="sh-notice-title">Catalogue is being prepared</div>
-                <div>
-                    The public catalogue is built in Phase 10. Published versions will appear here
-                    after the Director review and publication flow is implemented.
+        @if($groups->isEmpty())
+            <div class="sh-card">
+                <div class="sh-card-body">
+                    <div class="sh-empty">
+                        <div class="sh-empty-icon">
+                            <i data-lucide="book-open" aria-hidden="true"></i>
+                        </div>
+                        <div class="sh-empty-title">
+                            {{ $term !== '' ? 'No published syllabus matches “'.$term.'”.' : 'Nothing is published yet.' }}
+                        </div>
+                        <div>
+                            {{ $term !== ''
+                                ? 'Try a different course code or clear the search.'
+                                : 'Approved syllabi appear here once the Director publishes them.' }}
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        @if(request('q'))
-            <div class="sh-empty">
-                <div class="sh-empty-icon">
-                    <i data-lucide="search" aria-hidden="true"></i>
+        @else
+            <div class="sh-stack" style="gap: var(--sh-space-3);">
+                <div class="sh-row" style="justify-content: space-between;">
+                    <h2 class="sh-title-sm" style="font-size: 16px;">Catalogue</h2>
+                    <span class="sh-badge sh-badge-neutral">{{ $groups->count() }}</span>
                 </div>
-                <div class="sh-empty-title">No published syllabus matches “{{ request('q') }}”.</div>
-                <div>Try a different course code or clear the search.</div>
-                <div style="margin-top: 16px;">
-                    <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('public.catalogue') }}">
-                        Clear search
-                    </a>
+
+                <div class="sh-table-wrap sh-table-bordered">
+                    <table class="sh-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Course</th>
+                                <th scope="col">Program</th>
+                                <th scope="col">Published</th>
+                                <th scope="col">Versions</th>
+                                <th scope="col" style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($groups as $group)
+                                @php($current = $group['current'])
+                                <tr>
+                                    <td>
+                                        <strong style="font-size: 14px;">{{ $current->course_code }}</strong>
+                                        <span class="sh-cell-note">
+                                            {{ $current->sourceTemplate?->course_subject ?: $current->title }}
+                                        </span>
+                                    </td>
+                                    <td style="font-size: 13px;">{{ $current->program_key ?: '—' }}</td>
+                                    <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
+                                        {{ $current->published_at?->format('M d, Y') ?? '—' }}
+                                    </td>
+                                    <td style="font-size: 13px;">
+                                        @if($current->isOfficial())
+                                            <span class="sh-badge sh-badge-brand">Current</span>
+                                        @endif
+                                        @if($group['previous'] > 0)
+                                            <span class="sh-cell-note">
+                                                {{ $group['previous'] }}
+                                                {{ $group['previous'] === 1 ? 'older version' : 'older versions' }}
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <div class="sh-action-group" style="justify-content: flex-end;">
+                                            <a class="sh-action-btn" href="{{ route('public.show', $current) }}">
+                                                <i data-lucide="file-text" aria-hidden="true"></i>
+                                                Read
+                                            </a>
+                                            <a class="sh-action-btn" href="{{ route('public.pdf', $current) }}"
+                                               target="_blank" rel="noopener">
+                                                <i data-lucide="external-link" aria-hidden="true"></i>
+                                                PDF
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             </div>
         @endif

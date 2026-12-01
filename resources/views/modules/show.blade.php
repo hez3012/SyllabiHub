@@ -48,6 +48,16 @@
                 </div>
             @endif
 
+            @if($module === 'academic_oversight')
+                <div class="sh-row">
+                    @if($permissions->allows($actor, 'oversight.review.decide'))
+                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('oversight.index') }}">
+                            Open review queue
+                        </a>
+                    @endif
+                </div>
+            @endif
+
             @if($module === 'template_document')                <div class="sh-row">
                     @if($permissions->allows($actor, 'templates.readiness.manage'))
                         <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('templates.index') }}">Course templates</a>

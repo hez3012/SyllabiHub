@@ -30,6 +30,8 @@ class SyllabusWorkspace extends Model
 
     public const KIND_FACULTY = 'faculty';
 
+    public const OFFICIAL_SLOT = 'official';
+
     /** @var array<string, string> */
     public const STATUS_LABELS = [
         self::STATUS_DRAFT => 'Draft',
@@ -51,6 +53,12 @@ class SyllabusWorkspace extends Model
         'frrs_program_id',
         'frrs_section_id',
         'status',
+        'official_slot',
+        'published_at',
+        'withdrawn_at',
+        'reviewed_at',
+        'reviewed_by_subject',
+        'review_note',
         'preset_id',
         'current_revision_id',
         'draft_content',
@@ -70,6 +78,9 @@ class SyllabusWorkspace extends Model
         'last_saved_at' => 'datetime',
         'draft_saved_at' => 'datetime',
         'submitted_at' => 'datetime',
+        'published_at' => 'datetime',
+        'withdrawn_at' => 'datetime',
+        'reviewed_at' => 'datetime',
     ];
 
     /**
@@ -120,6 +131,16 @@ class SyllabusWorkspace extends Model
     public function isAwaitingReview(): bool
     {
         return $this->status === self::STATUS_SUBMITTED;
+    }
+
+    public function isOfficial(): bool
+    {
+        return $this->official_slot === self::OFFICIAL_SLOT;
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->published_at !== null && $this->withdrawn_at === null;
     }
 
     public function scopeOwnedBy(Builder $query, array $actor): Builder

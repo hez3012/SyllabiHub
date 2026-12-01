@@ -210,6 +210,9 @@ final class SyllabusWorkspaceService
                 'draft_content' => $content,
                 'draft_saved_at' => now(),
                 'last_saved_at' => now(),
+                'status' => $workspace->status === SyllabusWorkspace::STATUS_REJECTED
+                    ? SyllabusWorkspace::STATUS_DRAFT
+                    : $workspace->status,
             ]);
 
             AuditService::record(
@@ -239,6 +242,9 @@ final class SyllabusWorkspaceService
         $workspace->update([
             'draft_content' => $content,
             'draft_saved_at' => now(),
+            'status' => $workspace->status === SyllabusWorkspace::STATUS_REJECTED
+                ? SyllabusWorkspace::STATUS_DRAFT
+                : $workspace->status,
         ]);
 
         return true;

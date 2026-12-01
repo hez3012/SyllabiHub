@@ -35,7 +35,7 @@ final class ModuleRegistry
             'description' => 'Director review decisions, publication and aggregate oversight.',
             'phase' => 'Phase 10',
             'keys' => ['oversight.progress.view_own', 'oversight.reports.view', 'oversight.operational.view', 'oversight.review.decide'],
-            'status' => 'PLANNED',
+            'status' => 'ACTIVE',
             'route' => null,
         ],
         'user_permission' => [

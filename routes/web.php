@@ -2,14 +2,19 @@
 
 use App\Http\Controllers\Auth\FrrsHandoffController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\OversightController;
 use App\Http\Controllers\Poc\UmoPocController;
+use App\Http\Controllers\PublicCatalogueController;
 use App\Http\Controllers\RbacController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('home'))->name('home');
-Route::get('/public', fn () => view('public.index'))->name('public.catalogue');
+Route::get('/public', [PublicCatalogueController::class, 'index'])->name('public.catalogue');
+Route::get('/public/{workspace}', [PublicCatalogueController::class, 'show'])->name('public.show');
+Route::get('/public/{workspace}/file.pdf', [PublicCatalogueController::class, 'pdf'])->name('public.pdf');
+Route::get('/public/{workspace}/file.docx', [PublicCatalogueController::class, 'docx'])->name('public.docx');
 
 Route::get('/auth/frrs/redirect', [FrrsHandoffController::class, 'redirect'])->name('frrs.redirect');
 Route::get('/auth/frrs/callback', [FrrsHandoffController::class, 'callback'])->name('frrs.callback');
@@ -53,6 +58,25 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/workspace/{workspace}/submit', [WorkspaceController::class, 'submit'])->name('workspace.submit');
     Route::get('/workspace-offerings', [WorkspaceController::class, 'offeringsSearch'])
         ->name('workspace.offerings');
+
+    Route::get('/oversight', [OversightController::class, 'index'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.index');
+    Route::get('/oversight/{workspace}', [OversightController::class, 'show'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.show');
+    Route::get('/oversight/{workspace}/submission.pdf', [OversightController::class, 'pdf'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.pdf');
+    Route::get('/oversight/{workspace}/submission.docx', [OversightController::class, 'docx'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.docx');
+    Route::post('/oversight/{workspace}/approve', [OversightController::class, 'approve'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.approve');
+    Route::post('/oversight/{workspace}/return', [OversightController::class, 'returnToFaculty'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.return');
 
     Route::get('/templates', [TemplateController::class, 'index'])
         ->middleware('frrs.permission:templates.readiness.manage')

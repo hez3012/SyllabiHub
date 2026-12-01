@@ -347,6 +347,10 @@
                                                     <span class="sh-cell-note" style="white-space: nowrap;">
                                                         With the Director
                                                     </span>
+                                                @elseif($workspace->status === 'approved')
+                                                    <span class="sh-cell-note" style="white-space: nowrap;">
+                                                        Official
+                                                    </span>
                                                 @else
                                                     @if($workspace->status === 'archived')
                                                         <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
