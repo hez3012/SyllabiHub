@@ -2,8 +2,13 @@
     <div class="poc">
         <header class="poc-bar">
             <div class="poc-brand">
-                <strong>Umo proof of concept</strong>
-                <span class="poc-tag">SyllabiHub · FoR Stage 5B.0</span>
+                <span class="poc-logo" aria-hidden="true">
+                    <img :src="'/brand/syllabihub-logo.png'" alt="">
+                </span>
+                <span class="poc-brand-text">
+                    <strong>{{ workspaceMode ? 'SyllabiHub editor' : 'Umo proof of concept' }}</strong>
+                    <span class="poc-tag">{{ workspaceMode ? 'Course syllabus workspace' : 'SyllabiHub · FoR Stage 5B.0' }}</span>
+                </span>
             </div>
 
             <nav class="poc-groups" aria-label="Workspace actions">
@@ -447,6 +452,11 @@ const options = ref({
     toolbar: {
         defaultMode: 'ribbon',
         menus: ['base', 'insert', 'table', 'tools', 'page', 'view', 'export'],
+    },
+    // The editor asks for a save handler when Ctrl+S is pressed. Our shell owns
+    // saving, so hand it to manualSave() and never show the library warning.
+    onSave: () => {
+        manualSave()
     },
     document: {
         title: 'Course Syllabus',
@@ -1067,20 +1077,83 @@ html, body { height: 100%; }
 *::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 8px; border: 2px solid #e5e7eb; }
 *::-webkit-scrollbar-thumb:hover { background: #6b7280; }
 
-.poc { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.poc { display: flex; flex-direction: column; height: 100%; min-height: 0; font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/inter-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/fonts/inter-500.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("/fonts/inter-600.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/plus-jakarta-sans-700.woff2") format("woff2");
+}
 
 .poc-bar {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 10px 16px;
-    background: #111827;
-    color: #f9fafb;
+    gap: 14px;
+    padding: 9px 14px;
+    background: #ffffff;
+    color: #3d3033;
+    border-bottom: 1px solid #eddfe1;
     flex-wrap: wrap;
 }
 
-.poc-brand { display: flex; flex-direction: column; line-height: 1.2; }
-.poc-tag { font-size: 11px; color: #9ca3af; }
+.poc-brand { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
+
+.poc-brand-text { display: flex; flex-direction: column; }
+
+.poc-brand strong {
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #1b1315;
+}
+
+.poc-logo {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    overflow: hidden;
+    flex: none;
+    background: linear-gradient(160deg, #66000e, #3a0006);
+    box-shadow: 0 6px 14px rgba(74, 6, 12, 0.28);
+}
+
+.poc-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.4);
+    mix-blend-mode: screen;
+}
+
+.poc-tag { font-size: 11px; color: #9a8a8d; }
 
 .poc-groups {
     display: flex;
@@ -1097,7 +1170,7 @@ html, body { height: 100%; }
 
 .poc-group + .poc-group {
     padding-left: 16px;
-    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 1px solid #f0e2e4;
 }
 
 .poc-locked {
@@ -1121,24 +1194,26 @@ html, body { height: 100%; }
     height: 34px;
     padding: 0 12px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 9px;
     background: transparent;
-    color: #d1d5db;
-    font-size: 12px;
-    font-weight: 600;
+    color: #6b5a5e;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .poc-tool:hover:not(:disabled) {
-    background: #1f2937;
-    color: #ffffff;
+    background: #fdf4f5;
+    border-color: #f6c2c6;
+    color: #8a0e16;
 }
 
 .poc-tool:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(163, 24, 31, 0.45);
+    box-shadow: 0 0 0 3px rgba(138, 14, 22, 0.22);
 }
 
 .poc-tool:disabled {
@@ -1147,13 +1222,16 @@ html, body { height: 100%; }
 }
 
 .poc-tool-primary {
-    background: #8b1116;
-    border-color: #a3181f;
+    background: #8a0e16;
+    border-color: #8a0e16;
     color: #ffffff;
+    font-weight: 600;
 }
 
 .poc-tool-primary:hover:not(:disabled) {
-    background: #a3181f;
+    background: #66000e;
+    border-color: #66000e;
+    color: #ffffff;
 }
 
 .poc-icon {
@@ -1230,10 +1308,11 @@ html, body { height: 100%; }
 .poc-status {
     margin-left: auto;
     font-size: 12px;
-    padding: 6px 10px;
+    padding: 6px 11px;
     border-radius: 999px;
-    background: #1f2937;
-    color: #d1d5db;
+    border: 1px solid #eddfe1;
+    background: #fbf6f6;
+    color: #6b5a5e;
     max-width: 40%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1339,36 +1418,63 @@ html, body { height: 100%; }
 }
 
 .poc-toast {
+    position: relative;
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid #d1d5db;
-    border-left: 4px solid #6b7280;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+    gap: 10px;
+    padding: 13px 12px 13px 14px;
+    border-radius: 14px;
+    border: 1px solid #eddfe1;
+    background: #ffffff;
+    box-shadow: 0 18px 40px rgba(74, 6, 12, 0.14);
     pointer-events: auto;
-    animation: poc-slide 180ms ease;
+    overflow: hidden;
+    animation: poc-slide 200ms ease;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
 }
 
-.poc-toast.tone-ok { border-left-color: #16a34a; }
-.poc-toast.tone-warn { border-left-color: #d97706; }
-.poc-toast.tone-bad { border-left-color: #dc2626; }
+.poc-toast::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: #6b5a5e;
+    box-shadow: 0 0 0 4px #f4eced;
+}
+
+.poc-toast.tone-ok { border-color: #d5ecdf; }
+.poc-toast.tone-ok::before { background: #16794a; box-shadow: 0 0 0 4px #e8f6ee; }
+
+.poc-toast.tone-warn { border-color: #f3dfba; }
+.poc-toast.tone-warn::before { background: #a85f0b; box-shadow: 0 0 0 4px #fdf3e3; }
+
+.poc-toast.tone-bad { border-color: #f5cfcb; }
+.poc-toast.tone-bad::before { background: #b42318; box-shadow: 0 0 0 4px #fdeceb; }
 
 .poc-toast-body { flex: 1; min-width: 0; }
-.poc-toast-text { font-size: 12px; color: #111827; overflow-wrap: anywhere; }
-.poc-toast-time { font-size: 10px; color: #9ca3af; margin-top: 2px; }
+.poc-toast-text { font-size: 12.5px; line-height: 1.5; color: #1b1315; overflow-wrap: anywhere; }
+.poc-toast-time { font-size: 10.5px; color: #9a8a8d; margin-top: 3px; }
 
 .poc-toast-close {
-    border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border: 1px solid transparent;
+    border-radius: 7px;
     background: transparent;
-    color: #6b7280;
-    font-size: 16px;
+    color: #9a8a8d;
+    font-size: 15px;
     line-height: 1;
     cursor: pointer;
-    padding: 0 2px;
+    padding: 0;
 }
+
+.poc-toast-close:hover { background: #fbf6f6; border-color: #eddfe1; color: #8a0e16; }
 
 @keyframes poc-slide {
     from { opacity: 0; transform: translateY(6px); }
@@ -1379,7 +1485,8 @@ html, body { height: 100%; }
 .poc-modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(16, 24, 40, 0.55);
+    background-color: rgba(38, 4, 8, 0.44);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1394,50 +1501,73 @@ html, body { height: 100%; }
     display: flex;
     flex-direction: column;
     background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 18px 48px rgba(16, 24, 40, 0.3);
+    border: 1px solid #eddfe1;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(74, 6, 12, 0.3);
     overflow: hidden;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    animation: poc-modal-in 220ms ease-out both;
 }
 
 .poc-modal-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px;
-    border-bottom: 1px solid #e5e7eb;
+    padding: 17px 20px;
+    border-bottom: 1px solid #eddfe1;
 }
 
-.poc-modal-head h2 { margin: 0; font-size: 15px; color: #111827; }
+.poc-modal-head h2 {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #1b1315;
+}
 
 .poc-modal-close {
-    border: 0;
-    background: transparent;
-    font-size: 18px;
-    color: #6b7280;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #eddfe1;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 16px;
+    color: #6b5a5e;
     cursor: pointer;
 }
 
-.poc-modal-body { padding: 14px 18px; overflow-y: auto; }
+.poc-modal-close:hover { background: #fdf4f5; border-color: #f6c2c6; color: #8a0e16; }
+
+.poc-modal-body { padding: 18px 20px; overflow-y: auto; color: #3d3033; font-size: 13px; }
 
 .poc-modal-foot {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    padding: 12px 18px;
-    border-top: 1px solid #e5e7eb;
-    background: #f9fafb;
+    padding: 13px 20px;
+    border-top: 1px solid #eddfe1;
+    background: #fbf6f6;
+}
+
+@keyframes poc-modal-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: none; }
 }
 
 .poc-history { margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.poc-history li { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid #f3f4f6; }
-.poc-history li.tone-warn { color: #92400e; }
-.poc-history li.tone-bad { color: #991b1b; }
-.poc-history li.tone-ok { color: #166534; }
+.poc-history li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid #f4eced; }
+.poc-history li.tone-warn { color: #8a4c08; }
+.poc-history li.tone-bad { color: #9e1f16; }
+.poc-history li.tone-ok { color: #16794a; }
 
-.poc-time { min-width: 76px; color: #9ca3af; }
+.poc-time { min-width: 76px; color: #9a8a8d; }
 
-.poc-shortcuts { width: 100%; border-collapse: collapse; font-size: 13px; }
-.poc-shortcuts td { padding: 6px 4px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+.poc-shortcuts { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.poc-shortcuts td { padding: 7px 4px; border-bottom: 1px solid #f4eced; vertical-align: top; }
 .poc-shortcuts td:first-child { width: 170px; }
 
 .poc-muted { color: #6b7280; font-size: 12px; }

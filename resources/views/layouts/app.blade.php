@@ -40,29 +40,16 @@
             <div class="sh-nav-label">Workspace</div>
 
             <nav class="sh-nav" aria-label="Workspace sections">
-                <a class="sh-nav-link" href="{{ route('modules.index') }}"
-                   @if(request()->routeIs('modules.*')) aria-current="page" @endif>
-                    Modules
-                </a>
-
                 @foreach($navModules as $moduleKey => $module)
                     @php
                         $href = $module['route'] ? route($module['route']) : route('modules.show', $moduleKey);
                     @endphp
                     <a class="sh-nav-link" href="{{ $href }}"
                        @if($currentUrl === $href) aria-current="page" @endif>
+                        <i data-lucide="{{ $module['icon'] }}" aria-hidden="true"></i>
                         {{ $module['label'] }}
                     </a>
                 @endforeach
-            </nav>
-
-            <div class="sh-nav-label">Session</div>
-
-            <nav class="sh-nav" aria-label="Session">
-                <a class="sh-nav-link" href="{{ route('frrs.complete') }}"
-                   @if(request()->routeIs('frrs.complete')) aria-current="page" @endif>
-                    Current session
-                </a>
             </nav>
 
             <div class="sh-sidebar-foot">

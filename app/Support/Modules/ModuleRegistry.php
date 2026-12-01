@@ -4,10 +4,11 @@ namespace App\Support\Modules;
 
 final class ModuleRegistry
 {
-    /** @var array<string, array{label: string, description: string, phase: string, keys: list<string>, status: string, route: string|null}> */
+    /** @var array<string, array{label: string, icon: string, description: string, phase: string, keys: list<string>, status: string, route: string|null}> */
     public const MODULES = [
         'syllabus_workspace' => [
             'label' => 'Syllabus Workspace',
+            'icon' => 'book-open',
             'description' => 'Course and term workspaces, authoring, autosave and working revisions.',
             'phase' => 'Phase 5B · Phase 6',
             'keys' => ['workspace.view', 'workspace.oversight.view', 'workspace.metadata.view', 'workspace.support.access', 'syllabus_authoring.view'],
@@ -16,6 +17,7 @@ final class ModuleRegistry
         ],
         'academic_oversight' => [
             'label' => 'Academic Oversight',
+            'icon' => 'shield-check',
             'description' => 'Director review decisions, publication and aggregate oversight.',
             'phase' => 'Phase 10',
             'keys' => ['oversight.progress.view_own', 'oversight.reports.view', 'oversight.operational.view', 'oversight.review.decide'],
@@ -24,6 +26,7 @@ final class ModuleRegistry
         ],
         'user_permission' => [
             'label' => 'Users and Permissions',
+            'icon' => 'users',
             'description' => 'Global role checklists for the Super Admin and per-account checklists for the Admin.',
             'phase' => 'Phase 3',
             'keys' => ['rbac.profile.self.view', 'rbac.profiles.view', 'rbac.overrides.view', 'rbac.delegations.view'],
@@ -32,6 +35,7 @@ final class ModuleRegistry
         ],
         'maintenance' => [
             'label' => 'Maintenance',
+            'icon' => 'wrench',
             'description' => 'SyllabiHub notices, read-only mode and controlled bypass.',
             'phase' => 'Phase 11',
             'keys' => ['maintenance.view', 'maintenance.manage', 'maintenance.bypass'],
@@ -40,6 +44,7 @@ final class ModuleRegistry
         ],
         'audit' => [
             'label' => 'Audit Trail',
+            'icon' => 'history',
             'description' => 'Significant SyllabiHub events with restricted read access.',
             'phase' => 'Phase 11',
             'keys' => ['audit.view.own', 'audit.summary.view', 'audit.operational.view', 'audit.view'],
@@ -48,6 +53,7 @@ final class ModuleRegistry
         ],
         'system_configuration' => [
             'label' => 'System Configuration',
+            'icon' => 'settings',
             'description' => 'Allow-listed SyllabiHub configuration, with secrets never rendered.',
             'phase' => 'Phase 11',
             'keys' => ['system_config.view', 'system_config.manage'],
@@ -56,6 +62,7 @@ final class ModuleRegistry
         ],
         'public_catalogue' => [
             'label' => 'Public Catalogue',
+            'icon' => 'library',
             'description' => 'Published syllabus versions, official current and previous history.',
             'phase' => 'Phase 10',
             'keys' => ['public_catalogue.withdraw'],

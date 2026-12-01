@@ -4,6 +4,8 @@
 @section('heading', 'Session')
 
 @section('content')
+    @include('components.login-scene')
+
     <div class="sh-stack" style="max-width: 760px;">
         <span class="sh-eyebrow">Signed in via FRRS</span>
         <h1 class="sh-title">Welcome to SyllabiHub.</h1>
