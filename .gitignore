@@ -66,3 +66,8 @@ Homestead.yaml
 /storage/app/private/*
 /storage/app/public/*
 /storage/framework/testing/*
+
+# Umo proof of concept (generated)
+/poc/umo/node_modules
+/public/poc
+

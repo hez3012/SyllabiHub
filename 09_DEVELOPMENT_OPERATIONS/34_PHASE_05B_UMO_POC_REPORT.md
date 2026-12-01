@@ -1,0 +1,118 @@
+---
+title: "Phase 05B.0 — Umo Editor Proof of Concept"
+status: "IMPLEMENTED_UNVERIFIED"
+phase: "FoR Stage 5B.0"
+date: "2026-12-01"
+related:
+  - "09_DEVELOPMENT_OPERATIONS/33_PHASE_05B_AUTHORING_PLAN.md"
+  - "02_GOVERNANCE_AND_DECISIONS/02_APPROVED_DECISION_BASELINE.md"
+---
+
+# Phase 05B.0 — Umo Editor Proof of Concept
+
+## Status
+
+`IMPLEMENTED_UNVERIFIED` — the isolated proof of concept is built and its
+endpoints are tested. **Visual import/edit/export fidelity has not been observed
+in a browser yet**; that is the owner's next step and the GO/NO-GO evidence.
+
+## What was built
+
+| Piece | Detail |
+|---|---|
+| Isolated app | `poc/umo/` — its own `package.json`, Vite config and build |
+| Build output | `public/poc/umo/` (generated, git-ignored) |
+| Host page | `/poc/umo` inside the authenticated SyllabiHub shell, renders an iframe |
+| DOCX export | `POST /poc/umo/docx` — PHPWord renders the editor HTML into a `.docx` |
+| Guard | Local/testing environment only, authenticated, CSRF protected |
+
+The main application build is untouched: the POC has a separate Vite project, so
+Bootstrap/Alpine and the Umo/Vue bundles never mix.
+
+## Package facts (verified from npm and the bundle)
+
+| Item | Value |
+|---|---|
+| Package | `@umoteam/editor` **11.1.1** |
+| Stack | Vue 3 + Tiptap 3 |
+| Embedding | Official docs recommend an **iframe** for non-Vue projects |
+| Exposed API | `UmoEditor`, `useUmoEditor`, `setContent`, `getHTML`, `getJSON` |
+| Bundle (POC) | **3.42 MB JS** (1.01 MB gzip) · **488 KB CSS** (64 KB gzip) |
+| Build time | ~8 s |
+
+## Findings that change the plan
+
+### 1. Umo does not export DOCX
+
+Built-in export is **PDF, HTML and images only**. This confirms the approved
+approach:
+
+- **PDF** can come from the editor (print pipeline) or from mPDF.
+- **DOCX** must be generated **server-side with PHPWord** (`DEC-153`).
+
+The POC includes a PHPWord endpoint so the two paths can be compared.
+
+### 2. Paper size 13 × 8.5 in is not built in
+
+The editor ships A4, A3, A5, B5, Letter, Legal and envelope sizes. The PUP
+13 × 8.5 in landscape size must be supplied as a **custom page size** through the
+`dicts.pageSizes` option, or set through the page-settings UI.
+
+`OPEN` — confirm that a custom `pageSizes` entry renders and prints correctly
+without breaking the other dictionaries (fonts, colours, symbols).
+
+For this first run the POC uses **A4 landscape** so paper size is not a variable
+while measuring fidelity.
+
+### 3. HTML fidelity is the real constraint
+
+`PHPWord\Shared\Html::addHtml()` supports a subset of HTML. The INTE 403 syllabus
+uses merged cells (grid spans), nested tables and wide alignment matrices, which
+are exactly the weak points. The POC exists to measure how much survives.
+
+### 4. Pagination is a first-class feature
+
+Umo has Word-like pagination, page breaks, margins, orientation, print preview
+and print. That supports the "reference PDF" requirement without extra work.
+
+## How to run
+
+1. `cd poc/umo && npm run build` (only when the POC source changes).
+2. Ensure FRRS and SyllabiHub are running (`8000` and `8001`).
+3. Sign in to SyllabiHub, then open `http://localhost:8001/poc/umo`.
+4. Click **Import .docx** and choose
+   `INTE 403 Systems Administration and Maintenance [Modesto, Lady Melinda Minette Lopez].docx`.
+5. Wait for the import, then export **DOCX**, **HTML** and **PDF**.
+
+The run log at the bottom records import/export timings and Mammoth conversion
+messages.
+
+## Fidelity checklist (to be filled by the owner)
+
+| Area | Expected | Observed | Verdict |
+|---|---|---|---|
+| Text and headings | Complete | | |
+| Lists | Complete | | |
+| Simple tables | Rows, columns, text | | |
+| Merged cells | Spans preserved | | |
+| Nested tables | Structure preserved | | |
+| Images and logos | Inline images kept | | |
+| Fonts | Approximate | | |
+| Page layout | Landscape, usable | | |
+| DOCX export | Opens in Word, readable | | |
+| PDF export | Page-accurate | | |
+
+## Initial recommendation
+
+**Conditional GO.** The editor is viable as an authoring surface, and the DOCX
+path is already server-side as planned. The decision depends on how much of the
+INTE 403 table structure survives import; if merged cells collapse badly, the
+preset-first path (`DEC-153`) becomes mandatory rather than merely preferred.
+
+## Known limitations
+
+- Visual verification has not been performed; only endpoints and the build are
+  tested.
+- The POC uses A4 landscape, not the final 13 × 8.5 in paper.
+- DOCX output is a fidelity probe, not the final generator.
+- No persistence: nothing is saved between page reloads.

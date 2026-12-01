@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\FrrsHandoffController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\Poc\UmoPocController;
 use App\Http\Controllers\RbacController;
 use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
@@ -73,4 +74,10 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::get('/rbac/history', [RbacController::class, 'history'])
         ->middleware('frrs.permission:rbac.permissions.audit.view')
         ->name('rbac.history');
+
+    // Stage 5B.0 — Umo proof of concept. Local environment only.
+    Route::prefix('poc/umo')->group(function (): void {
+        Route::get('/', [UmoPocController::class, 'page'])->name('poc.umo');
+        Route::post('/docx', [UmoPocController::class, 'docx'])->name('poc.umo.docx');
+    });
 });

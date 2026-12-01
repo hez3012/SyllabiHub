@@ -1,0 +1,92 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\EnsureFrrsContextIsValid;
+use App\Http\Middleware\EnsurePermission;
+use App\Http\Middleware\FinalizeFrrsHandoff;
+use App\Http\Middleware\SyllabiHubRequestForgery;
+use App\Models\AuthContext;
+use App\Models\ExternalIdentity;
+use Database\Seeders\RbacPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class UmoPocTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RbacPermissionSeeder::class);
+
+        $this->withoutMiddleware([
+            EnsureFrrsContextIsValid::class,
+            EnsurePermission::class,
+            FinalizeFrrsHandoff::class,
+            SyllabiHubRequestForgery::class,
+        ]);
+    }
+
+    public function test_the_poc_page_renders_the_isolated_iframe(): void
+    {
+        $this->actingAsRole('admin');
+
+        $this->get('/poc/umo')
+            ->assertOk()
+            ->assertSee('Umo proof of concept')
+            ->assertSee('poc/umo/index.html');
+    }
+
+    public function test_the_poc_generates_a_docx_from_editor_html(): void
+    {
+        $this->actingAsRole('admin');
+
+        $response = $this->post('/poc/umo/docx', [
+            'html' => '<h1>Course Syllabus</h1><p>Body text</p>'
+                .'<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>',
+            'title' => 'Course Syllabus',
+        ]);
+
+        $response->assertOk();
+        $response->assertHeader(
+            'content-type',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+
+        $this->assertGreaterThan(2000, strlen($response->streamedContent()));
+    }
+
+    public function test_the_poc_rejects_an_empty_payload(): void
+    {
+        $this->actingAsRole('admin');
+
+        $this->post('/poc/umo/docx', ['html' => ''])
+            ->assertSessionHasErrors('html');
+    }
+
+    private function actingAsRole(string $role): AuthContext
+    {
+        $identity = ExternalIdentity::create([
+            'issuer' => 'http://localhost:8000',
+            'subject' => '1',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+        ]);
+
+        $context = AuthContext::create([
+            'external_identity_id' => $identity->id,
+            'role_key' => $role,
+            'context_id' => str_pad($role, 32, 'x'),
+            'status' => AuthContext::STATUS_ACTIVE,
+            'issued_at' => now(),
+            'activated_at' => now(),
+        ]);
+
+        $this->withSession(['frrs_auth_context_id' => $context->id]);
+
+        return $context;
+    }
+}
