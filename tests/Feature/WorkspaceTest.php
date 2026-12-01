@@ -93,6 +93,26 @@ class WorkspaceTest extends TestCase
         $this->assertSame(0, SyllabusWorkspace::count());
     }
 
+    public function test_faculty_sees_the_faculty_copy_on_the_workspace_page(): void
+    {
+        $this->actingAsRole('faculty');
+
+        $this->get('/workspace')
+            ->assertOk()
+            ->assertSee('Faculty workspace')
+            ->assertSee('Director for approval')
+            ->assertDontSee('FRRS as a draft');
+    }
+
+    public function test_the_sidebar_links_the_workspace_module_to_the_workspace_page(): void
+    {
+        $this->actingAsRole('faculty');
+
+        $this->get('/workspace')
+            ->assertOk()
+            ->assertSee('href="'.route('workspace.index').'"', false);
+    }
+
     public function test_faculty_can_start_a_workspace_from_an_official_template(): void
     {
         $template = $this->officialTemplate();

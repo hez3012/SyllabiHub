@@ -4,14 +4,15 @@ namespace App\Support\Modules;
 
 final class ModuleRegistry
 {
-    /** @var array<string, array{label: string, description: string, phase: string, keys: list<string>, status: string}> */
+    /** @var array<string, array{label: string, description: string, phase: string, keys: list<string>, status: string, route: string|null}> */
     public const MODULES = [
         'syllabus_workspace' => [
             'label' => 'Syllabus Workspace',
             'description' => 'Course and term workspaces, authoring, autosave and working revisions.',
-            'phase' => 'Phase 5B',
+            'phase' => 'Phase 5B · Phase 6',
             'keys' => ['workspace.view', 'workspace.oversight.view', 'workspace.metadata.view', 'workspace.support.access', 'syllabus_authoring.view'],
             'status' => 'ACTIVE',
+            'route' => 'workspace.index',
         ],
         'template_document' => [
             'label' => 'Templates and Documents',
@@ -19,6 +20,7 @@ final class ModuleRegistry
             'phase' => 'Phase 5 · Phase 8',
             'keys' => ['templates.mapping.view', 'templates.readiness.view', 'templates.mapping.manage', 'template.package.create', 'documents.generate.pdf', 'documents.generate.docx'],
             'status' => 'ACTIVE',
+            'route' => 'templates.index',
         ],
         'submission_handoff' => [
             'label' => 'Submission Handoffs',
@@ -26,6 +28,7 @@ final class ModuleRegistry
             'phase' => 'Phase 9',
             'keys' => ['handoff.initiate', 'handoff.oversight.view', 'handoff.retry.manage', 'handoff.troubleshoot'],
             'status' => 'PLANNED',
+            'route' => null,
         ],
         'academic_oversight' => [
             'label' => 'Academic Oversight',
@@ -33,6 +36,7 @@ final class ModuleRegistry
             'phase' => 'Phase 10',
             'keys' => ['oversight.progress.view_own', 'oversight.reports.view', 'oversight.operational.view', 'oversight.review.decide'],
             'status' => 'PLANNED',
+            'route' => null,
         ],
         'user_permission' => [
             'label' => 'Users and Permissions',
@@ -40,6 +44,7 @@ final class ModuleRegistry
             'phase' => 'Phase 3',
             'keys' => ['rbac.profile.self.view', 'rbac.profiles.view', 'rbac.overrides.view', 'rbac.delegations.view'],
             'status' => 'ACTIVE',
+            'route' => null,
         ],
         'maintenance' => [
             'label' => 'Maintenance',
@@ -47,6 +52,7 @@ final class ModuleRegistry
             'phase' => 'Phase 11',
             'keys' => ['maintenance.view', 'maintenance.manage', 'maintenance.bypass'],
             'status' => 'PLANNED',
+            'route' => null,
         ],
         'audit' => [
             'label' => 'Audit Trail',
@@ -54,6 +60,7 @@ final class ModuleRegistry
             'phase' => 'Phase 11',
             'keys' => ['audit.view.own', 'audit.summary.view', 'audit.operational.view', 'audit.view'],
             'status' => 'PLANNED',
+            'route' => null,
         ],
         'system_configuration' => [
             'label' => 'System Configuration',
@@ -61,6 +68,7 @@ final class ModuleRegistry
             'phase' => 'Phase 11',
             'keys' => ['system_config.view', 'system_config.manage'],
             'status' => 'PLANNED',
+            'route' => null,
         ],
         'public_catalogue' => [
             'label' => 'Public Catalogue',
@@ -68,6 +76,7 @@ final class ModuleRegistry
             'phase' => 'Phase 10',
             'keys' => ['public_catalogue.view', 'public_catalogue.sync_status.view', 'public_catalogue.monitor', 'public_catalogue.maintenance.manage'],
             'status' => 'PLANNED',
+            'route' => null,
         ],
     ];
 

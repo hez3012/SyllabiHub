@@ -28,7 +28,10 @@
                 <a class="sh-nav-link" href="{{ route('modules.index') }}">Modules</a>
 
                 @foreach($navModules as $moduleKey => $module)
-                    <a class="sh-nav-link" href="{{ route('modules.show', $moduleKey) }}">{{ $module['label'] }}</a>
+                    <a class="sh-nav-link"
+                       href="{{ $module['route'] ? route($module['route']) : route('modules.show', $moduleKey) }}">
+                        {{ $module['label'] }}
+                    </a>
                 @endforeach
             </nav>
 

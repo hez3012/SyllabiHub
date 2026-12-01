@@ -133,6 +133,7 @@ final class WorkspaceController extends Controller
             'offerings' => $offerings,
             'frrsOnline' => $frrsOnline,
             'availableTemplates' => $availableTemplates,
+            'canAuthorView' => $this->permissions->allows($actor, 'syllabus_authoring.view'),
             'canCreate' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage')
                 || $this->permissions->allows($actor, 'workspace.view'),

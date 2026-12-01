@@ -44,12 +44,21 @@ send a saved revision to the Director for approval (`DEC-164`, `DEC-165`).
 Authoring workspaces cannot be submitted to the Director, and faculty workspaces
 cannot be pushed to FRRS — each flow has one destination.
 
+## Fixes after owner review (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| Clicking **Syllabus Workspace** in the sidebar opened the module information page instead of the workspace | `ModuleRegistry` entries now carry a real `route`; the sidebar links straight to `/workspace` (and `Templates and Documents` to `/templates`). Modules without a page still open their information page. |
+| The workspace page still said **TEMPLATE AUTHORING** for faculty | The eyebrow, description and empty state are role-aware: faculty see the official-template and Director copy; administrators keep the authoring copy. |
+| The empty state offered **New template** to faculty, which would be rejected | The create action now appears only for `syllabus_authoring.manage`; faculty are told to start from an official template, or that none is official yet. |
+| The module page hid **Open workspace** from faculty | The button now also appears for `workspace.view`. |
+
 ## Evidence
 
 | Check | Command | Result |
 |---|---|---|
-| Workspace tests | `php artisan test --filter=WorkspaceTest` | **37 passed, 142 assertions** |
-| Full suite | `php artisan test` | **133 passed, 823 assertions** |
+| Workspace tests | `php artisan test --filter=WorkspaceTest` | **39 passed, 148 assertions** |
+| Full suite | `php artisan test` | **135 passed, 829 assertions** |
 | Code style | `vendor\bin\pint` | passed |
 | Editor bundle | `npm run build:editor` | built |
 | Asset build | `npm run build` | built |
@@ -58,10 +67,12 @@ cannot be pushed to FRRS — each flow has one destination.
 ## Tests added
 
 1. Faculty can start a workspace from an official template; the list shows the official card.
-2. Faculty can edit and save revisions in their own faculty workspace.
-3. Faculty can send a revision to the Director and the DOCX/PDF are stored.
-4. A submitted workspace is read-only: 423 on autosave and revision save, refused archive and delete, `readonly=1` in the editor URL.
-5. An authoring workspace cannot be sent to the Director.
+2. Faculty see the faculty copy, not the authoring copy, on the workspace page.
+3. The sidebar links the workspace module to the workspace page.
+4. Faculty can edit and save revisions in their own faculty workspace.
+5. Faculty can send a revision to the Director and the DOCX/PDF are stored.
+6. A submitted workspace is read-only: 423 on autosave and revision save, refused archive and delete, `readonly=1` in the editor URL.
+7. An authoring workspace cannot be sent to the Director.
 
 ## Known limitations
 

@@ -40,7 +40,7 @@
 
             @if($module === 'syllabus_workspace')
                 <div class="sh-row">
-                    @if($permissions->allows($actor, 'syllabus_authoring.view'))
+                    @if($permissions->allows($actor, 'syllabus_authoring.view') || $permissions->allows($actor, 'workspace.view'))
                         <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('workspace.index') }}">
                             Open workspace
                         </a>

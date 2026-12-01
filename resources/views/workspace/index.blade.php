@@ -90,11 +90,16 @@
 
         <div class="sh-row" style="justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
             <div class="sh-stack" style="max-width: 620px; gap: 8px;">
-                <span class="sh-eyebrow">Template authoring</span>
+                <span class="sh-eyebrow">{{ $canAuthorView ? 'Template authoring' : 'Faculty workspace' }}</span>
                 <h1 class="sh-title-sm" style="font-size: 22px;">Syllabus workspace</h1>
                 <p class="sh-muted" style="font-size: 13px; margin: 0;">
-                    Author course syllabus templates from the PUP structure, keep revisions, and
-                    send a saved version to FRRS as a draft.
+                    @if($canAuthorView)
+                        Author course syllabus templates from the PUP structure, keep revisions, and
+                        send a saved version to FRRS as a draft.
+                    @else
+                        Start from the official course template, keep working revisions, and send a
+                        saved version to the Director for approval.
+                    @endif
                 </p>
             </div>
 
@@ -197,13 +202,16 @@
                         </div>
                         <div class="sh-empty-title">No workspace yet.</div>
                         <div>
-                            @if($canManage)
+                            @if($canCreate)
                                 Create a template from the PUP structure to get started.
+                            @elseif($availableTemplates->isNotEmpty())
+                                Start from an official template above to begin your syllabus.
                             @else
-                                A HAP administrator creates the course syllabus templates.
+                                No official course template is available yet. A HAP administrator marks
+                                the official template; it then appears here for you to start from.
                             @endif
                         </div>
-                        @if($canManage)
+                        @if($canCreate)
                             <div style="margin-top: 16px;">
                                 <button class="sh-btn sh-btn-primary sh-btn-sm" type="button" @click="showCreate = true">
                                     New template
