@@ -219,6 +219,48 @@ class WorkspaceTest extends TestCase
             ->assertSee('name="revision_id"', false);
     }
 
+    public function test_a_returned_workspace_shows_the_note_and_a_modal(): void
+    {
+        $template = $this->officialTemplate();
+
+        $this->actingAsRole('faculty');
+        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update([
+            'status' => SyllabusWorkspace::STATUS_REJECTED,
+            'review_note' => 'Please add the course outcomes.',
+        ]);
+
+        $this->get('/workspace')
+            ->assertOk()
+            ->assertSee('Returned')
+            ->assertSee('Please add the course outcomes.');
+
+        $this->get("/workspace/{$workspace->id}/editor")
+            ->assertOk()
+            ->assertSee('Returned by the Director')
+            ->assertSee('Please add the course outcomes.')
+            ->assertSee('Start editing')
+            ->assertDontSee('Waiting for the Director');
+    }
+
+    public function test_revision_actions_are_hidden_while_sent_to_the_director(): void
+    {
+        $template = $this->officialTemplate();
+
+        $this->actingAsRole('faculty');
+        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update(['status' => SyllabusWorkspace::STATUS_SUBMITTED]);
+
+        $this->get("/workspace/{$workspace->id}/editor")
+            ->assertOk()
+            ->assertDontSee('confirmDelete(revision)', false)
+            ->assertDontSee('restore(revision)', false);
+    }
+
     public function test_faculty_can_send_a_workspace_to_the_director(): void
     {
         $template = $this->officialTemplate();

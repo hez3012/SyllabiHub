@@ -60,6 +60,20 @@ class OversightTest extends TestCase
         $this->get('/oversight')->assertForbidden();
     }
 
+    public function test_the_review_screen_renders_the_document_viewer(): void
+    {
+        $workspace = $this->submittedWorkspace();
+
+        $this->actingAsRole('director');
+
+        $this->get("/oversight/{$workspace->id}")
+            ->assertOk()
+            ->assertSee('sh-docview', false)
+            ->assertSee('toolbar=0', false)
+            ->assertSee('Approve')
+            ->assertSee('Return to faculty');
+    }
+
     public function test_the_director_can_approve_and_publish(): void
     {
         $workspace = $this->submittedWorkspace();
@@ -178,6 +192,10 @@ class OversightTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertSame(SyllabusWorkspace::STATUS_DRAFT, $workspace->fresh()->status);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'SYLLABUS_DECISION_FAILED',
+            'result' => 'failure',
+        ]);
     }
 
     public function test_the_submitted_pdf_is_served_to_the_director(): void

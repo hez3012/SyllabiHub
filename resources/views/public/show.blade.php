@@ -51,9 +51,31 @@
         </div>
 
         @if($hasPdf)
-            <iframe src="{{ route('public.pdf', $workspace) }}"
-                    title="Published syllabus PDF"
-                    style="width: 100%; height: 78vh; border: 1px solid var(--sh-border); border-radius: 8px; background: #ffffff;"></iframe>
+            <div class="sh-docview">
+                <div class="sh-docview-bar">
+                    <span class="sh-docview-name">
+                        <i data-lucide="file-text" aria-hidden="true" style="width: 15px; height: 15px;"></i>
+                        <span>{{ $workspace->course_code }} · published syllabus</span>
+                    </span>
+                    <div class="sh-docview-actions">
+                        <a class="sh-action-btn" href="{{ route('public.pdf', $workspace) }}" target="_blank" rel="noopener">
+                            <i data-lucide="external-link" aria-hidden="true"></i>
+                            Open
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sh-docview-stage">
+                    <iframe class="sh-docview-page"
+                            src="{{ route('public.pdf', $workspace) }}#toolbar=0&navpanes=0&statusbar=0&view=FitH"
+                            title="Published syllabus PDF"></iframe>
+                </div>
+
+                <div class="sh-docview-foot">
+                    <span>Published {{ $workspace->published_at?->format('M d, Y') ?? '—' }}</span>
+                    <span>PDF</span>
+                </div>
+            </div>
         @endif
 
         @if($previous->isNotEmpty())

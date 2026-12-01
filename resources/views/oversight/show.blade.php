@@ -52,16 +52,24 @@
             @endif
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--sh-space-6); align-items: start;">
-            <section class="sh-card">
-                <div class="sh-card-body sh-stack" style="gap: 12px;">
-                    <div class="sh-row" style="justify-content: space-between;">
-                        <h2 class="sh-title-sm" style="font-size: 15px;">Submitted document</h2>
-                        <div class="sh-row" style="gap: 6px;">
+        <div style="display: flex; flex-wrap: wrap; gap: var(--sh-space-6); align-items: flex-start;">
+            <section style="flex: 1 1 620px; min-width: 0;">
+                <div class="sh-docview">
+                    <div class="sh-docview-bar">
+                        <span class="sh-docview-name">
+                            <i data-lucide="file-text" aria-hidden="true" style="width: 15px; height: 15px;"></i>
+                            <span>
+                                {{ $workspace->course_code }}
+                                · {{ $workspace->submittedRevision?->title() ?? 'Submitted syllabus' }}
+                            </span>
+                        </span>
+
+                        <div class="sh-docview-actions">
                             @if($hasPdf)
-                                <a class="sh-action-btn" href="{{ route('oversight.pdf', $workspace) }}" target="_blank" rel="noopener">
+                                <a class="sh-action-btn" href="{{ route('oversight.pdf', $workspace) }}"
+                                   target="_blank" rel="noopener">
                                     <i data-lucide="external-link" aria-hidden="true"></i>
-                                    Open PDF
+                                    Open
                                 </a>
                             @endif
                             @if($hasDocx)
@@ -74,16 +82,26 @@
                     </div>
 
                     @if($hasPdf)
-                        <iframe src="{{ route('oversight.pdf', $workspace) }}"
-                                title="Submitted syllabus PDF"
-                                style="width: 100%; height: 720px; border: 1px solid var(--sh-border); border-radius: 8px; background: #ffffff;"></iframe>
+                        <div class="sh-docview-stage">
+                            <iframe class="sh-docview-page"
+                                    src="{{ route('oversight.pdf', $workspace) }}#toolbar=0&navpanes=0&statusbar=0&view=FitH"
+                                    title="Submitted syllabus PDF"></iframe>
+                        </div>
+
+                        <div class="sh-docview-foot">
+                            <span>Read-only submission · this PDF is the frozen copy the faculty sent</span>
+                            <span>PDF</span>
+                        </div>
                     @else
-                        <div class="sh-notice sh-notice-warning" style="margin: 0;">
-                            <div>
-                                <div class="sh-notice-title">The PDF is not available</div>
+                        <div class="sh-docview-empty">
+                            <div class="sh-empty">
+                                <div class="sh-empty-icon">
+                                    <i data-lucide="triangle-alert" aria-hidden="true"></i>
+                                </div>
+                                <div class="sh-empty-title">The PDF is not available</div>
                                 <div>
                                     This submission has no stored PDF. Review the DOCX instead, or return it
-                                    to the faculty member so it can be sent again.
+                                    so the faculty member can send it again.
                                 </div>
                             </div>
                         </div>
@@ -91,7 +109,7 @@
                 </div>
             </section>
 
-            <aside class="sh-stack" style="gap: var(--sh-space-4);">
+            <aside style="flex: 0 1 340px; min-width: 280px; gap: var(--sh-space-4);" class="sh-stack">
                 <div class="sh-card">
                     <div class="sh-card-body sh-stack" style="gap: 10px;">
                         <h2 class="sh-title-sm" style="font-size: 15px;">Submission</h2>

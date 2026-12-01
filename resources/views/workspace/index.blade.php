@@ -318,6 +318,11 @@
                                         <span class="sh-badge {{ $statusBadge($workspace->status) }}">
                                             {{ $workspace->statusLabel() }}
                                         </span>
+                                        @if($workspace->status === 'rejected' && filled($workspace->review_note))
+                                            <span class="sh-cell-note" style="margin-top: 6px; white-space: normal; max-width: 30ch; color: var(--sh-warning);">
+                                                Director: {{ \Illuminate\Support\Str::limit($workspace->review_note, 70) }}
+                                            </span>
+                                        @endif
                                     </td>
                                     <td>
                                         <div style="font-size: 13px; white-space: nowrap;">

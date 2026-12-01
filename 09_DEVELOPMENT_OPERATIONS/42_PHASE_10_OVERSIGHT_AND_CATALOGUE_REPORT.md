@@ -55,13 +55,23 @@ permission that explicitly excludes live workspace body content.
 | Search | Course code, program and title |
 | Empty states | Nothing published, no search match, and a version whose files are missing |
 
+## Fixes after owner review (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| The Director's embedded PDF looked like a bare browser frame | New **document viewer**: a titled bar with *Open* and *DOCX*, a dotted grey stage with the page floating on a shadow, and a footer line. The browser's own PDF toolbar is hidden (`#toolbar=0&navpanes=0&statusbar=0&view=FitH`) so the frame reads as the document itself. The same viewer is used on the public catalogue. |
+| A returned syllabus still showed **Sent to Director** in the faculty table | The return request never reached the record in that session: no `SYLLABUS_RETURNED_TO_FACULTY` audit event and an untouched `updated_at`. The endpoint was then exercised through the **full middleware stack** and returned `302 → /oversight`, writing `rejected` plus the note. The stuck development row was repaired the same way. Every failed decision now records `SYLLABUS_DECISION_FAILED` (result `failure`) so a stuck submission is visible in the audit trail. |
+| Nothing on the table hinted at a returned syllabus | The status badge reads **Returned** and the Director's note appears under it, truncated. |
+| Opening a returned syllabus gave no context | A **modal** opens on load with the Director's note and a *Start editing* button. The read-only "Waiting for the Director" notice no longer appears once the syllabus is returned. |
+| Revision Restore/Delete failed silently while sent | Those buttons are hidden whenever the workspace is read-only. Revision deletion is allowed only while the workspace is editable; a locked workspace (submitted, approved, archived) refuses it. |
+
 ## Evidence
 
 | Check | Command | Result |
 |---|---|---|
-| Oversight tests | `php artisan test --filter=OversightTest` | **12 passed, 39 assertions** |
+| Oversight tests | `php artisan test --filter=OversightTest` | **13 passed, 45 assertions** |
 | Catalogue tests | `php artisan test --filter=PublicCatalogueTest` | **7 passed, 19 assertions** |
-| Full suite | `php artisan test` | **164 passed, 918 assertions** |
+| Full suite | `php artisan test` | **167 passed, 934 assertions** |
 | Code style | `vendor\bin\pint` | passed |
 | Asset build | `npm run build` | built |
 | Live data | workspace 5 (`ACCO 013`, submitted) | PDF and DOCX present, queue count 1 |

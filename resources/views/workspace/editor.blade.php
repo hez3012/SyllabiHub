@@ -114,18 +114,20 @@
                                 </div>
 
                                 <div class="sh-row" style="gap: 6px;">
-                                    <button class="sh-action-btn" type="button" @click="restore(revision)">
-                                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                                        Restore
-                                    </button>
-
-                                    @if($canManage)
-                                        <button class="sh-action-btn sh-action-btn-danger" type="button"
-                                                @click="confirmDelete(revision)">
-                                            <i data-lucide="trash-2" aria-hidden="true"></i>
-                                            Delete
+                                    @unless($readOnly)
+                                        <button class="sh-action-btn" type="button" @click="restore(revision)">
+                                            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                            Restore
                                         </button>
-                                    @endif
+
+                                        @if($canManage)
+                                            <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                                    @click="confirmDelete(revision)">
+                                                <i data-lucide="trash-2" aria-hidden="true"></i>
+                                                Delete
+                                            </button>
+                                        @endif
+                                    @endunless
                                 </div>
                             </div>
                         </template>
@@ -287,6 +289,52 @@
             </form>
         </div>
     </div>
+
+    {{-- Returned notice: shown once when the workspace opens --}}
+    @if($workspace->status === 'rejected')
+        <div class="sh-modal-backdrop"
+             x-data="{ open: true }"
+             x-show="open" x-cloak
+             @keydown.escape.window="open = false"
+             @click.self="open = false"
+             role="dialog" aria-modal="true" aria-labelledby="returned-title">
+            <div class="sh-modal">
+                <div class="sh-modal-head">
+                    <div>
+                        <h2 class="sh-modal-title" id="returned-title">Returned by the Director</h2>
+                        <div class="sh-modal-subtitle">
+                            This syllabus needs changes before it can be approved.
+                        </div>
+                    </div>
+                    <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                    <div class="sh-notice sh-notice-warning" style="margin: 0;">
+                        <div>
+                            <div class="sh-notice-title">Director's note</div>
+                            <div style="white-space: pre-line;">
+                                {{ $workspace->review_note ?: 'No note was left.' }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="sh-muted" style="font-size: 13px; margin: 0;">
+                        The workspace is editable again. Nothing is published until the Director
+                        approves it, and you can send it back for review when you are ready.
+                    </p>
+                </div>
+
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-primary" type="button" @click="open = false">
+                        Start editing
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Send to Director confirmation --}}
     <div class="sh-modal-backdrop"

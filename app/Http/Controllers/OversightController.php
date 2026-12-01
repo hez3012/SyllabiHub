@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SyllabusWorkspace;
+use App\Support\Audit\AuditService;
 use App\Support\Http\ActorContext;
 use App\Support\Rbac\PermissionEvaluator;
 use App\Support\Syllabus\SyllabusReviewService;
@@ -110,6 +111,8 @@ final class OversightController extends Controller
                 $data['note'] ?? null,
             );
         } catch (\Throwable $exception) {
+            $this->recordFailure($actor, $workspace, 'approve', $exception->getMessage());
+
             return back()->with('error', $exception->getMessage());
         }
 
@@ -131,12 +134,38 @@ final class OversightController extends Controller
         try {
             $this->reviews->returnToFaculty($workspace, $actor, trim($data['note']));
         } catch (\Throwable $exception) {
+            $this->recordFailure($actor, $workspace, 'return', $exception->getMessage());
+
             return back()->with('error', $exception->getMessage());
         }
 
         return redirect()
             ->route('oversight.index')
             ->with('status', 'Returned to the faculty member with your note.');
+    }
+
+    /**
+     * Record a decision that could not be applied, so a stuck submission is
+     * visible in the audit trail instead of failing silently.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    private function recordFailure(array $actor, SyllabusWorkspace $workspace, string $decision, string $message): void
+    {
+        AuditService::record(
+            'SYLLABUS_DECISION_FAILED',
+            'Review decision could not be applied',
+            $actor,
+            [
+                'decision' => $decision,
+                'status' => $workspace->status,
+                'message' => $message,
+            ],
+            result: 'failure',
+            reasonCode: 'not_reviewable',
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
     }
 
     /**
