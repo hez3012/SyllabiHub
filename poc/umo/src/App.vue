@@ -6,36 +6,53 @@
                 <span class="poc-tag">SyllabiHub · FoR Stage 5B.0</span>
             </div>
 
-            <div class="poc-actions">
-                <button class="poc-btn" type="button" @click="newTemplate">
-                    New from PUP template
-                </button>
+            <nav class="poc-groups" aria-label="Workspace actions">
+                <div class="poc-group">
+                    <button class="poc-tool" type="button" @click="newTemplate">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.new"/></svg>
+                        <span>New template</span>
+                    </button>
 
-                <label class="poc-btn poc-btn-primary">
-                    <input type="file" accept=".docx" hidden @change="onImport">
-                    Import .docx
-                </label>
+                    <label class="poc-tool poc-tool-primary">
+                        <input type="file" accept=".docx" hidden @change="onImport">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.import"/></svg>
+                        <span>Import Word</span>
+                    </label>
+                </div>
 
-                <button class="poc-btn" type="button" :disabled="busy" @click="exportDocx">
-                    Export DOCX <kbd>Ctrl+Shift+S</kbd>
-                </button>
+                <div class="poc-group">
+                    <button class="poc-tool" type="button" :disabled="busy" @click="exportDocx">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.docx"/></svg>
+                        <span>Export DOCX</span>
+                    </button>
 
-                <button class="poc-btn" type="button" :disabled="busy" @click="exportPdf">
-                    Export PDF <kbd>Ctrl+Shift+P</kbd>
-                </button>
+                    <button class="poc-tool" type="button" :disabled="busy" @click="exportPdf">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.pdf"/></svg>
+                        <span>Export PDF</span>
+                    </button>
+                </div>
 
-                <button class="poc-btn" type="button" @click="showDrafts = true">
-                    Drafts <span class="poc-count">{{ drafts.length }}</span>
-                </button>
+                <div class="poc-group">
+                    <button class="poc-tool" type="button" @click="showDrafts = true">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.drafts"/></svg>
+                        <span>Drafts</span>
+                        <span class="poc-badge">{{ drafts.length }}</span>
+                    </button>
 
-                <button class="poc-btn" type="button" @click="showShortcuts = true">
-                    Shortcuts <kbd>Ctrl+?</kbd>
-                </button>
+                    <button class="poc-tool" type="button" @click="showLog = true">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.log"/></svg>
+                        <span>Log</span>
+                        <span class="poc-badge">{{ history.length }}</span>
+                    </button>
+                </div>
 
-                <button class="poc-btn" type="button" @click="showLog = true">
-                    Log <span class="poc-count">{{ history.length }}</span>
-                </button>
-            </div>
+                <div class="poc-group">
+                    <button class="poc-tool" type="button" @click="showShortcuts = true">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.help"/></svg>
+                        <span>Shortcuts</span>
+                    </button>
+                </div>
+            </nav>
 
             <div class="poc-status" :class="statusTone">{{ status }}</div>
         </header>
@@ -251,6 +268,16 @@ const csrfToken = (() => {
     const match = window.location.hash.match(/csrf=([^&]+)/)
     return match ? decodeURIComponent(match[1]) : ''
 })()
+
+const iconPaths = {
+    new: 'M12 5v14M5 12h14',
+    import: 'M12 3v12M7 10l5 5 5-5M4 21h16',
+    docx: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
+    pdf: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15h6M9 18h4',
+    drafts: 'M4 7a8 8 0 1 1 8 8H4l3-3',
+    log: 'M4 6h16M4 12h16M4 18h10',
+    help: 'M12 17h.01M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2.5-3 4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+}
 
 const shortcuts = [
     { keys: 'Ctrl + S', action: 'Save a snapshot into workspace drafts' },
@@ -675,7 +702,89 @@ html, body { height: 100%; }
 
 .poc-brand { display: flex; flex-direction: column; line-height: 1.2; }
 .poc-tag { font-size: 11px; color: #9ca3af; }
-.poc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.poc-groups {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.poc-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.poc-group + .poc-group {
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.poc-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #d1d5db;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.poc-tool:hover:not(:disabled) {
+    background: #1f2937;
+    color: #ffffff;
+}
+
+.poc-tool:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(163, 24, 31, 0.45);
+}
+
+.poc-tool:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.poc-tool-primary {
+    background: #8b1116;
+    border-color: #a3181f;
+    color: #ffffff;
+}
+
+.poc-tool-primary:hover:not(:disabled) {
+    background: #a3181f;
+}
+
+.poc-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.poc-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 10px;
+    font-weight: 700;
+}
 
 .poc-btn {
     display: inline-flex;

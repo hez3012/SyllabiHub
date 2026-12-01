@@ -28,6 +28,49 @@ final class SyllabusDocxBuilder
 
     private const BORDER_COLOR = '7F7F7F';
 
+    /**
+     * OOXML is sequence-ordered. PHPWord writes style children in the order they
+     * were set, which Word rejects with "Word experienced an error".
+     *
+     * @var array<string, list<string>>
+     */
+    private const PROPERTY_ORDER = [
+        'tcPr' => [
+            'cnfStyle', 'tcW', 'gridSpan', 'hMerge', 'vMerge', 'tcBorders', 'shd',
+            'noWrap', 'tcMar', 'textDirection', 'tcFitText', 'vAlign', 'hideMark',
+            'headers', 'cellIns', 'cellDel', 'cellMerge', 'tcPrChange',
+        ],
+        'tblPr' => [
+            'tblStyle', 'tblpPr', 'tblOverlap', 'bidiVisual', 'tblStyleRowBandSize',
+            'tblStyleColBandSize', 'tblW', 'jc', 'tblCellSpacing', 'tblInd',
+            'tblBorders', 'shd', 'tblLayout', 'tblCellMar', 'tblLook', 'tblCaption',
+            'tblDescription', 'tblPrChange',
+        ],
+        'trPr' => [
+            'cnfStyle', 'divId', 'gridBefore', 'gridAfter', 'wBefore', 'wAfter',
+            'cantSplit', 'trHeight', 'tblHeader', 'tblCellSpacing', 'jc', 'hidden',
+            'ins', 'del', 'trPrChange',
+        ],
+        'pPr' => [
+            'pStyle', 'keepNext', 'keepLines', 'pageBreakBefore', 'framePr',
+            'widowControl', 'numPr', 'suppressLineNumbers', 'pBdr', 'shd', 'tabs',
+            'suppressAutoHyphens', 'kinsoku', 'wordWrap', 'overflowPunct',
+            'topLinePunct', 'autoSpaceDE', 'autoSpaceDN', 'bidi', 'adjustRightInd',
+            'snapToGrid', 'spacing', 'ind', 'contextualSpacing', 'mirrorIndents',
+            'suppressOverlap', 'jc', 'textDirection', 'textAlignment',
+            'textboxTightWrap', 'outlineLvl', 'divId', 'cnfStyle', 'rPr', 'sectPr',
+            'pPrChange',
+        ],
+        'rPr' => [
+            'rStyle', 'rFonts', 'b', 'bCs', 'i', 'iCs', 'caps', 'smallCaps', 'strike',
+            'dstrike', 'outline', 'shadow', 'emboss', 'imprint', 'noProof',
+            'snapToGrid', 'vanish', 'webHidden', 'color', 'spacing', 'w', 'kern',
+            'position', 'sz', 'szCs', 'highlight', 'u', 'effect', 'bdr', 'shd',
+            'fitText', 'vertAlign', 'rtl', 'cs', 'em', 'lang', 'eastAsianLayout',
+            'specVanish', 'oMath', 'rPrChange',
+        ],
+    ];
+
     private const HEADER_FONT = ['name' => 'Calibri', 'size' => 14, 'bold' => true];
 
     private const BODY_FONT = ['name' => 'Verdana', 'size' => 11];
@@ -72,7 +115,87 @@ final class SyllabusDocxBuilder
 
         IOFactory::createWriter($phpWord, 'Word2007')->save($path);
 
+        $this->normalize($path);
+
         return $path;
+    }
+
+    /**
+     * Reorder the generated package so it follows the OOXML sequence Word
+     * enforces, and move `w:tblPr` before `w:tblGrid`.
+     */
+    private function normalize(string $path): void
+    {
+        $zip = new \ZipArchive;
+
+        if ($zip->open($path) !== true) {
+            return;
+        }
+
+        $xml = $zip->getFromName('word/document.xml');
+
+        if ($xml === false) {
+            $zip->close();
+
+            return;
+        }
+
+        $dom = new \DOMDocument;
+
+        if (! @$dom->loadXML($xml)) {
+            $zip->close();
+
+            return;
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        // 1. Every table must be tblPr, tblGrid, then rows.
+        foreach ($xpath->query('//w:tbl') as $table) {
+            $properties = null;
+            $grid = null;
+            $rows = [];
+
+            foreach ($table->childNodes as $child) {
+                if ($child->nodeName === 'w:tblPr') {
+                    $properties = $child;
+                } elseif ($child->nodeName === 'w:tblGrid') {
+                    $grid = $child;
+                } elseif ($child->nodeName === 'w:tr') {
+                    $rows[] = $child;
+                }
+            }
+
+            $ordered = array_values(array_filter([$properties, $grid]));
+
+            foreach (array_merge($ordered, $rows) as $child) {
+                $table->appendChild($child);
+            }
+        }
+
+        // 2. Property containers are sequence-ordered.
+        foreach (self::PROPERTY_ORDER as $name => $sequence) {
+            $prefixed = array_map(static fn (string $tag): string => 'w:'.$tag, $sequence);
+
+            foreach ($xpath->query('//w:'.$name) as $element) {
+                $children = iterator_to_array($element->childNodes);
+
+                usort($children, static function (\DOMNode $a, \DOMNode $b) use ($prefixed): int {
+                    $left = array_search($a->nodeName, $prefixed, true);
+                    $right = array_search($b->nodeName, $prefixed, true);
+
+                    return ($left === false ? 999 : $left) <=> ($right === false ? 999 : $right);
+                });
+
+                foreach ($children as $child) {
+                    $element->appendChild($child);
+                }
+            }
+        }
+
+        $zip->addFromString('word/document.xml', $dom->saveXML());
+        $zip->close();
     }
 
     private function parse(string $html): \DOMElement

@@ -272,6 +272,44 @@ Behaviour:
   concept; Phase 5B.3 replaces this with the real `syllabus_workspace_revisions`
   table.
 
+## Sixth run — OOXML ordering and header actions (`2026-12-01`)
+
+### DOCX still refused by Word
+
+Word enforces the **sequence** of property children. PHPWord writes them in the
+order the styles were set, which produced:
+
+```xml
+<w:tcPr>
+  <w:tcW/><w:vAlign/><w:tcBorders/><w:gridSpan/><w:vMerge/><w:noWrap/>
+</w:tcPr>
+```
+
+`vAlign` and `tcBorders` sat before `gridSpan`/`vMerge`, and `w:tblGrid` came
+before `w:tblPr`.
+
+**Fix:** the generated package is normalised after saving — every table is
+reordered to `tblPr → tblGrid → rows`, and `tcPr`, `tblPr`, `trPr`, `pPr` and
+`rPr` children are sorted into their schema sequence.
+
+**Verification:** seven generated variants (plain text, headings, lists,
+colspan, rowspan, nested tables, mixed span) were opened with **Microsoft Word
+via COM automation**; all seven reported `OPENED`. This is now the acceptance
+check for DOCX output.
+
+### Header actions
+
+The POC header strip was redesigned:
+
+- **Icon + label** on every action, using inline SVG icons.
+- Shortcut chips removed from the buttons; they stay in the shortcut modal.
+- Actions grouped and spaced with dividers instead of being packed together:
+  `New template · Import Word` | `Export DOCX · Export PDF` |
+  `Drafts · Log` | `Shortcuts`, with the status on the right.
+- The primary action (Import Word) carries the institutional accent.
+
+This is the SyllabiHub header strip above the editor, not Umo's own ribbon.
+
 ## Verdict
 
 **NO-GO for Word import as the primary path.** The import drops merged cells,
