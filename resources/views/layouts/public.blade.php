@@ -22,6 +22,8 @@
     </header>
 
     <main id="main" class="sh-public-main">
+        @include('components.maintenance-banner')
+
         @yield('content')
     </main>
 

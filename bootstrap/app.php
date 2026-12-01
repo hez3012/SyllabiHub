@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceMaintenance;
 use App\Http\Middleware\EnsureFrrsContextIsValid;
 use App\Http\Middleware\EnsureModuleAccess;
 use App\Http\Middleware\EnsurePermission;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'frrs.context' => EnsureFrrsContextIsValid::class,
             'frrs.permission' => EnsurePermission::class,
             'frrs.module' => EnsureModuleAccess::class,
+            'maintenance' => EnforceMaintenance::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

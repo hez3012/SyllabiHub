@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\FrrsHandoffController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OversightController;
 use App\Http\Controllers\Poc\UmoPocController;
@@ -12,10 +13,12 @@ use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('home'))->name('home');
-Route::get('/public', [PublicCatalogueController::class, 'index'])->name('public.catalogue');
-Route::get('/public/{workspace}', [PublicCatalogueController::class, 'show'])->name('public.show');
-Route::get('/public/{workspace}/file.pdf', [PublicCatalogueController::class, 'pdf'])->name('public.pdf');
-Route::get('/public/{workspace}/file.docx', [PublicCatalogueController::class, 'docx'])->name('public.docx');
+Route::middleware('maintenance:public')->group(function (): void {
+    Route::get('/public', [PublicCatalogueController::class, 'index'])->name('public.catalogue');
+    Route::get('/public/{workspace}', [PublicCatalogueController::class, 'show'])->name('public.show');
+    Route::get('/public/{workspace}/file.pdf', [PublicCatalogueController::class, 'pdf'])->name('public.pdf');
+    Route::get('/public/{workspace}/file.docx', [PublicCatalogueController::class, 'docx'])->name('public.docx');
+});
 
 Route::get('/auth/frrs/redirect', [FrrsHandoffController::class, 'redirect'])->name('frrs.redirect');
 Route::get('/auth/frrs/callback', [FrrsHandoffController::class, 'callback'])->name('frrs.callback');
@@ -25,7 +28,7 @@ Route::get('/auth/frrs/complete', [FrrsHandoffController::class, 'complete'])
     ->middleware('frrs.context')
     ->name('frrs.complete');
 
-Route::middleware('frrs.context')->group(function (): void {
+Route::middleware(['frrs.context', 'maintenance:writes'])->group(function (): void {
     Route::get('/session/roles', [SessionRoleController::class, 'index'])->name('session.roles');
     Route::post('/session/switch-role', [SessionRoleController::class, 'switch'])->name('session.switch-role');
 
@@ -64,6 +67,9 @@ Route::middleware('frrs.context')->group(function (): void {
         ->name('workspace.offerings');
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+
+    Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+    Route::post('/maintenance', [MaintenanceController::class, 'update'])->name('maintenance.update');
 
     Route::get('/oversight', [OversightController::class, 'index'])
         ->middleware('frrs.permission:oversight.review.decide')

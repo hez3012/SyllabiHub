@@ -77,6 +77,7 @@
 
             <main class="sh-content">
                 @include('components.toast')
+                @include('components.maintenance-banner')
 
                 @yield('content')
             </main>

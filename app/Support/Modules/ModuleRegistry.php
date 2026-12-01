@@ -35,8 +35,8 @@ final class ModuleRegistry
             'description' => 'SyllabiHub notices, read-only mode and controlled bypass.',
             'phase' => 'Phase 11',
             'keys' => ['maintenance.view', 'maintenance.manage', 'maintenance.bypass'],
-            'status' => 'PLANNED',
-            'route' => null,
+            'status' => 'ACTIVE',
+            'route' => 'maintenance.index',
         ],
         'audit' => [
             'label' => 'Audit Trail',
