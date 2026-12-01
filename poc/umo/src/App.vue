@@ -12,6 +12,12 @@
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.save"/></svg>
                         <span>Save revision</span>
                     </button>
+
+                    <label class="poc-tool">
+                        <input type="file" accept=".docx" hidden @change="onImport">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.import"/></svg>
+                        <span>Import Word</span>
+                    </label>
                 </div>
 
                 <div v-if="!workspaceMode" class="poc-group">
@@ -120,6 +126,60 @@
                 <div class="poc-modal-foot">
                     <button type="button" class="poc-btn" @click="history = []">Clear log</button>
                     <button type="button" class="poc-btn poc-btn-primary" @click="showLog = false">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Import confirmation (workspace mode) -->
+        <div v-if="showImportConfirm" class="poc-modal-backdrop" @click.self="cancelImport" @keydown.escape.window="cancelImport">
+            <div class="poc-modal" role="dialog" aria-modal="true">
+                <div class="poc-modal-head">
+                    <h2>Import this Word file?</h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="cancelImport">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <p style="margin: 0 0 8px; font-size: 13px;">
+                        <strong>{{ pendingImportName }}</strong>
+                    </p>
+                    <p class="poc-muted" style="margin: 0;">
+                        The current editor content is replaced and a new revision is created from the
+                        imported file. Colours, images and page breaks are not carried across — the
+                        structure and text are.
+                    </p>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn" @click="cancelImport">Cancel</button>
+                    <button type="button" class="poc-btn poc-btn-primary" @click="runImport">Import and save revision</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Import report -->
+        <div v-if="showImportReport" class="poc-modal-backdrop" @click.self="showImportReport = false" @keydown.escape.window="showImportReport = false">
+            <div class="poc-modal" role="dialog" aria-modal="true">
+                <div class="poc-modal-head">
+                    <h2>Import finished</h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="showImportReport = false">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <p style="margin: 0 0 10px; font-size: 13px;">
+                        A revision was created from the imported file. Review the content before sending
+                        it to FRRS.
+                    </p>
+
+                    <p v-if="importReport.length === 0" class="poc-muted" style="margin: 0;">
+                        No conversion warnings.
+                    </p>
+
+                    <ul v-else class="poc-history">
+                        <li v-for="(message, index) in importReport" :key="index" class="tone-warn">
+                            <span class="poc-time">{{ index + 1 }}</span>
+                            <span>{{ message }}</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn poc-btn-primary" @click="showImportReport = false">Review content</button>
                 </div>
             </div>
         </div>
@@ -276,6 +336,12 @@ const headerText = ref('PUP-TAGUIG · COURSE SYLLABUS')
 const headerDraft = ref(headerText.value)
 const showHeaderEditor = ref(false)
 const selectAllActive = ref(false)
+
+const showImportConfirm = ref(false)
+const showImportReport = ref(false)
+const pendingImportFile = ref(null)
+const pendingImportName = ref('')
+const importReport = ref([])
 
 const currentPage = ref(1)
 const totalPages = ref(1)
@@ -679,6 +745,22 @@ async function onImport(event) {
     const file = event.target.files?.[0]
     if (!file) return
 
+    if (workspaceMode) {
+        if (file.size > 26_214_400) {
+            note('That file is larger than 25 MB; importing it would freeze the editor.', 'tone-bad')
+            event.target.value = ''
+
+            return
+        }
+
+        pendingImportFile.value = file
+        pendingImportName.value = file.name
+        showImportConfirm.value = true
+        event.target.value = ''
+
+        return
+    }
+
     busy.value = true
     const started = performance.now()
 
@@ -706,6 +788,72 @@ async function onImport(event) {
         busy.value = false
         event.target.value = ''
     }
+}
+
+function cancelImport() {
+    showImportConfirm.value = false
+    pendingImportFile.value = null
+    pendingImportName.value = ''
+}
+
+async function runImport() {
+    const file = pendingImportFile.value
+
+    if (!file) {
+        return
+    }
+
+    showImportConfirm.value = false
+    busy.value = true
+
+    try {
+        const arrayBuffer = await file.arrayBuffer()
+        const result = await mammoth.convertToHtml({ arrayBuffer })
+
+        editor.value?.setContent?.(result.value)
+        importReport.value = (result.messages ?? []).map((message) => message.message).slice(0, 20)
+
+        await saveImportedRevision(file.name)
+
+        showImportReport.value = true
+        note(`Imported “${file.name}”.`, 'tone-ok')
+        window.setTimeout(updatePageInfo, 400)
+    } catch (error) {
+        note(`Import failed: ${error.message}`, 'tone-bad')
+    } finally {
+        busy.value = false
+        pendingImportFile.value = null
+        pendingImportName.value = ''
+    }
+}
+
+async function saveImportedRevision(fileName) {
+    const html = editorHtml()
+
+    if (!html.trim() || !workspaceRevisionUrl) {
+        return
+    }
+
+    const response = await fetch(workspaceRevisionUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            Accept: 'application/json',
+        },
+        body: JSON.stringify({
+            content: html,
+            note: `Imported from ${fileName}`,
+            _token: csrfToken,
+        }),
+    })
+
+    if (!response.ok) {
+        throw new Error(`status ${response.status}`)
+    }
+
+    lastSavedHtml.value = html
+    window.parent?.postMessage({ type: 'workspace-saved' }, '*')
 }
 
 async function download(kind) {

@@ -298,6 +298,24 @@ class WorkspaceTest extends TestCase
         $this->assertSame(1, SyllabusWorkspace::count());
     }
 
+    public function test_an_imported_revision_records_the_source_note(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Import template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->postJson("/workspace/{$workspace->id}/revisions", [
+            'content' => '<p>Imported body</p>',
+            'note' => 'Imported from INTE403.docx',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('syllabus_workspace_revisions', [
+            'workspace_id' => $workspace->id,
+            'note' => 'Imported from INTE403.docx',
+        ]);
+    }
+
     public function test_faculty_cannot_use_the_editor_endpoints(): void
     {
         $this->actingAsRole('admin');
