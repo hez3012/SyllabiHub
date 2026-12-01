@@ -297,16 +297,19 @@ function persistDrafts() {
     }
 }
 
-function saveSnapshot(reason = 'manual') {
+function saveSnapshot(reason = 'manual', silent = false) {
     const html = editorHtml()
 
     if (!html.trim()) {
-        note('Nothing to save yet.', 'tone-warn')
+        if (!silent) {
+            note('Nothing to save yet.', 'tone-warn')
+        }
+
         return
     }
 
     const entry = {
-        id: Date.now(),
+        id: reason === 'auto' ? 'autosave-current' : Date.now(),
         at: new Date().toLocaleString(),
         reason,
         size: html.length,
@@ -314,18 +317,38 @@ function saveSnapshot(reason = 'manual') {
         html,
     }
 
-    drafts.value.unshift(entry)
+    if (reason === 'auto') {
+        // One rolling autosave entry, replaced in place, so a 3-second cadence
+        // does not flood the drafts list.
+        const existing = drafts.value.findIndex((draft) => draft.id === 'autosave-current')
 
-    if (drafts.value.length > 20) {
-        drafts.value.pop()
+        if (existing >= 0) {
+            drafts.value.splice(existing, 1, entry)
+        } else {
+            drafts.value.unshift(entry)
+        }
+    } else {
+        drafts.value = drafts.value.filter((draft) => draft.id !== 'autosave-current')
+        drafts.value.unshift(entry)
+
+        if (drafts.value.length > 20) {
+            drafts.value.pop()
+        }
     }
 
     persistDrafts()
     lastSavedHtml.value = html
 
+    if (silent) {
+        status.value = `Autosaved · ${(html.length / 1000).toFixed(1)}k characters`
+        statusTone.value = 'tone-ok'
+
+        return
+    }
+
     note(
         reason === 'auto'
-            ? `Autosaved to workspace drafts (${drafts.value.length} snapshots).`
+            ? `Autosaved to workspace drafts (${(html.length / 1000).toFixed(1)}k characters).`
             : `Snapshot saved to workspace drafts · ${(html.length / 1000).toFixed(1)}k characters.`,
         'tone-ok'
     )
@@ -358,7 +381,7 @@ function autosaveTick() {
         return
     }
 
-    saveSnapshot('auto')
+    saveSnapshot('auto', true)
 }
 
 function editorHtml() {
@@ -552,7 +575,7 @@ onMounted(() => {
     window.addEventListener('keydown', onKeydown, { capture: true })
     window.addEventListener('scroll', updatePageInfo, true)
     window.setInterval(updatePageInfo, 1500)
-    window.setInterval(autosaveTick, 30000)
+    window.setInterval(autosaveTick, 3000)
     note('Editor mounted. Ctrl+S saves a snapshot, Ctrl+? lists shortcuts.', 'tone-ok')
 })
 

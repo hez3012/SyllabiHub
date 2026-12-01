@@ -257,7 +257,11 @@ workspace snapshot, not a file.
 
 Behaviour:
 
-- **Autosave** every 30 seconds when the content changed since the last snapshot.
+- **Autosave** every **3 seconds** when the content changed since the last
+  snapshot. It updates a single rolling `Autosave` draft in place, so the drafts
+  list stays clean; manual saves create a separate, permanent snapshot and remove
+  the rolling one. Autosave updates the status line silently instead of raising a
+  toast every three seconds.
 - Every snapshot records the time, the reason (manual or autosave), the character
   count, the header text and the content.
 - The **Drafts** button lists the snapshots with **Restore** and **Delete**.
