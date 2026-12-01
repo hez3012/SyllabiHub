@@ -486,6 +486,17 @@ See `09_DEVELOPMENT_OPERATIONS/42_PHASE_10_OVERSIGHT_AND_CATALOGUE_REPORT.md`.
 - Reviewer assignment so the queue is scoped to the assigned Director.
 - Faculty notification when a syllabus is returned.
 
+### Revision (`DEC-181`, `DEC-182`)
+
+- **FRRS is the only template catalogue.** The SyllabiHub Templates and Documents
+  module is removed; faculty start from the finalized FRRS syllabus.
+- Approval always publishes; the published copy is frozen at approval.
+- An approved syllabus stays editable and can be sent to the Director again.
+- The public catalogue shows one row per course and program, with a collapsed
+  “See archived versions” history.
+
+See `09_DEVELOPMENT_OPERATIONS/44_PHASE_10_REVISION_FRRS_TEMPLATES_REPORT.md`.
+
 ### Gate
 
 - Public boundary: drafts, rejected, private and withdrawn are not exposed.
