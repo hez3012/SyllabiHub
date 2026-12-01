@@ -280,6 +280,26 @@ Verified by rendering real rows: official template, two older versions behind a
 Verification: `php artisan test` **75 passed, 554 assertions**;
 `pint --test` passed; `npm run build` passed.
 
+## Revision 6 — table filters, bordered table and action clarity (`2026-12-01`)
+
+| Change | Detail |
+|---|---|
+| Search | Course code, course title, program and any version's file name |
+| Program filter | Dropdown built from the stored programs |
+| Status filter | Every readiness status |
+| Sort | Course A–Z (default), Course Z–A, Uploaded newest first, Uploaded oldest first |
+| Result count | "Showing X of Y course templates" plus the official count |
+| Uploaded column | Full date and time, e.g. `Dec 01, 2026 · 8:13 AM` |
+| Table borders | Vertical and horizontal cell borders, header separators, hover row and a bordered container |
+| Action clarity | A version with nothing but download available now says **Read-only** instead of showing an empty cell |
+
+Filters are server-side query parameters, so they survive refresh and work with
+pagination later. The search matches any version of a course and program, while
+the program and status filters apply to the visible row.
+
+Verification: `php artisan test` **78 passed, 562 assertions**;
+`pint --test` passed; `npm run build` passed.
+
 ## Known limitations
 
 - Template mapping (placeholders/regions), PDF preview and DOCX generation are

@@ -10,6 +10,7 @@ use App\Support\Rbac\PermissionEvaluator;
 use App\Support\Templates\TemplateRetrievalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -61,12 +62,38 @@ final class TemplateController extends Controller
                     'hasOfficial' => $official !== null,
                 ];
             })
-            ->sortBy(fn (array $group): string => $group['primary']->course_code.'|'.$group['primary']->program_key)
             ->values();
+
+        $filters = [
+            'q' => trim((string) $request->query('q', '')),
+            'program' => (string) $request->query('program', ''),
+            'status' => (string) $request->query('status', ''),
+            'sort' => (string) $request->query('sort', 'course_asc'),
+        ];
+
+        $totalGroups = $groups->count();
+        $groups = $this->filterGroups($groups, $filters);
+        $groups = $this->sortGroups($groups, $filters['sort']);
 
         return view('templates.index', [
             'actor' => $actor,
             'groups' => $groups,
+            'totalGroups' => $totalGroups,
+            'filters' => $filters,
+            'programOptions' => $active
+                ->map(fn (TemplatePackage $package): array => [
+                    'value' => $package->program_key,
+                    'label' => $package->programLabel(),
+                ])
+                ->unique('value')
+                ->sortBy('label')
+                ->values(),
+            'sortOptions' => [
+                'course_asc' => 'Course (A–Z)',
+                'course_desc' => 'Course (Z–A)',
+                'uploaded_desc' => 'Uploaded (newest first)',
+                'uploaded_asc' => 'Uploaded (oldest first)',
+            ],
             'officialCount' => $active->where('official_slot', TemplatePackage::OFFICIAL_SLOT)->count(),
             'removed' => $packages->whereNotNull('source_removed_at')->values(),
             'retrievalReport' => (array) session('retrieval_report', []),
@@ -78,6 +105,61 @@ final class TemplateController extends Controller
             'canRetire' => $this->permissions->allows($actor, 'template.package.retire'),
             'canSetOfficial' => $this->permissions->allows($actor, 'templates.mapping.manage'),
         ]);
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $groups
+     * @param  array{q: string, program: string, status: string, sort: string}  $filters
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function filterGroups($groups, array $filters)
+    {
+        $needle = mb_strtolower($filters['q']);
+
+        return $groups
+            ->filter(function (array $group) use ($needle, $filters): bool {
+                $primary = $group['primary'];
+
+                if ($filters['program'] !== '' && $primary->program_key !== $filters['program']) {
+                    return false;
+                }
+
+                if ($filters['status'] !== '' && $primary->readiness_status !== $filters['status']) {
+                    return false;
+                }
+
+                if ($needle === '') {
+                    return true;
+                }
+
+                $haystack = [
+                    $primary->course_code,
+                    $primary->course_subject,
+                    $primary->program_code,
+                    $primary->program_title,
+                ];
+
+                foreach (collect([$primary])->merge($group['others']) as $package) {
+                    $haystack[] = $package->file_name;
+                }
+
+                return str_contains(mb_strtolower(implode(' ', array_filter($haystack))), $needle);
+            })
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $groups
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function sortGroups($groups, string $sort)
+    {
+        return match ($sort) {
+            'course_desc' => $groups->sortByDesc(fn (array $group): string => $group['primary']->course_code)->values(),
+            'uploaded_desc' => $groups->sortByDesc(fn (array $group): int => $group['primary']->source_updated_at?->timestamp ?? 0)->values(),
+            'uploaded_asc' => $groups->sortBy(fn (array $group): int => $group['primary']->source_updated_at?->timestamp ?? PHP_INT_MAX)->values(),
+            default => $groups->sortBy(fn (array $group): string => $group['primary']->course_code)->values(),
+        };
     }
 
     public function sync(Request $request): RedirectResponse

@@ -1117,3 +1117,111 @@ a:hover {
         padding-right: var(--sh-space-4);
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Template table: filter bar and bordered table
+   --------------------------------------------------------------------------- */
+
+.sh-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sh-space-3);
+    padding: var(--sh-space-3);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-md);
+    box-shadow: var(--sh-shadow-sm);
+}
+
+.sh-filter-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 320px;
+    min-width: 220px;
+}
+
+.sh-filter-search svg {
+    position: absolute;
+    left: 11px;
+    width: 16px;
+    height: 16px;
+    color: var(--sh-ink-400);
+    pointer-events: none;
+}
+
+.sh-filter-search .sh-input {
+    width: 100%;
+    padding-left: 34px;
+}
+
+.sh-filter-selects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sh-space-2);
+}
+
+.sh-filter-selects .sh-select {
+    width: auto;
+    min-width: 148px;
+}
+
+.sh-table-bordered {
+    box-shadow: var(--sh-shadow-sm);
+}
+
+.sh-table-bordered .sh-table thead th {
+    background: var(--sh-surface-soft);
+    border-bottom: 1px solid var(--sh-border-strong);
+    border-right: 1px solid var(--sh-border);
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.sh-table-bordered .sh-table thead th:last-child {
+    border-right: 0;
+}
+
+.sh-table-bordered .sh-table tbody td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    border-right: 1px solid var(--sh-border);
+    border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-table-bordered .sh-table tbody td:last-child {
+    border-right: 0;
+}
+
+.sh-table-bordered .sh-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.sh-table-bordered .sh-table tbody tr:hover > td {
+    background: #fbfbfc;
+}
+
+.sh-table-bordered .sh-table-compact tbody td {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-right: 1px solid var(--sh-border);
+}
+
+.sh-table-bordered .sh-table-compact tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+@media (max-width: 768px) {
+    .sh-filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sh-filter-selects .sh-select {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+}

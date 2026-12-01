@@ -2,6 +2,13 @@
     $transitions = collect($package->availableTransitions())
         ->filter(fn (string $target): bool => $canMoveTo($package, $target)
             && ($target === \App\Models\TemplatePackage::STATUS_RETIRED || $package->supportsPreparation()));
+
+    $canSetOfficialNow = $showOfficialAction
+        && $canSetOfficial
+        && ! $package->isRetired()
+        && ! $package->isOfficial();
+
+    $hasMore = $canSetOfficialNow || $transitions->isNotEmpty();
 @endphp
 
 <div class="sh-row" style="gap: 6px; flex-wrap: nowrap; justify-content: flex-end; align-items: center;">
@@ -12,7 +19,11 @@
         <i data-lucide="download" aria-hidden="true"></i>
     </a>
 
-    @if($showOfficialAction && $canSetOfficial && ! $package->isRetired() && ! $package->isOfficial())
+    @unless($hasMore)
+        <span class="sh-muted" style="font-size: 12px; white-space: nowrap;">Read-only</span>
+    @endunless
+
+    @if($canSetOfficialNow)
         <form method="POST" action="{{ route('templates.official', $package) }}">
             @csrf
             <button class="sh-btn sh-btn-secondary sh-btn-sm" type="submit">Set as official</button>

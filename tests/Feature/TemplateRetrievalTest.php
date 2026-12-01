@@ -442,6 +442,61 @@ class TemplateRetrievalTest extends TestCase
         $this->assertSame('missing', $report->firstWhere('course_code', 'FIMA 011')['outcome']);
     }
 
+    public function test_the_template_table_can_be_searched(): void
+    {
+        $this->retrievedPackage(['course_code' => 'INTE 202', 'file_name' => 'INTE202.docx']);
+        $this->retrievedPackage([
+            'course_code' => 'FIMA 011',
+            'program_key' => 'BSBA-MM',
+            'program_code' => 'BSBA-MM',
+            'file_name' => 'FIMA011.docx',
+        ]);
+
+        $this->actingAsRole('admin');
+
+        $this->get('/templates?q=FIMA')
+            ->assertOk()
+            ->assertSee('FIMA 011')
+            ->assertDontSee('INTE 202');
+    }
+
+    public function test_the_template_table_filters_by_status(): void
+    {
+        $this->retrievedPackage([
+            'course_code' => 'AAAA 100',
+            'readiness_status' => TemplatePackage::STATUS_READY,
+        ]);
+        $this->retrievedPackage([
+            'course_code' => 'BBBB 200',
+            'program_key' => 'BSIT-2',
+            'program_code' => 'BSIT-2',
+            'readiness_status' => TemplatePackage::STATUS_RETRIEVED,
+        ]);
+
+        $this->actingAsRole('admin');
+
+        $this->get('/templates?status=ready')
+            ->assertOk()
+            ->assertSee('AAAA 100')
+            ->assertDontSee('BBBB 200');
+    }
+
+    public function test_the_template_table_sorts_by_course_descending(): void
+    {
+        $this->retrievedPackage(['course_code' => 'AAAA 100']);
+        $this->retrievedPackage([
+            'course_code' => 'ZZZZ 900',
+            'program_key' => 'BSIT-2',
+            'program_code' => 'BSIT-2',
+        ]);
+
+        $this->actingAsRole('admin');
+
+        $this->get('/templates?sort=course_desc')
+            ->assertOk()
+            ->assertSeeInOrder(['ZZZZ 900', 'AAAA 100']);
+    }
+
     /**
      * The no-session redirect is covered by `PublicShellTest` because this class
      * disables the FRRS context middleware.

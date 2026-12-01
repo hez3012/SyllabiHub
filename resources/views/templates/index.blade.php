@@ -33,6 +33,9 @@
             default => $canManageReadiness,
         };
     };
+
+    $formatDate = fn ($value): string => $value?->format('M d, Y · g:i A') ?? '—';
+    $hasFilters = $filters['q'] !== '' || $filters['program'] !== '' || $filters['status'] !== '' || $filters['sort'] !== 'course_asc';
 @endphp
 
 @section('content')
@@ -68,26 +71,90 @@
             </div>
         </div>
 
+        @if($totalGroups > 0)
+            <form method="GET" action="{{ route('templates.index') }}" class="sh-filter-bar" role="search">
+                <div class="sh-filter-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <label class="visually-hidden" for="template-search">Search course, program or file name</label>
+                    <input class="sh-input" id="template-search" type="search" name="q"
+                           value="{{ $filters['q'] }}"
+                           placeholder="Search course code, title, program or file name">
+                </div>
+
+                <div class="sh-filter-selects">
+                    <label class="visually-hidden" for="filter-program">Program</label>
+                    <select class="sh-select" id="filter-program" name="program" onchange="this.form.submit()">
+                        <option value="">All programs</option>
+                        @foreach($programOptions as $option)
+                            <option value="{{ $option['value'] }}" @selected($filters['program'] === $option['value'])>
+                                {{ $option['label'] }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <label class="visually-hidden" for="filter-status">Status</label>
+                    <select class="sh-select" id="filter-status" name="status" onchange="this.form.submit()">
+                        <option value="">All statuses</option>
+                        @foreach(\App\Models\TemplatePackage::STATUS_LABELS as $value => $label)
+                            <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+
+                    <label class="visually-hidden" for="filter-sort">Sort</label>
+                    <select class="sh-select" id="filter-sort" name="sort" onchange="this.form.submit()">
+                        @foreach($sortOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+
+                    <button class="sh-btn sh-btn-secondary" type="submit">Apply</button>
+
+                    @if($hasFilters)
+                        <a class="sh-btn sh-btn-ghost" href="{{ route('templates.index') }}">Reset</a>
+                    @endif
+                </div>
+            </form>
+
+            <div class="sh-row" style="justify-content: space-between; font-size: 13px;">
+                <span class="sh-muted">
+                    Showing {{ $groups->count() }} of {{ $totalGroups }}
+                    {{ $totalGroups === 1 ? 'course template' : 'course templates' }}
+                </span>
+                <span class="sh-muted">{{ $officialCount }} official</span>
+            </div>
+        @endif
+
         @if($groups->isEmpty())
             <div class="sh-card">
                 <div class="sh-card-body">
                     <div class="sh-empty">
                         <div class="sh-empty-icon">
-                            <i data-lucide="folder" aria-hidden="true"></i>
+                            <i data-lucide="{{ $hasFilters ? 'search' : 'folder' }}" aria-hidden="true"></i>
                         </div>
-                        <div class="sh-empty-title">No course template stored yet.</div>
+                        <div class="sh-empty-title">
+                            {{ $hasFilters ? 'No template matches your filters.' : 'No course template stored yet.' }}
+                        </div>
                         <div>
-                            @if($canSync)
+                            @if($hasFilters)
+                                Try a different search term, another program or another status.
+                            @elseif($canSync)
                                 Retrieve the course templates from FRRS, then mark one official.
                             @else
                                 A HAP administrator must retrieve and prepare the course templates.
                             @endif
                         </div>
+                        @if($hasFilters)
+                            <div style="margin-top: 16px;">
+                                <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('templates.index') }}">
+                                    Clear filters
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
         @else
-            <div class="sh-table-wrap">
+            <div class="sh-table-wrap sh-table-bordered">
                 <table class="sh-table">
                     <thead>
                         <tr>
@@ -130,7 +197,7 @@
                                 </td>
 
                                 <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
-                                    {{ $primary->source_updated_at?->format('M d, Y') ?? '—' }}
+                                    {{ $formatDate($primary->source_updated_at) }}
                                 </td>
 
                                 <td>
@@ -191,7 +258,7 @@
                                                             </span>
                                                         </td>
                                                         <td class="sh-muted" style="white-space: nowrap;">
-                                                            {{ $other->source_updated_at?->format('M d, Y') ?? '—' }}
+                                                            {{ $formatDate($other->source_updated_at) }}
                                                         </td>
                                                         <td>
                                                             <span class="sh-badge {{ $badge($other->readiness_status) }}">
