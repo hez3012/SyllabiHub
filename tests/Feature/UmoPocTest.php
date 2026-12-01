@@ -56,7 +56,25 @@ class UmoPocTest extends TestCase
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         );
 
-        $this->assertGreaterThan(2000, strlen($response->streamedContent()));
+        $binary = $response->streamedContent();
+        $this->assertGreaterThan(2000, strlen($binary));
+
+        $path = tempnam(sys_get_temp_dir(), 'poc-test-').'.docx';
+        file_put_contents($path, $binary);
+
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $document = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        $properties = strpos($document, '<w:tblPr');
+        $grid = strpos($document, '<w:tblGrid');
+
+        $this->assertNotFalse($properties);
+        $this->assertNotFalse($grid);
+        $this->assertLessThan($grid, $properties, 'w:tblPr must precede w:tblGrid');
+
+        unlink($path);
     }
 
     public function test_the_poc_rejects_an_empty_payload(): void

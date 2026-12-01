@@ -140,6 +140,20 @@ These are the reasons the approved strategy is **preset-first** (`DEC-153`): the
 structure, fonts and frame come from the PUP preset, and import is only a
 content assist.
 
+## Third run — corrections (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| DOCX opened in Word with “Word experienced an error” | PHPWord's HTML parser emits `w:tblPr` **after** `w:tblGrid`, which breaks the OOXML sequence. The generated package is now post-processed: every table is reordered to `w:tblPr` → `w:tblGrid`, verified by a test that unzips the file. |
+| Footer showed the literal “Page X of Y” | The canvas now **estimates the page count** from the scrollable content height and shows the real current page, e.g. `Page 3 of 12`. Exports still use true Word/mPDF page fields. |
+| Redundant ↑/↓ buttons | Removed; the always-visible scrollbar is enough. |
+| Imported content ignored the approved fonts | The editor canvas now enforces **Verdana 11** on all content and **Tahoma** on headings/title with `!important`, so imported documents adopt the institutional typography. |
+| Header could not be edited | **Double-click the header band** to open a header editor (Word-like), and the text is passed to both DOCX and PDF exports. |
+| New workspace started empty | **“New from PUP template”** loads the full skeleton: course information, description, institutional placeholders (Vision, Mission, Quality Policy, ILO, College Goals) and empty outlines for PLO, CLO, OBTL, references, classroom policy, grading, requirements and signatories. |
+
+Still unsolved by design: colours, page breaks and embedded images are dropped by
+the DOCX→HTML converter; the preset path removes the need for them.
+
 ## Verdict
 
 **NO-GO for Word import as the primary path.** The import drops merged cells,

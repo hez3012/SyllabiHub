@@ -43,6 +43,7 @@ final class UmoPocController extends Controller
         abort_unless(app()->environment(['local', 'testing']), 404);
 
         $data = $this->validatedHtml($request);
+        $header = ($data['header'] ?? null) ?: 'PUP-TAGUIG - COURSE SYLLABUS';
 
         try {
             $phpWord = new PhpWord;
@@ -61,7 +62,7 @@ final class UmoPocController extends Controller
                 'marginBottom' => Converter::inchToTwip(0.9),
             ]);
 
-            $section->addHeader()->addText('PUP-TAGUIG · COURSE SYLLABUS', [
+            $section->addHeader()->addText($header, [
                 'name' => 'Calibri',
                 'size' => 14,
                 'bold' => true,
@@ -77,6 +78,8 @@ final class UmoPocController extends Controller
 
             $path = tempnam(sys_get_temp_dir(), 'umo-poc-').'.docx';
             IOFactory::createWriter($phpWord, 'Word2007')->save($path);
+
+            $this->normalizeDocumentXml($path);
 
             return response()
                 ->download($path, 'umo-export.docx', [
@@ -97,6 +100,7 @@ final class UmoPocController extends Controller
         abort_unless(app()->environment(['local', 'testing']), 404);
 
         $data = $this->validatedHtml($request);
+        $header = ($data['header'] ?? null) ?: 'PUP-TAGUIG - COURSE SYLLABUS';
 
         try {
             $mpdf = new Mpdf([
@@ -116,7 +120,8 @@ final class UmoPocController extends Controller
 
             $mpdf->SetHTMLHeader(
                 '<div style="font-family: calibri, sans-serif; font-size: 14pt; font-weight: bold;'
-                .' border-bottom: 0.5pt solid #999; padding-bottom: 3mm;">PUP-TAGUIG · COURSE SYLLABUS</div>'
+                .' border-bottom: 0.5pt solid #999; padding-bottom: 3mm;">'
+                .htmlspecialchars($header, ENT_QUOTES).'</div>'
             );
 
             $mpdf->SetHTMLFooter(
@@ -150,14 +155,77 @@ final class UmoPocController extends Controller
     }
 
     /**
-     * @return array{html: string, title: string|null}
+     * @return array{html: string, title: string|null, header: string|null}
      */
     private function validatedHtml(Request $request): array
     {
         return $request->validate([
             'html' => ['required', 'string', 'max:4000000'],
             'title' => ['nullable', 'string', 'max:200'],
+            'header' => ['nullable', 'string', 'max:200'],
         ]);
+    }
+
+    /**
+     * Move `w:tblPr` before `w:tblGrid` so the package follows the OOXML
+     * sequence. PHPWord's HTML parser emits them the other way round, which
+     * makes Microsoft Word refuse to open the file.
+     */
+    private function normalizeDocumentXml(string $path): void
+    {
+        $zip = new \ZipArchive;
+
+        if ($zip->open($path) !== true) {
+            return;
+        }
+
+        $xml = $zip->getFromName('word/document.xml');
+
+        if ($xml === false) {
+            $zip->close();
+
+            return;
+        }
+
+        $dom = new \DOMDocument;
+
+        if (! @$dom->loadXML($xml)) {
+            $zip->close();
+
+            return;
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        foreach ($xpath->query('//w:tbl') as $table) {
+            $properties = null;
+            $grid = null;
+            $propertiesIndex = null;
+            $gridIndex = null;
+
+            foreach ($table->childNodes as $index => $child) {
+                if ($child->nodeName === 'w:tblPr') {
+                    $properties = $child;
+                    $propertiesIndex = $index;
+                }
+
+                if ($child->nodeName === 'w:tblGrid') {
+                    $grid = $child;
+                    $gridIndex = $index;
+                }
+            }
+
+            if ($properties === null || $grid === null || $propertiesIndex < $gridIndex) {
+                continue;
+            }
+
+            $table->removeChild($properties);
+            $table->insertBefore($properties, $grid);
+        }
+
+        $zip->addFromString('word/document.xml', $dom->saveXML());
+        $zip->close();
     }
 
     /**

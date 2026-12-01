@@ -7,6 +7,10 @@
             </div>
 
             <div class="poc-actions">
+                <button class="poc-btn" type="button" @click="newTemplate">
+                    New from PUP template
+                </button>
+
                 <label class="poc-btn poc-btn-primary">
                     <input type="file" accept=".docx" hidden @change="onImport">
                     Import .docx
@@ -32,23 +36,18 @@
             <div class="poc-status" :class="statusTone">{{ status }}</div>
         </header>
 
-        <div class="poc-frame-head" aria-hidden="true">
-            <span>PUP-TAGUIG · COURSE SYLLABUS</span>
-            <span class="poc-frame-note">institutional header · applied on export</span>
+        <div class="poc-frame-head" title="Double-click to edit the header" @dblclick="openHeaderEditor">
+            <span>{{ headerText }}</span>
+            <span class="poc-frame-note">header · double-click to edit · applied on export</span>
         </div>
 
         <main class="poc-editor">
             <umo-editor ref="editor" v-bind="options" />
-
-            <div class="poc-scroll-help">
-                <button type="button" title="Scroll to top" aria-label="Scroll to top" @click="scrollTo('top')">↑</button>
-                <button type="button" title="Scroll to bottom" aria-label="Scroll to bottom" @click="scrollTo('bottom')">↓</button>
-            </div>
         </main>
 
-        <div class="poc-frame-foot" aria-hidden="true">
-            <span class="poc-frame-note">institutional footer · applied on export</span>
-            <span>Page X of Y</span>
+        <div class="poc-frame-foot">
+            <span class="poc-frame-note">footer · page numbers applied on export</span>
+            <span>{{ pageLabel }}</span>
         </div>
 
         <!-- Toasts: bottom-right, auto-dismiss after 5 seconds -->
@@ -85,6 +84,29 @@
             </div>
         </div>
 
+        <!-- Header editor modal -->
+        <div v-if="showHeaderEditor" class="poc-modal-backdrop" @click.self="showHeaderEditor = false" @keydown.escape.window="showHeaderEditor = false">
+            <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-header-title">
+                <div class="poc-modal-head">
+                    <h2 id="poc-header-title">Edit header</h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="showHeaderEditor = false">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <label class="poc-field">
+                        <span>Header text</span>
+                        <input v-model="headerDraft" type="text" maxlength="120" class="poc-input" @keyup.enter="saveHeader">
+                    </label>
+                    <p class="poc-muted" style="margin-top: 10px;">
+                        Calibri 14 is applied on export. The header repeats on every page.
+                    </p>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn" @click="showHeaderEditor = false">Cancel</button>
+                    <button type="button" class="poc-btn poc-btn-primary" @click="saveHeader">Save header</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Shortcuts modal -->
         <div v-if="showShortcuts" class="poc-modal-backdrop" @click.self="showShortcuts = false" @keydown.escape.window="showShortcuts = false">
             <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-shortcuts-title">
@@ -115,9 +137,10 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { UmoEditor } from '@umoteam/editor'
 import mammoth from 'mammoth/mammoth.browser.js'
+import { loadSkeleton } from './preset.js'
 
 const editor = ref(null)
 const busy = ref(false)
@@ -128,6 +151,15 @@ const notices = ref([])
 const history = ref([])
 const showLog = ref(false)
 const showShortcuts = ref(false)
+
+const headerText = ref('PUP-TAGUIG · COURSE SYLLABUS')
+const headerDraft = ref(headerText.value)
+const showHeaderEditor = ref(false)
+
+const currentPage = ref(1)
+const totalPages = ref(1)
+
+const pageLabel = computed(() => `Page ${currentPage.value} of ${totalPages.value}`)
 
 let sequence = 0
 
@@ -219,10 +251,40 @@ function findScroller() {
     )
 }
 
-function scrollTo(position) {
+/**
+ * The editor canvas is a single scroll surface, so the page count is an
+ * approximation computed from the scrollable height.
+ */
+function updatePageInfo() {
     const el = findScroller()
-    if (!el) return
-    el.scrollTo({ top: position === 'top' ? 0 : el.scrollHeight, behavior: 'smooth' })
+
+    if (!el || el.clientHeight === 0) {
+        return
+    }
+
+    totalPages.value = Math.max(1, Math.ceil(el.scrollHeight / el.clientHeight))
+    currentPage.value = Math.min(
+        totalPages.value,
+        Math.max(1, Math.floor(el.scrollTop / el.clientHeight) + 1)
+    )
+}
+
+function newTemplate() {
+    loadSkeleton(editor.value)
+    showHeaderEditor.value = false
+    note('PUP syllabus template loaded with outlines and institutional content.', 'tone-ok')
+    window.setTimeout(updatePageInfo, 400)
+}
+
+function openHeaderEditor() {
+    headerDraft.value = headerText.value
+    showHeaderEditor.value = true
+}
+
+function saveHeader() {
+    headerText.value = headerDraft.value.trim() || 'PUP-TAGUIG · COURSE SYLLABUS'
+    showHeaderEditor.value = false
+    note(`Header set to “${headerText.value}”.`, 'tone-ok')
 }
 
 async function onImport(event) {
@@ -277,7 +339,12 @@ async function download(kind) {
                 'X-CSRF-TOKEN': csrfToken,
                 Accept: kind === 'pdf' ? 'application/pdf' : 'application/octet-stream',
             },
-            body: JSON.stringify({ html, title: 'Course Syllabus', _token: csrfToken }),
+            body: JSON.stringify({
+                html,
+                title: 'Course Syllabus',
+                header: headerText.value,
+                _token: csrfToken,
+            }),
         })
 
         if (!response.ok) {
@@ -338,11 +405,14 @@ function onKeydown(event) {
 
 onMounted(() => {
     window.addEventListener('keydown', onKeydown, { capture: true })
+    window.addEventListener('scroll', updatePageInfo, true)
+    window.setInterval(updatePageInfo, 1500)
     note('Editor mounted. Ctrl+S exports, Ctrl+? lists shortcuts.', 'tone-ok')
 })
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown, { capture: true })
+    window.removeEventListener('scroll', updatePageInfo, true)
 })
 </script>
 
@@ -612,4 +682,40 @@ html, body { height: 100%; }
 .poc-shortcuts td:first-child { width: 170px; }
 
 .poc-muted { color: #6b7280; font-size: 12px; }
+
+/* Approved typography (DEC-161): Verdana 11 body, Tahoma outlines and title. */
+.poc-editor .umo-editor .ProseMirror {
+    font-size: 11pt;
+}
+
+.poc-editor .umo-editor .ProseMirror,
+.poc-editor .umo-editor .ProseMirror * {
+    font-family: Verdana, "DejaVu Sans", sans-serif !important;
+}
+
+.poc-editor .umo-editor .ProseMirror h1,
+.poc-editor .umo-editor .ProseMirror h1 *,
+.poc-editor .umo-editor .ProseMirror h2,
+.poc-editor .umo-editor .ProseMirror h2 *,
+.poc-editor .umo-editor .ProseMirror h3,
+.poc-editor .umo-editor .ProseMirror h3 * {
+    font-family: Tahoma, sans-serif !important;
+}
+
+.poc-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #374151; }
+
+.poc-input {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #111827;
+}
+
+.poc-input:focus {
+    outline: none;
+    border-color: #8b1116;
+    box-shadow: 0 0 0 3px rgba(139, 17, 22, 0.18);
+}
 </style>
