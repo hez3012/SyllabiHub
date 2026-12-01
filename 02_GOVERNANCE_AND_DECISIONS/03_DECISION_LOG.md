@@ -141,3 +141,8 @@ local and do not establish production identity, institutional approval or retent
 | LOG-047 | DEC-150 | 2026-12-01 | The PUP syllabus structure is a preset that admins and faculty may restructure per course and program. |
 | LOG-048 | DEC-151 | 2026-12-01 | Authored templates use dedicated workspace tables with revisions and PDF/DOCX reference downloads. |
 | LOG-049 | DEC-152 | 2026-12-01 | Every SyllabiHub push to FRRS creates a draft only; the action is named “Send to FRRS as draft”. |
+| LOG-050 | DEC-153 | 2026-12-01 | Authoring is preset-first; DOCX is generated from the structured model so merged cells survive, and import is content-level assisted import. |
+| LOG-051 | DEC-154 | 2026-12-01 | Institutional sections carry placeholder content; all other sections ship as blank outlines for faculty. |
+| LOG-052 | DEC-155 | 2026-12-01 | Push writes a `course_syllabi` row with a null faculty id and the chosen program as a draft; the UI links back to FRRS afterwards. |
+| LOG-053 | DEC-156 | 2026-12-01 | The editor proof of concept is limited to import, edit and DOCX/PDF export fidelity. |
+| LOG-054 | DEC-157 | 2026-12-01 | The document header and footer are fixed institutional elements applied at generation and locked in the editor. |

@@ -84,24 +84,32 @@ uploads** and **disconnected authoring and revision management**.
 
 ## 4. New end-to-end process: authoring a course syllabus template
 
-**P-01 — Create from scratch**
+**P-01 — Create from scratch (primary path)**
 
 1. HAP Admin opens the **Template Authoring** workspace.
 2. Creates a new template and selects the course code and program it belongs to.
-3. The system loads the **PUP syllabus structure preset** (section 9).
-4. The Admin edits content in a rich-text editor (headings, paragraphs, lists,
+3. The system loads the **PUP syllabus structure preset** (section 9). The preset
+   is authoritative for structure, so merged cells and nested tables are correct
+   by construction.
+4. Institutional sections arrive with their placeholder content; every other
+   section arrives as an outline with blank content.
+5. The Admin edits content in a rich-text editor (headings, paragraphs, lists,
    tables, merged cells).
-5. The system **autosaves** and records a revision.
-6. The Admin may restructure the preset: add, remove, rename or reorder
+6. The system **autosaves** and records a revision.
+7. The Admin may still restructure the preset: add, remove, rename or reorder
    sections, tables, rows and columns.
 
-**P-02 — Continue from an existing Word file**
+**P-02 — Continue from an existing Word file (optional, assisted)**
 
 1. HAP Admin chooses **Import from Word** and uploads a `.docx`.
-2. The system converts the file into the editable structure.
+2. The system converts the file into editable content and maps it onto the
+   current structure.
 3. A **preview** shows what was carried across and what needs attention.
 4. The Admin fixes the remainder and continues editing.
 5. Autosave and revisions continue as in P-01.
+
+> Import is a convenience, not the primary path. Creating from the preset avoids
+> the fidelity problem entirely.
 
 **P-03 — Reference downloads**
 
@@ -132,24 +140,27 @@ uploads** and **disconnected authoring and revision management**.
 | Context revocation on FRRS logout | FRRS → SyllabiHub | Implemented |
 | Course template **retrieval** (metadata + file) | FRRS → SyllabiHub | Implemented, read-only |
 
-### 5.2 New (FoR)
+### 5.2 New (approved)
 
 | Capability | Direction | State |
 |---|---|---|
-| Push an authored `.docx` into the FRRS course syllabus template | SyllabiHub → FRRS | `OPEN` — contract not yet fixed |
+| Push an authored `.docx` into the FRRS course syllabus template | SyllabiHub → FRRS | **Approved** (`DEC-155`) |
 
-Confirmed constraints for the new write capability:
+Confirmed contract:
 
-- It creates a **draft** in FRRS. No finalized status is ever requested.
-- It must be **server-to-server** using the existing client credentials.
-- It must be **auditable** on both sides.
-- FRRS must validate file type and size and must not accept arbitrary paths.
-- Routine FRRS behaviour (finalized → FLSS synchronisation) must not be triggered
-  by SyllabiHub.
+- The push creates a `course_syllabi` row in FRRS with `faculty_id = null`, the
+  **chosen `program_id`** and `syllabus_status = 'draft'`.
+- The course-level template file is never modified.
+- FLSS synchronisation is never triggered, because only `finalized` triggers it
+  and SyllabiHub only ever requests `draft`.
+- Server-to-server using the existing client credentials.
+- The file type and size are validated by FRRS; no caller-supplied path.
+- Audited on both sides.
+- After a successful push, the SyllabiHub UI shows the result with a direct link
+  to the FRRS Course Syllabus Template screen, plus an OK action.
 
-`OPEN` — the exact FRRS record that receives the file (course-level template vs
-per-faculty/per-program syllabus row), and whether an existing file is replaced
-or a new version row is added.
+`OPEN` — whether a push replaces the existing row for the same course and
+program or always appends a new version row.
 
 ---
 
@@ -221,20 +232,50 @@ template status beyond creating a draft.
 Derived from a real PUP course syllabus sample
 (`INTE 403 Systems Administration and Maintenance`).
 
-| # | Section | Shape |
-|---|---|---|
-| 1 | Document title | “COURSE SYLLABUS” |
-| 2 | Course information | Table: course code, course title, course credit, prerequisite, semester, school year, instructor, schedule, room |
-| 3 | Course description | Paragraph block |
-| 4 | Vision, mission and college goals | Nested tables with free text |
-| 5 | Program Learning Outcomes (PLO) | Table with PLO statements plus an alignment matrix to institutional outcomes |
-| 6 | Course Learning Outcomes (CLO) | Table with CLO statements plus an alignment matrix to PLOs |
-| 7 | Outcomes-Based Teaching and Learning Plan (OBTL) | Large table: week, desired learning outcomes, content/topics, instructional delivery design (face-to-face and flexible), assessment (face-to-face and flexible), alignment to CLOs |
-| 8 | List of references | Books and websites |
-| 9 | Classroom policy | Two columns: face-to-face delivery and flexible teaching and learning activities |
-| 10 | Grading system | Midterm and final term tables with class standing weights |
-| 11 | Course requirements | Bulleted list |
-| 12 | Signatories | Prepared by, reviewed and checked by, recommending approval, approved by |
+| # | Section | Shape | Content when the template is created |
+|---|---|---|---|
+| 1 | Document title | “COURSE SYLLABUS” | Fixed |
+| 2 | Course information | Table: course code, course title, course credit, prerequisite, semester, school year, instructor, schedule, room | Course code and title pre-filled; the rest blank |
+| 3 | Course description | Paragraph block | Blank |
+| 4 | Vision, mission and college goals | Nested tables with free text | **Placeholder content pre-filled** |
+| 5 | Program Learning Outcomes (PLO) | Table with PLO statements plus an alignment matrix to institutional outcomes | Outline only, blank cells |
+| 6 | Course Learning Outcomes (CLO) | Table with CLO statements plus an alignment matrix to PLOs | Outline only, blank cells |
+| 7 | Outcomes-Based Teaching and Learning Plan (OBTL) | Large table: week, desired learning outcomes, content/topics, instructional delivery design (face-to-face and flexible), assessment (face-to-face and flexible), alignment to CLOs | Outline only, blank cells |
+| 8 | List of references | Books and websites | Blank |
+| 9 | Classroom policy | Two columns: face-to-face delivery and flexible teaching and learning activities | Blank |
+| 10 | Grading system | Midterm and final term tables with class standing weights | Outline only, blank weights |
+| 11 | Course requirements | Bulleted list | Blank |
+| 12 | Signatories | Prepared by, reviewed and checked by, recommending approval, approved by | Role labels only; names blank |
+
+**Placeholder policy (`DEC-154`)**
+
+- **Pre-filled institutional content:** Vision, Mission, Quality Policy Statement,
+  Institutional Learning Outcomes (ILO) and College Goals and Objectives.
+  These are content placeholders, not just headings.
+- **Blank outlines:** every other section keeps its heading, table shape and
+  labels, but the course-specific content is left for the faculty to complete.
+
+**Fixed page furniture (`DEC-157`)**
+
+The **header and footer are fixed** and belong to the institutional template, not
+to the course content:
+
+- **Header:** university and campus identity, official logo and the document
+  title band.
+- **Footer:** page numbering and document control information.
+
+Rules:
+
+- Admin and Faculty cannot edit, remove or restyle the header or footer.
+- They are applied at **DOCX and PDF generation**, so every exported file carries
+  the same institutional frame.
+- The editor canvas does not reproduce them exactly; the reference PDF/DOCX is
+  the authoritative preview for the page frame.
+- Changing the header or footer requires a **preset update by the Super Admin**.
+
+`OPEN` — the exact header and footer content (logo file, wording, page-number
+format) must be supplied from the official PUP syllabus template before
+implementation.
 
 Characteristics that the editor and data model **must** support:
 
@@ -393,15 +434,16 @@ Update or add:
 
 ## 17. Open questions (must not be presented as finished in the manuscript)
 
-1. Which FRRS record receives the pushed file: the course-level template or the
-   per-faculty/per-program syllabus row?
-2. Does a push replace the existing file or add a new version row in FRRS?
-3. Who may send to FRRS: Admin only, or must certain cases require Super Admin?
-4. Are the final permission key names and defaults as listed in section 7?
-5. Is the imported Word document normalised into the PUP preset automatically,
-   or does the admin choose a target preset first?
-6. How are images and logos handled on import?
-7. What happens when a SyllabiHub revision and a FRRS edit diverge?
+1. Does a push replace the existing row for the same course and program, or
+   always append a new version row in FRRS?
+2. Who may send to FRRS: Admin only, or must certain cases require Super Admin?
+3. Are the final permission key names and defaults as listed in section 7?
+4. How are images and logos handled on import?
+5. What happens when a SyllabiHub revision and a FRRS edit diverge?
+
+Settled and no longer open: the FRRS push target (`DEC-155`), draft-only pushes
+(`DEC-152`), the editable preset (`DEC-150`), the placeholder policy (`DEC-154`),
+assisted import (`DEC-149`) and the proof-of-concept scope (`DEC-156`).
 
 ---
 
@@ -415,6 +457,10 @@ Update or add:
 | `DEC-150` | PUP structure is a preset that can be edited |
 | `DEC-151` | Authored templates use dedicated workspace tables with revisions |
 | `DEC-152` | Every push creates a FRRS draft; action named “Send to FRRS as draft” |
+| `DEC-153` | Preset-first authoring; DOCX generated from the structured model |
+| `DEC-154` | Institutional sections carry placeholder content; the rest are blank outlines |
+| `DEC-155` | Push writes a `course_syllabi` draft row for the chosen program |
+| `DEC-156` | Proof of concept limited to import, edit and export fidelity |
 | `DEC-095` | Editor proof of concept required before integration |
 | `DEC-097` | PHPWord is the DOCX generation library; template-first |
 | `DEC-139` | FRRS keeps its `finalized`/`draft` semantics and FLSS synchronisation |

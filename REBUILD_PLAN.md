@@ -299,15 +299,24 @@ prove import and export fidelity before this module is built on it (`DEC-149`).
 
 - Workspace list and editor shell for authored templates.
 - Immutable revisions with autosave; a push references one exact revision.
-- Structure presets defaulting to the verified PUP syllabus structure
-  (course information, description, PLO/CLO matrices, OBTL plan, references,
-  classroom policy, grading, requirements, signatories).
-- Add, remove, rename, reorder sections, tables, rows and columns; merged cells
-  and nested tables must be supported.
-- Assisted DOCX import with a preview of anything not carried across.
+- **Preset-first creation (`DEC-153`)**: the template is created from the PUP
+  structure, so merged cells and nested tables are correct by construction.
+- **Placeholder policy (`DEC-154`)**: Vision, Mission, Quality Policy, ILO and
+  College Goals arrive with their content; every other section arrives as an
+  outline with blank content for the faculty.
+- Add, remove, rename, reorder sections, tables, rows and columns.
+- Assisted DOCX import as a **content-level** convenience, with a preview of
+  anything not carried across (`DEC-149`).
+- **DOCX generated from the structured model** using the PHPWord table API, not
+  from editor HTML, so `gridSpan` and `vMerge` survive.
+- **Fixed header and footer (`DEC-157`)**: institutional identity, logo, document
+  title band, page numbering and document control applied at DOCX/PDF
+  generation; locked for Admin and Faculty, changeable only through a preset
+  update by the Super Admin.
 - PDF and DOCX **reference** downloads produced by the editor.
-- **Send to FRRS as draft**: choose course code and program, generate the DOCX
-  from the saved revision, push it, record the outcome.
+- **Send to FRRS as draft (`DEC-155`)**: choose the program, generate the DOCX
+  from the saved revision, push it, then show the result with a link to the FRRS
+  Course Syllabus Template screen and an OK action.
 
 ### Data
 
@@ -318,13 +327,15 @@ New tables, separate from `template_packages`:
 - `syllabus_section_presets`
 - `syllabus_pushes`
 
-### FRRS change (`OPEN` contract)
+### FRRS change (approved)
 
 A new server-to-server write endpoint that accepts a generated DOCX and stores it
-as a **draft** in the Course Syllabus Template module. It must validate type and
-size, reject arbitrary paths, be audited, and never request `finalized`.
-The exact target record (course-level template vs per-program syllabus row) and
-replace-vs-append behaviour must be approved before coding.
+as a **draft** on a `course_syllabi` row with `faculty_id = null` and the chosen
+`program_id` (`DEC-155`). It must validate type and size, reject arbitrary paths,
+be audited, and never request `finalized`.
+
+`OPEN` — replace the existing row for the same course and program, or always
+append a new version row; and who may push.
 
 ### Security and audit
 
