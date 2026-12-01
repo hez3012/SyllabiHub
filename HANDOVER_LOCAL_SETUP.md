@@ -388,8 +388,8 @@ Copy-Item FRRS\.env        FRRS.env
 Copy-Item SyllabiHub\.env  SyllabiHub.env
 
 # 3. Storage + editor build
-Compress-Archive -Path FRRS\storage\app\*            -DestinationPath frrs-storage.zip -Force
-Compress-Archive -Path SyllabiHub\storage\app\*      -DestinationPath syllabihub-storage.zip -Force
+Compress-Archive -Path FRRS\storage\app            -DestinationPath frrs-storage.zip -Force
+Compress-Archive -Path SyllabiHub\storage\app      -DestinationPath syllabihub-storage.zip -Force
 Compress-Archive -Path SyllabiHub\public\poc         -DestinationPath syllabihub-poc.zip -Force
 
 # 4. Optional compiled frontends
