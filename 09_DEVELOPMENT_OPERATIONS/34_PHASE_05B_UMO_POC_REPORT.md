@@ -310,6 +310,23 @@ The POC header strip was redesigned:
 
 This is the SyllabiHub header strip above the editor, not Umo's own ribbon.
 
+## Status for FoR
+
+**Closed (`DEC-163`).** Umo is presented to the panel as an **experimental**
+authoring surface. It is not pixel-perfect and no further polish is scheduled.
+The editor choice may be revisited in Capstone.
+
+What the FoR deliverable keeps:
+
+| Piece | Status |
+|---|---|
+| PUP preset with institutional content and blank outlines | Working |
+| Snapshot save, 3-second autosave, restore and delete with confirmation | Working |
+| DOCX export with merged cells, fonts, header and footer | Working, validated in Word |
+| PDF export with true page numbers | Working |
+| Send to FRRS as draft | Planned (5B.6) |
+| Word import | Experimental only — colours, images and page breaks are lost |
+
 ## Verdict
 
 **NO-GO for Word import as the primary path.** The import drops merged cells,
