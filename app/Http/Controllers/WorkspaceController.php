@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
 use App\Support\Audit\AuditService;
+use App\Support\Documents\SyllabusDocxBuilder;
+use App\Support\Documents\SyllabusPdfRenderer;
 use App\Support\Http\ActorContext;
 use App\Support\Rbac\PermissionEvaluator;
 use App\Support\Syllabus\SyllabusWorkspaceService;
@@ -12,7 +14,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Template authoring workspace (Phase 5B.2).
@@ -134,6 +138,55 @@ final class WorkspaceController extends Controller
             'editorConfig' => $editorConfig,
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
         ]);
+    }
+
+    public function exportDocx(Request $request, SyllabusWorkspace $workspace): BinaryFileResponse
+    {
+        $this->authoriseExport($request, $workspace);
+
+        $header = $workspace->preset?->headerText() ?? 'PUP-TAGUIG - COURSE SYLLABUS';
+        $content = $workspace->editorContent();
+
+        $path = (new SyllabusDocxBuilder)->build($content, $header);
+
+        return response()
+            ->download($path, $this->exportName($workspace, 'docx'), [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'X-Content-Type-Options' => 'nosniff',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    public function exportPdf(Request $request, SyllabusWorkspace $workspace): BinaryFileResponse
+    {
+        $this->authoriseExport($request, $workspace);
+
+        $header = $workspace->preset?->headerText() ?? 'PUP-TAGUIG - COURSE SYLLABUS';
+        $content = $workspace->editorContent();
+
+        $path = (new SyllabusPdfRenderer)->render($content, $header);
+
+        return response()
+            ->download($path, $this->exportName($workspace, 'pdf'), [
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    private function authoriseExport(Request $request, SyllabusWorkspace $workspace): void
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.export'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+    }
+
+    private function exportName(SyllabusWorkspace $workspace, string $extension): string
+    {
+        $base = Str::slug($workspace->title, '-') ?: 'course-syllabus';
+
+        return $base.'.'.$extension;
     }
 
     public function preview(Request $request, SyllabusWorkspace $workspace): View

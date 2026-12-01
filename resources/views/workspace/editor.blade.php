@@ -10,6 +10,8 @@
             'content' => route('workspace.content', $workspace),
             'draft' => route('workspace.draft', $workspace),
             'revision' => route('workspace.revisions.store', $workspace),
+            'docx' => route('workspace.export.docx', $workspace),
+            'pdf' => route('workspace.export.pdf', $workspace),
         ]);
     @endphp
 

@@ -316,6 +316,52 @@ class WorkspaceTest extends TestCase
         ]);
     }
 
+    public function test_the_workspace_exports_a_docx(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Export DOCX']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $response = $this->get("/workspace/{$workspace->id}/export/docx");
+
+        $response->assertOk();
+        $response->assertHeader(
+            'content-type',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+
+        $this->assertGreaterThan(2000, strlen($response->streamedContent()));
+    }
+
+    public function test_the_workspace_exports_a_pdf(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Export PDF']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $response = $this->get("/workspace/{$workspace->id}/export/pdf");
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+
+        $body = $response->streamedContent();
+
+        $this->assertStringStartsWith('%PDF', $body);
+        $this->assertGreaterThan(1000, strlen($body));
+    }
+
+    public function test_faculty_cannot_export_a_workspace(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Protected export']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->actingAsRole('faculty');
+
+        $this->get("/workspace/{$workspace->id}/export/docx")->assertForbidden();
+        $this->get("/workspace/{$workspace->id}/export/pdf")->assertForbidden();
+    }
+
     public function test_faculty_cannot_use_the_editor_endpoints(): void
     {
         $this->actingAsRole('admin');

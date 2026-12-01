@@ -18,6 +18,16 @@
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.import"/></svg>
                         <span>Import Word</span>
                     </label>
+
+                    <button class="poc-tool" type="button" @click="exportWorkspace('docx')">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.docx"/></svg>
+                        <span>Export DOCX</span>
+                    </button>
+
+                    <button class="poc-tool" type="button" @click="exportWorkspace('pdf')">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.pdf"/></svg>
+                        <span>Export PDF</span>
+                    </button>
                 </div>
 
                 <div v-if="!workspaceMode" class="poc-group">
@@ -361,6 +371,8 @@ const workspaceMode = hash.has('workspace')
 const workspaceContentUrl = hash.get('content')
 const workspaceDraftUrl = hash.get('draft')
 const workspaceRevisionUrl = hash.get('revision')
+const workspaceDocxUrl = hash.get('docx')
+const workspacePdfUrl = hash.get('pdf')
 
 const iconPaths = {
     new: 'M12 5v14M5 12h14',
@@ -854,6 +866,19 @@ async function saveImportedRevision(fileName) {
 
     lastSavedHtml.value = html
     window.parent?.postMessage({ type: 'workspace-saved' }, '*')
+}
+
+function exportWorkspace(kind) {
+    const url = kind === 'docx' ? workspaceDocxUrl : workspacePdfUrl
+
+    if (!url) {
+        note(`No ${kind.toUpperCase()} export is configured.`, 'tone-warn')
+
+        return
+    }
+
+    note(`Preparing the ${kind.toUpperCase()} reference copy…`, 'tone-warn')
+    window.open(url, '_blank', 'noopener')
 }
 
 async function download(kind) {

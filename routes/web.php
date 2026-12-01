@@ -38,6 +38,12 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::get('/workspace/{workspace}/preview', [WorkspaceController::class, 'preview'])
         ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.preview');
+    Route::get('/workspace/{workspace}/export/docx', [WorkspaceController::class, 'exportDocx'])
+        ->middleware('frrs.permission:syllabus_authoring.export')
+        ->name('workspace.export.docx');
+    Route::get('/workspace/{workspace}/export/pdf', [WorkspaceController::class, 'exportPdf'])
+        ->middleware('frrs.permission:syllabus_authoring.export')
+        ->name('workspace.export.pdf');
     Route::get('/workspace/{workspace}/content', [WorkspaceController::class, 'content'])
         ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.content');
