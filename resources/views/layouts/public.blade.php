@@ -29,7 +29,9 @@
 
     <footer class="sh-public-footer">
         <span>SyllabiHub · PUP-Taguig</span>
-        <span class="sh-muted">Foundation build</span>
+        <span class="sh-muted">
+            Need help? {{ app(\App\Support\Configuration\ConfigurationService::class)->values()['support_contact'] }}
+        </span>
     </footer>
 </body>
 </html>

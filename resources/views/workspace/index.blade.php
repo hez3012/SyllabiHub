@@ -97,8 +97,7 @@
                         Author course syllabus templates from the PUP structure, keep revisions, and
                         send a saved version to FRRS as a draft.
                     @else
-                        Start from the official course template, keep working revisions, and send a
-                        saved version to the Director for approval.
+                        {{ app(\App\Support\Configuration\ConfigurationService::class)->values()['workspace_intro'] }}
                     @endif
                 </p>
             </div>

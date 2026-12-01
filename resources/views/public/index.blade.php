@@ -10,8 +10,7 @@
             <span class="sh-eyebrow">Public access</span>
             <h1 class="sh-title">Published syllabi.</h1>
             <p class="sh-lead">
-                Read course syllabi approved by the Director. Only versions cleared for public
-                release appear here; drafts and returned work never do.
+                {{ app(\App\Support\Configuration\ConfigurationService::class)->values()['public_intro'] }}
             </p>
         </section>
 

@@ -51,8 +51,8 @@ final class ModuleRegistry
             'description' => 'Allow-listed SyllabiHub configuration, with secrets never rendered.',
             'phase' => 'Phase 11',
             'keys' => ['system_config.view', 'system_config.manage'],
-            'status' => 'PLANNED',
-            'route' => null,
+            'status' => 'ACTIVE',
+            'route' => 'system-config.index',
         ],
         'public_catalogue' => [
             'label' => 'Public Catalogue',

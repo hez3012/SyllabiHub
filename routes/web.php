@@ -9,6 +9,7 @@ use App\Http\Controllers\Poc\UmoPocController;
 use App\Http\Controllers\PublicCatalogueController;
 use App\Http\Controllers\RbacController;
 use App\Http\Controllers\SessionRoleController;
+use App\Http\Controllers\SystemConfigController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +69,9 @@ Route::middleware(['frrs.context', 'maintenance:writes'])->group(function (): vo
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
     Route::get('/audit/suggest', [AuditController::class, 'suggest'])->name('audit.suggest');
+
+    Route::get('/system-config', [SystemConfigController::class, 'index'])->name('system-config.index');
+    Route::post('/system-config', [SystemConfigController::class, 'update'])->name('system-config.update');
 
     Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
     Route::post('/maintenance', [MaintenanceController::class, 'update'])->name('maintenance.update');
