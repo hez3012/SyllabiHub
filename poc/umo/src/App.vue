@@ -17,11 +17,15 @@
                 </label>
 
                 <button class="poc-btn" type="button" :disabled="busy" @click="exportDocx">
-                    Export DOCX <kbd>Ctrl+S</kbd>
+                    Export DOCX <kbd>Ctrl+Shift+S</kbd>
                 </button>
 
                 <button class="poc-btn" type="button" :disabled="busy" @click="exportPdf">
-                    Export PDF
+                    Export PDF <kbd>Ctrl+Shift+P</kbd>
+                </button>
+
+                <button class="poc-btn" type="button" @click="showDrafts = true">
+                    Drafts <span class="poc-count">{{ drafts.length }}</span>
                 </button>
 
                 <button class="poc-btn" type="button" @click="showShortcuts = true">
@@ -80,6 +84,40 @@
                 <div class="poc-modal-foot">
                     <button type="button" class="poc-btn" @click="history = []">Clear log</button>
                     <button type="button" class="poc-btn poc-btn-primary" @click="showLog = false">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workspace drafts modal -->
+        <div v-if="showDrafts" class="poc-modal-backdrop" @click.self="showDrafts = false" @keydown.escape.window="showDrafts = false">
+            <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-drafts-title">
+                <div class="poc-modal-head">
+                    <h2 id="poc-drafts-title">Workspace drafts</h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="showDrafts = false">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <p v-if="drafts.length === 0" class="poc-muted">
+                        No saved snapshots yet. Press <kbd>Ctrl+S</kbd> or wait for autosave.
+                    </p>
+                    <ul v-else class="poc-drafts">
+                        <li v-for="draft in drafts" :key="draft.id">
+                            <div class="poc-draft-main">
+                                <strong>{{ draft.at }}</strong>
+                                <span class="poc-muted">
+                                    {{ draft.reason === 'auto' ? 'Autosave' : 'Manual save' }} ·
+                                    {{ (draft.size / 1000).toFixed(1) }}k characters
+                                </span>
+                            </div>
+                            <div class="poc-draft-actions">
+                                <button type="button" class="poc-btn" @click="restoreDraft(draft)">Restore</button>
+                                <button type="button" class="poc-btn poc-btn-danger" @click="deleteDraft(draft.id)">Delete</button>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn" @click="saveSnapshot('manual')">Save snapshot now</button>
+                    <button type="button" class="poc-btn poc-btn-primary" @click="showDrafts = false">Close</button>
                 </div>
             </div>
         </div>
@@ -151,6 +189,11 @@ const notices = ref([])
 const history = ref([])
 const showLog = ref(false)
 const showShortcuts = ref(false)
+const showDrafts = ref(false)
+
+const DRAFT_KEY = 'syllabihub-poc-drafts'
+const drafts = ref(loadDrafts())
+const lastSavedHtml = ref('')
 
 const headerText = ref('PUP-TAGUIG · COURSE SYLLABUS')
 const headerDraft = ref(headerText.value)
@@ -169,7 +212,10 @@ const csrfToken = (() => {
 })()
 
 const shortcuts = [
-    { keys: 'Ctrl + S', action: 'Save revision (this POC exports DOCX)' },
+    { keys: 'Ctrl + S', action: 'Save a snapshot into workspace drafts' },
+    { keys: 'Ctrl + Shift + S', action: 'Export DOCX' },
+    { keys: 'Ctrl + Shift + P', action: 'Export PDF' },
+    { keys: 'Ctrl + Shift + D', action: 'Open workspace drafts' },
     { keys: 'Ctrl + P', action: 'Print / save as PDF (editor)' },
     { keys: 'Ctrl + B', action: 'Bold (editor)' },
     { keys: 'Ctrl + I', action: 'Italic (editor)' },
@@ -232,6 +278,87 @@ function note(text, tone = 'tone-neutral') {
 
 function dismiss(id) {
     notices.value = notices.value.filter((notice) => notice.id !== id)
+}
+
+function loadDrafts() {
+    try {
+        const raw = window.localStorage.getItem(DRAFT_KEY)
+        return raw ? JSON.parse(raw) : []
+    } catch {
+        return []
+    }
+}
+
+function persistDrafts() {
+    try {
+        window.localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts.value))
+    } catch {
+        note('Storage is unavailable, so the snapshot was not kept.', 'tone-warn')
+    }
+}
+
+function saveSnapshot(reason = 'manual') {
+    const html = editorHtml()
+
+    if (!html.trim()) {
+        note('Nothing to save yet.', 'tone-warn')
+        return
+    }
+
+    const entry = {
+        id: Date.now(),
+        at: new Date().toLocaleString(),
+        reason,
+        size: html.length,
+        header: headerText.value,
+        html,
+    }
+
+    drafts.value.unshift(entry)
+
+    if (drafts.value.length > 20) {
+        drafts.value.pop()
+    }
+
+    persistDrafts()
+    lastSavedHtml.value = html
+
+    note(
+        reason === 'auto'
+            ? `Autosaved to workspace drafts (${drafts.value.length} snapshots).`
+            : `Snapshot saved to workspace drafts · ${(html.length / 1000).toFixed(1)}k characters.`,
+        'tone-ok'
+    )
+}
+
+function restoreDraft(draft) {
+    editor.value?.setContent?.(draft.html)
+
+    if (draft.header) {
+        headerText.value = draft.header
+        headerDraft.value = draft.header
+    }
+
+    lastSavedHtml.value = draft.html
+    showDrafts.value = false
+    note(`Restored the snapshot from ${draft.at}.`, 'tone-ok')
+    window.setTimeout(updatePageInfo, 300)
+}
+
+function deleteDraft(id) {
+    drafts.value = drafts.value.filter((draft) => draft.id !== id)
+    persistDrafts()
+    note('Snapshot deleted.', 'tone-warn')
+}
+
+function autosaveTick() {
+    const html = editorHtml()
+
+    if (html.trim() === '' || html === lastSavedHtml.value) {
+        return
+    }
+
+    saveSnapshot('auto')
 }
 
 function editorHtml() {
@@ -385,13 +512,25 @@ function onKeydown(event) {
 
     const key = event.key.toLowerCase()
 
-    if (key === 's') {
+    if (key === 's' && event.shiftKey) {
         event.preventDefault()
         exportDocx()
         return
     }
 
-    if (key === '?' || (event.shiftKey && key === '/')) {
+    if (key === 'p' && event.shiftKey) {
+        event.preventDefault()
+        exportPdf()
+        return
+    }
+
+    if (key === 's') {
+        event.preventDefault()
+        saveSnapshot('manual')
+        return
+    }
+
+    if (key === '?') {
         event.preventDefault()
         showShortcuts.value = true
         return
@@ -400,6 +539,12 @@ function onKeydown(event) {
     if (key === 'l' && event.shiftKey) {
         event.preventDefault()
         showLog.value = true
+        return
+    }
+
+    if (key === 'd' && event.shiftKey) {
+        event.preventDefault()
+        showDrafts.value = true
     }
 }
 
@@ -407,7 +552,8 @@ onMounted(() => {
     window.addEventListener('keydown', onKeydown, { capture: true })
     window.addEventListener('scroll', updatePageInfo, true)
     window.setInterval(updatePageInfo, 1500)
-    note('Editor mounted. Ctrl+S exports, Ctrl+? lists shortcuts.', 'tone-ok')
+    window.setInterval(autosaveTick, 30000)
+    note('Editor mounted. Ctrl+S saves a snapshot, Ctrl+? lists shortcuts.', 'tone-ok')
 })
 
 onBeforeUnmount(() => {
@@ -718,4 +864,31 @@ html, body { height: 100%; }
     border-color: #8b1116;
     box-shadow: 0 0 0 3px rgba(139, 17, 22, 0.18);
 }
+
+.poc-btn-danger {
+    border-color: #f0c6c1;
+    color: #b42318;
+    background: #fffafa;
+}
+
+.poc-btn-danger:hover {
+    background: #fdeceb;
+    border-color: #b42318;
+}
+
+.poc-drafts { margin: 0; padding: 0; list-style: none; }
+
+.poc-drafts li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.poc-draft-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.poc-draft-main strong { font-size: 13px; color: #111827; }
+.poc-draft-main .poc-muted { font-size: 11px; }
+.poc-draft-actions { display: flex; gap: 6px; flex: none; }
 </style>

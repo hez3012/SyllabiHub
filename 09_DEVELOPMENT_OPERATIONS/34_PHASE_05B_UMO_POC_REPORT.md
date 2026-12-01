@@ -242,6 +242,29 @@ Verified again: table rows, cell text, spans and merged cells all survive a
 This removes the need for PDF → DOCX conversion, which stays rejected
 (`DEC-162`).
 
+## Fifth run — save vs export (`2026-12-01`)
+
+`Ctrl+S` was wired to the DOCX export, which is wrong: saving must create a
+workspace snapshot, not a file.
+
+| Shortcut | Action |
+|---|---|
+| **Ctrl+S** | Save a snapshot into **workspace drafts** |
+| **Ctrl+Shift+S** | Export DOCX |
+| **Ctrl+Shift+P** | Export PDF |
+| **Ctrl+Shift+D** | Open workspace drafts |
+| **Ctrl+?** | Shortcut list |
+
+Behaviour:
+
+- **Autosave** every 30 seconds when the content changed since the last snapshot.
+- Every snapshot records the time, the reason (manual or autosave), the character
+  count, the header text and the content.
+- The **Drafts** button lists the snapshots with **Restore** and **Delete**.
+- Snapshots are capped at 20 and stored in browser storage for the proof of
+  concept; Phase 5B.3 replaces this with the real `syllabus_workspace_revisions`
+  table.
+
 ## Verdict
 
 **NO-GO for Word import as the primary path.** The import drops merged cells,
