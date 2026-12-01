@@ -438,6 +438,19 @@ a:hover { color: var(--brand-800); }
 
 .sh-btn-ghost:hover { background: var(--brand-50); }
 
+.sh-btn-danger {
+    background: var(--sh-danger);
+    border-color: var(--sh-danger);
+    color: #ffffff;
+    box-shadow: 0 10px 22px rgba(180, 35, 24, 0.18);
+}
+
+.sh-btn-danger:hover {
+    background: #8f1c13;
+    border-color: #8f1c13;
+    color: #ffffff;
+}
+
 .sh-btn-sm {
     height: 34px;
     padding: 0 12px;
