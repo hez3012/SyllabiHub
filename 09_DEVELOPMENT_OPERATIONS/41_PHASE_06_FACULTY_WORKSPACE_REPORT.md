@@ -52,13 +52,30 @@ cannot be pushed to FRRS — each flow has one destination.
 | The workspace page still said **TEMPLATE AUTHORING** for faculty | The eyebrow, description and empty state are role-aware: faculty see the official-template and Director copy; administrators keep the authoring copy. |
 | The empty state offered **New template** to faculty, which would be rejected | The create action now appears only for `syllabus_authoring.manage`; faculty are told to start from an official template, or that none is official yet. |
 | The module page hid **Open workspace** from faculty | The button now also appears for `workspace.view`. |
+| Only `v1` could be chosen when sending to the Director | The send-to-Director and send-to-FRRS revision pickers were **server-rendered when the page loaded**, so a revision saved inside the editor was missing. Both pickers now render from the live revision list (`x-for`), which refreshes after every save. |
+| Official templates lived in a separate card section | They are now **rows in the workspace table** with `Official template` / `My workspace` badges, a readiness badge with its meaning, and **Start my syllabus** (or **Open my copy** when one already exists). |
+| Bare `v1`/`v2` names were hard to tell apart | Revisions are named `v1 · Dec 01, 2026 · 6:42 PM` everywhere (`DEC-172`), including the Versions column, the sidebar, both pickers and the workspace summary. |
+| “Officially” could not be undone | **Remove official** appears on an official version with its own confirmation (`DEC-171`) |
+| “Under Preparation” / “Under Validation” were unclear | The meaning of each status is shown **under the badge** in the table and rewritten in plain language; the status guide modal keeps the full explanation. |
+
+### Official marking dialogs
+
+![explained in the UI] Both actions now ask first:
+
+- **Make official** — explains that only one version per course and program can be
+  official, that faculty start from it, that another official version keeps its
+  file (only the marker moves), and that *official* is not the same as *ready*.
+- **Remove official** — explains that faculty will have no official template
+  until another version is marked, that existing workspaces are untouched, and
+  that nothing is deleted.
 
 ## Evidence
 
 | Check | Command | Result |
 |---|---|---|
-| Workspace tests | `php artisan test --filter=WorkspaceTest` | **39 passed, 148 assertions** |
-| Full suite | `php artisan test` | **135 passed, 829 assertions** |
+| Workspace tests | `php artisan test --filter=WorkspaceTest` | **42 passed, 158 assertions** |
+| Template tests | `php artisan test --filter=TemplateRetrievalTest` | **34 passed, 135 assertions** |
+| Full suite | `php artisan test` | **141 passed, 852 assertions** |
 | Code style | `vendor\bin\pint` | passed |
 | Editor bundle | `npm run build:editor` | built |
 | Asset build | `npm run build` | built |

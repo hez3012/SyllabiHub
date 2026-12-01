@@ -277,6 +277,51 @@ class TemplateRetrievalTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_OFFICIAL_SET']);
     }
 
+    public function test_an_official_version_can_be_reverted(): void
+    {
+        $package = $this->retrievedPackage();
+        $package->update(['official_slot' => TemplatePackage::OFFICIAL_SLOT, 'official_since' => now()]);
+
+        $this->actingAsRole('admin');
+
+        $this->post("/templates/{$package->id}/official/revoke")->assertRedirect();
+
+        $package->refresh();
+
+        $this->assertFalse($package->isOfficial());
+        $this->assertNull($package->official_since);
+        $this->assertSame(0, TemplatePackage::official()->count());
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_OFFICIAL_REVOKED']);
+
+        // The version itself is kept.
+        $this->assertDatabaseHas('template_packages', ['id' => $package->id]);
+    }
+
+    public function test_a_non_official_version_cannot_be_reverted(): void
+    {
+        $package = $this->retrievedPackage();
+
+        $this->actingAsRole('admin');
+
+        $this->post("/templates/{$package->id}/official/revoke")
+            ->assertRedirect()
+            ->assertSessionHas('status', 'That template is not marked official.');
+
+        $this->assertDatabaseMissing('audit_events', ['event_key' => 'TEMPLATE_OFFICIAL_REVOKED']);
+    }
+
+    public function test_faculty_cannot_revert_an_official_version(): void
+    {
+        $package = $this->retrievedPackage();
+        $package->update(['official_slot' => TemplatePackage::OFFICIAL_SLOT, 'official_since' => now()]);
+
+        $this->actingAsRole('faculty');
+
+        $this->post("/templates/{$package->id}/official/revoke")->assertForbidden();
+
+        $this->assertTrue($package->fresh()->isOfficial());
+    }
+
     public function test_the_database_refuses_two_official_versions_for_the_same_pair(): void
     {
         $first = $this->retrievedPackage(['checksum_sha256' => str_repeat('a', 64)]);
@@ -326,6 +371,8 @@ class TemplateRetrievalTest extends TestCase
             ->assertSee('Retrieved')
             ->assertSee('Not official')
             ->assertSee('Make official')
+            ->assertSee('Make this version official?')
+            ->assertSee('Remove the official marking?')
             ->assertSee('Read the template status guide');
     }
 

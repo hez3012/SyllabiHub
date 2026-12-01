@@ -259,7 +259,7 @@ final class SyllabusWorkspaceService
                 $workspace,
                 (string) $revision->content,
                 $actor,
-                'Restored from '.$revision->label().'.',
+                'Restored from '.$revision->title().'.',
             );
 
             $workspace->update([

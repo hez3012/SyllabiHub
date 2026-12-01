@@ -9,6 +9,10 @@
         && ! $package->isRemoved()
         && ! $package->isOfficial();
 
+    $canRevokeOfficialNow = $showOfficialAction
+        && $canSetOfficial
+        && $package->isOfficial();
+
     $canRestoreNow = $package->isRetired() && $canManageReadiness;
     $canDeleteNow = ($package->isRetired() || $package->isRemoved()) && $canDelete;
 @endphp
@@ -20,13 +24,29 @@
     </a>
 
     @if($canSetOfficialNow)
-        <form method="POST" action="{{ route('templates.official', $package) }}">
-            @csrf
-            <button class="sh-action-btn" type="submit">
-                <i data-lucide="check" aria-hidden="true"></i>
-                Make official
-            </button>
-        </form>
+        <button class="sh-action-btn" type="button"
+                @click="$dispatch('confirm-official', {
+                    url: '{{ route('templates.official', $package) }}',
+                    course: @js($package->course_code),
+                    program: @js($package->programLabel()),
+                    file: @js($package->file_name)
+                })">
+            <i data-lucide="check" aria-hidden="true"></i>
+            Make official
+        </button>
+    @endif
+
+    @if($canRevokeOfficialNow)
+        <button class="sh-action-btn" type="button"
+                @click="$dispatch('confirm-official-revoke', {
+                    url: '{{ route('templates.official.revoke', $package) }}',
+                    course: @js($package->course_code),
+                    program: @js($package->programLabel()),
+                    file: @js($package->file_name)
+                })">
+            <i data-lucide="x-circle" aria-hidden="true"></i>
+            Remove official
+        </button>
     @endif
 
     @if($canRestoreNow)

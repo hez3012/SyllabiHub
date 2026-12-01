@@ -224,6 +224,9 @@
                                             <span class="sh-badge sh-badge-warning">Not official</span>
                                         @endif
                                     </span>
+                                    <div class="sh-cell-note" style="margin-top: 6px; white-space: normal; max-width: 26ch;">
+                                        {{ \App\Models\TemplatePackage::STATUS_MEANINGS[$primary->readiness_status] ?? '' }}
+                                    </div>
                                 </td>
 
                                 <td>
@@ -306,6 +309,141 @@
                     Read the template status guide
                 </button>
             </span>
+        </div>
+    </div>
+
+    {{-- Make official confirmation -------------------------------------------- --}}
+    <div class="sh-modal-backdrop"
+         x-data="{ open: false, url: '', course: '', program: '', file: '' }"
+         @confirm-official.window="open = true; url = $event.detail.url; course = $event.detail.course; program = $event.detail.program; file = $event.detail.file"
+         x-show="open"
+         x-cloak
+         @keydown.escape.window="open = false"
+         @click.self="open = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="official-title">
+        <div class="sh-modal">
+            <div class="sh-modal-head">
+                <div>
+                    <h2 class="sh-modal-title" id="official-title">Make this version official?</h2>
+                    <div class="sh-modal-subtitle">Faculty will start their syllabus from this version.</div>
+                </div>
+
+                <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                <div class="sh-status-list">
+                    <div class="sh-status-row">
+                        <span>Course</span>
+                        <span class="sh-muted" x-text="course"></span>
+                    </div>
+                    <div class="sh-status-row">
+                        <span>Program</span>
+                        <span class="sh-muted" x-text="program"></span>
+                    </div>
+                    <div class="sh-status-row">
+                        <span>File</span>
+                        <span class="sh-muted" style="word-break: break-word;" x-text="file"></span>
+                    </div>
+                </div>
+
+                <div class="sh-notice sh-notice-info" style="margin: 0;">
+                    <div>
+                        <div class="sh-notice-title">What “official” means</div>
+                        <div>
+                            Only <strong>one</strong> version per course and program can be official. Faculty
+                            opening the workspace start from it. If another version is official right now,
+                            the marker moves here — that version is <strong>kept</strong>, not deleted.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sh-notice sh-notice-warning" style="margin: 0;">
+                    <div>
+                        <div class="sh-notice-title">Official is not the same as ready</div>
+                        <div>
+                            Readiness (<em>Under Preparation</em>, <em>Under Validation</em>, <em>Ready for
+                            Faculty Use</em>) tracks how prepared the file is. Official only decides which
+                            version faculty receive by default.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sh-modal-foot">
+                <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
+
+                <form method="POST" :action="url">
+                    @csrf
+                    <button class="sh-btn sh-btn-primary" type="submit">Make official</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Remove official confirmation ------------------------------------------ --}}
+    <div class="sh-modal-backdrop"
+         x-data="{ open: false, url: '', course: '', program: '', file: '' }"
+         @confirm-official-revoke.window="open = true; url = $event.detail.url; course = $event.detail.course; program = $event.detail.program; file = $event.detail.file"
+         x-show="open"
+         x-cloak
+         @keydown.escape.window="open = false"
+         @click.self="open = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="revoke-official-title">
+        <div class="sh-modal">
+            <div class="sh-modal-head">
+                <div>
+                    <h2 class="sh-modal-title" id="revoke-official-title">Remove the official marking?</h2>
+                    <div class="sh-modal-subtitle">The version stays; it just stops being the default.</div>
+                </div>
+
+                <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                <div class="sh-status-list">
+                    <div class="sh-status-row">
+                        <span>Course</span>
+                        <span class="sh-muted" x-text="course"></span>
+                    </div>
+                    <div class="sh-status-row">
+                        <span>Program</span>
+                        <span class="sh-muted" x-text="program"></span>
+                    </div>
+                    <div class="sh-status-row">
+                        <span>File</span>
+                        <span class="sh-muted" style="word-break: break-word;" x-text="file"></span>
+                    </div>
+                </div>
+
+                <div class="sh-notice sh-notice-warning" style="margin: 0;">
+                    <div>
+                        <div class="sh-notice-title">No official template until you pick another</div>
+                        <div>
+                            Faculty will see <strong>no official template</strong> for this course and program.
+                            Existing faculty workspaces and their drafts are not affected. You can mark any
+                            version official again at any time.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sh-modal-foot">
+                <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Keep it official</button>
+
+                <form method="POST" :action="url">
+                    @csrf
+                    <button class="sh-btn sh-btn-primary" type="submit">Remove official</button>
+                </form>
+            </div>
         </div>
     </div>
 

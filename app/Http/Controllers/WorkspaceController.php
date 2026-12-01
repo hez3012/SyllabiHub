@@ -97,6 +97,7 @@ final class WorkspaceController extends Controller
 
         $workspaces = SyllabusWorkspace::query()
             ->ownedBy($actor)
+            ->with('currentRevision')
             ->withCount('revisions')
             ->when($filters['q'] !== '', function ($query) use ($filters): void {
                 $term = '%'.mb_strtolower($filters['q']).'%';
@@ -133,6 +134,10 @@ final class WorkspaceController extends Controller
             'offerings' => $offerings,
             'frrsOnline' => $frrsOnline,
             'availableTemplates' => $availableTemplates,
+            'startedTemplateIds' => $workspaces
+                ->whereNotNull('source_template_package_id')
+                ->pluck('source_template_package_id')
+                ->all(),
             'canAuthorView' => $this->permissions->allows($actor, 'syllabus_authoring.view'),
             'canCreate' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage')
@@ -374,9 +379,8 @@ final class WorkspaceController extends Controller
         $editorConfig = [
             'revisions' => $workspace->revisions->take(50)->map(fn ($revision): array => [
                 'id' => $revision->id,
-                'label' => $revision->label(),
+                'label' => $revision->title(),
                 'note' => $revision->note,
-                'created_at' => $revision->created_at?->format('M d, Y · g:i A'),
                 'current' => $revision->id === $workspace->current_revision_id,
                 'restoreUrl' => route('workspace.revisions.restore', [$workspace, $revision]),
                 'deleteUrl' => route('workspace.revisions.destroy', [$workspace, $revision]),
@@ -644,9 +648,8 @@ final class WorkspaceController extends Controller
             ->get(['id', 'revision_no', 'note', 'created_at'])
             ->map(fn ($revision): array => [
                 'id' => $revision->id,
-                'label' => 'v'.$revision->revision_no,
+                'label' => $revision->title(),
                 'note' => $revision->note,
-                'created_at' => $revision->created_at?->format('M d, Y · g:i A'),
                 'current' => $revision->id === $workspace->current_revision_id,
             ]);
 
@@ -675,7 +678,7 @@ final class WorkspaceController extends Controller
 
         return redirect()
             ->route('workspace.editor', $workspace)
-            ->with('status', 'Restored '.$revision->label().' as a new revision.');
+            ->with('status', 'Restored from '.$revision->title().' as a new revision.');
     }
 
     public function destroyRevision(
@@ -701,7 +704,7 @@ final class WorkspaceController extends Controller
             return back()->with('error', 'This revision was sent to FRRS and cannot be deleted.');
         }
 
-        $label = $revision->label();
+        $label = $revision->title();
 
         DB::transaction(function () use ($workspace, $revision): void {
             $wasCurrent = $workspace->current_revision_id === $revision->id;

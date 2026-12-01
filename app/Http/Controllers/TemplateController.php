@@ -367,6 +367,55 @@ final class TemplateController extends Controller
         ));
     }
 
+    public function revokeOfficial(Request $request, TemplatePackage $package): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+
+        if (! $this->permissions->allows($actor, 'templates.mapping.manage')) {
+            abort(403, 'This action is not authorized.');
+        }
+
+        if (! $package->isOfficial()) {
+            return back()->with('status', 'That template is not marked official.');
+        }
+
+        DB::transaction(function () use ($package, $actor): void {
+            $package->update([
+                'official_slot' => null,
+                'official_since' => null,
+            ]);
+
+            TemplatePackageTransition::create([
+                'template_package_id' => $package->id,
+                'from_status' => $package->readiness_status,
+                'to_status' => $package->readiness_status,
+                'actor_issuer' => $actor['issuer'],
+                'actor_subject' => $actor['subject'],
+                'actor_role' => $actor['role_key'],
+                'note' => 'Official marking removed; the version itself is kept.',
+            ]);
+        });
+
+        AuditService::record(
+            'TEMPLATE_OFFICIAL_REVOKED',
+            'Remove the official marking from a template package',
+            $actor,
+            [
+                'course_code' => $package->course_code,
+                'program' => $package->program_key,
+            ],
+            resourceType: 'template_package',
+            resourceRef: (string) $package->id,
+        );
+
+        return back()->with('status', sprintf(
+            '%s (%s) is no longer official. The version and its history are kept.',
+            $package->course_code,
+            $package->programLabel(),
+        ));
+    }
+
     public function restore(Request $request, TemplatePackage $package): RedirectResponse
     {
         $actor = ActorContext::fromRequest($request);

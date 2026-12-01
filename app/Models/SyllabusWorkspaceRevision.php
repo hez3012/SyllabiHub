@@ -35,6 +35,16 @@ class SyllabusWorkspaceRevision extends Model
         return 'v'.$this->revision_no;
     }
 
+    /**
+     * The name shown to people: the version plus when the snapshot was saved.
+     */
+    public function title(): string
+    {
+        $savedAt = $this->created_at?->format('M d, Y · g:i A');
+
+        return $savedAt === null ? $this->label() : $this->label().' · '.$savedAt;
+    }
+
     public function byteSize(): int
     {
         return strlen((string) $this->content);

@@ -26,7 +26,7 @@
             <div class="sh-row" style="gap: 8px;">
                 <span class="sh-workspace-meta">
                     {{ $workspace->revisions->count() }} revisions ·
-                    v{{ $workspace->currentRevision?->revision_no ?? 0 }}
+                    {{ $workspace->currentRevision?->title() ?? 'no revision yet' }}
                 </span>
 
                 @if($canManage)
@@ -72,7 +72,7 @@
                             <div class="sh-status-row">
                                 <span>Current revision</span>
                                 <span class="sh-muted">
-                                    v{{ $workspace->currentRevision?->revision_no ?? 0 }}
+                                    {{ $workspace->currentRevision?->title() ?? '—' }}
                                     · {{ number_format(($workspace->currentRevision?->byteSize() ?? 0) / 1024, 1) }} KB
                                 </span>
                             </div>
@@ -111,7 +111,7 @@
                                 <div class="sh-status-row">
                                     <div style="min-width: 0;">
                                         <div style="font-size: 13px; font-weight: 600;">
-                                            {{ $revision->label() }}
+                                            {{ $revision->title() }}
                                             <span class="sh-muted" style="font-weight: 400;">
                                                 · {{ $revision->note ?: 'Saved' }}
                                             </span>

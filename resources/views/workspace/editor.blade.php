@@ -105,7 +105,6 @@
                                         <span class="sh-badge sh-badge-success" x-show="revision.current">Current</span>
                                     </div>
                                     <div class="sh-workspace-meta" x-text="revision.note"></div>
-                                    <div class="sh-workspace-meta" x-text="revision.created_at"></div>
                                 </div>
 
                                 <div class="sh-row" style="gap: 6px;">
@@ -132,7 +131,6 @@
         <div class="sh-editor-frame">
             <iframe id="workspace-frame" src="{{ $editorUrl }}" title="{{ $workspace->title }}"></iframe>
         </div>
-    </div>
 
     {{-- Restore confirmation --}}
     <div class="sh-modal-backdrop"
@@ -257,12 +255,10 @@
                     <div class="sh-stack" style="gap: 6px;">
                         <label class="sh-label" for="push-revision">Revision to send</label>
                         <select class="sh-select" id="push-revision" name="revision_id" required>
-                            @foreach($workspace->revisions as $revision)
-                                <option value="{{ $revision->id }}" @selected($workspace->current_revision_id === $revision->id)>
-                                    {{ $revision->label() }} · {{ $revision->note ?: 'Saved' }}
-                                    · {{ $revision->created_at?->format('M d, Y · g:i A') }}
-                                </option>
-                            @endforeach
+                            <template x-for="revision in revisions" :key="revision.id">
+                                <option :value="revision.id" :selected="revision.current"
+                                        x-text="revision.label + ' · ' + (revision.note || 'Saved')"></option>
+                            </template>
                         </select>
                     </div>
 
@@ -325,12 +321,10 @@
                     <div class="sh-stack" style="gap: 6px;">
                         <label class="sh-label" for="submit-revision">Revision to send</label>
                         <select class="sh-select" id="submit-revision" name="revision_id" required>
-                            @foreach($workspace->revisions as $revision)
-                                <option value="{{ $revision->id }}" @selected($workspace->current_revision_id === $revision->id)>
-                                    {{ $revision->label() }} · {{ $revision->note ?: 'Saved' }}
-                                    · {{ $revision->created_at?->format('M d, Y · g:i A') }}
-                                </option>
-                            @endforeach
+                            <template x-for="revision in revisions" :key="revision.id">
+                                <option :value="revision.id" :selected="revision.current"
+                                        x-text="revision.label + ' · ' + (revision.note || 'Saved')"></option>
+                            </template>
                         </select>
                     </div>
 
@@ -357,5 +351,6 @@
                 </div>
             </form>
         </div>
+    </div>
     </div>
 @endsection

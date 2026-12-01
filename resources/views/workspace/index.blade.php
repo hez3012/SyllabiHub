@@ -111,55 +111,21 @@
             @endif
         </div>
 
-        @if($availableTemplates->isNotEmpty())
-            <section class="sh-stack" style="gap: var(--sh-space-3);">
-                <div class="sh-row" style="justify-content: space-between;">
-                    <h2 class="sh-title-sm" style="font-size: 16px;">Official templates</h2>
-                    <span class="sh-badge sh-badge-neutral">{{ $availableTemplates->count() }}</span>
-                </div>
+        @php
+            $facultyView = ! $canAuthorView;
+            $templateRows = $facultyView ? $availableTemplates : collect();
+            $rowCount = $workspaces->count() + $templateRows->count();
+            $templateMeaning = fn ($template): string => \App\Models\TemplatePackage::STATUS_MEANINGS[$template->readiness_status] ?? '';
+        @endphp
 
-                <p class="sh-muted" style="font-size: 13px; margin: 0;">
-                    Start your own copy of an official template. The official file stays untouched.
-                </p>
-
-                <div class="sh-card-grid">
-                    @foreach($availableTemplates as $template)
-                        <article class="sh-card">
-                            <div class="sh-card-body sh-stack" style="gap: 8px;">
-                                <div class="sh-row" style="justify-content: space-between;">
-                                    <span class="sh-badge sh-badge-brand">Official</span>
-                                    <span class="sh-badge {{ $template->isReady() ? 'sh-badge-success' : 'sh-badge-neutral' }}">
-                                        {{ $template->statusLabel() }}
-                                    </span>
-                                </div>
-
-                                <strong style="font-size: 14px;">{{ $template->course_code }}</strong>
-                                <span class="sh-muted" style="font-size: 12px;">
-                                    {{ $template->programLabel() }} · {{ $template->course_subject }}
-                                </span>
-
-                                <form method="POST" action="{{ route('workspace.from-template') }}" style="margin-top: 6px;">
-                                    @csrf
-                                    <input type="hidden" name="template_package_id" value="{{ $template->id }}">
-                                    <button class="sh-btn sh-btn-primary sh-btn-sm" type="submit">
-                                        Start from this template
-                                    </button>
-                                </form>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        @if($workspaces->isNotEmpty())
+        @if($rowCount > 0)
             <form method="GET" action="{{ route('workspace.index') }}" class="sh-filter-bar" role="search">
                 <div class="sh-filter-search">
                     <i data-lucide="search" aria-hidden="true"></i>
                     <label class="visually-hidden" for="workspace-search">Search workspaces</label>
                     <input class="sh-input" id="workspace-search" type="search" name="q"
                            value="{{ $filters['q'] }}" x-model="q" autocomplete="off"
-                           placeholder="Search title, course code or program">
+                           placeholder="Search course code, program or title">
                 </div>
 
                 <div class="sh-filter-selects">
@@ -186,14 +152,20 @@
 
             <div class="sh-row" style="justify-content: space-between; font-size: 13px;">
                 <span class="sh-muted">
-                    Showing <span x-text="visibleCount">{{ $workspaces->count() }}</span>
-                    of {{ $workspaces->count() }} workspaces
+                    Showing <span x-text="visibleCount">{{ $rowCount }}</span>
+                    of {{ $rowCount }} {{ $rowCount === 1 ? 'item' : 'items' }}
                 </span>
-                <span class="sh-muted">{{ $workspaces->where('status', 'draft')->count() }} draft</span>
+                <span class="sh-muted">
+                    {{ $workspaces->where('status', 'draft')->count() }} draft
+                    @if($templateRows->isNotEmpty())
+                        · {{ $templateRows->count() }} official
+                        {{ $templateRows->count() === 1 ? 'template' : 'templates' }}
+                    @endif
+                </span>
             </div>
         @endif
 
-        @if($workspaces->isEmpty())
+        @if($rowCount === 0)
             <div class="sh-card">
                 <div class="sh-card-body">
                     <div class="sh-empty">
@@ -204,8 +176,6 @@
                         <div>
                             @if($canCreate)
                                 Create a template from the PUP structure to get started.
-                            @elseif($availableTemplates->isNotEmpty())
-                                Start from an official template above to begin your syllabus.
                             @else
                                 No official course template is available yet. A HAP administrator marks
                                 the official template; it then appears here for you to start from.
@@ -230,12 +200,65 @@
                             <th scope="col">Title</th>
                             <th scope="col">Program and section</th>
                             <th scope="col">Status</th>
-                            <th scope="col">Revisions</th>
+                            <th scope="col">Versions</th>
                             <th scope="col">Updated</th>
                             <th scope="col" style="text-align: right;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
+                        @foreach($templateRows as $template)
+                            <tr data-workspace
+                                data-search="{{ mb_strtolower($template->course_code.' '.$template->programLabel().' '.$template->course_subject) }}"
+                                x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
+                                <td>
+                                    <span class="sh-file-icon" style="width: 44px; height: 56px;" aria-hidden="true">
+                                        <i data-lucide="file-text" style="width: 18px; height: 18px;"></i>
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong style="font-size: 14px;">{{ $template->course_code }}</strong>
+                                    <span class="sh-cell-note">
+                                        <span class="sh-badge sh-badge-brand" style="margin-right: 6px;">Official template</span>
+                                        {{ $template->course_subject }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div style="font-size: 13px;">{{ $template->programLabel() }}</div>
+                                    <span class="sh-cell-note">Course and program</span>
+                                </td>
+                                <td>
+                                    <span class="sh-badge {{ $template->isReady() ? 'sh-badge-success' : 'sh-badge-neutral' }}"
+                                          title="{{ $templateMeaning($template) }}">
+                                        {{ $template->statusLabel() }}
+                                    </span>
+                                    <span class="sh-cell-note" style="margin-top: 6px;">
+                                        {{ $templateMeaning($template) }}
+                                    </span>
+                                </td>
+                                <td class="sh-muted" style="font-size: 13px;">—</td>
+                                <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
+                                    {{ ($template->official_since ?? $template->retrieved_at)?->format('M d, Y · g:i A') ?? '—' }}
+                                </td>
+                                <td>
+                                    <div class="sh-action-group" style="justify-content: flex-end;">
+                                        <form method="POST" action="{{ route('workspace.from-template') }}">
+                                            @csrf
+                                            <input type="hidden" name="template_package_id" value="{{ $template->id }}">
+                                            <button class="sh-action-btn" type="submit">
+                                                @if(in_array($template->id, $startedTemplateIds, true))
+                                                    <i data-lucide="file-text" aria-hidden="true"></i>
+                                                    Open my copy
+                                                @else
+                                                    <i data-lucide="plus" aria-hidden="true"></i>
+                                                    Start my syllabus
+                                                @endif
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+
                         @foreach($workspaces as $workspace)
                             <tr data-workspace
                                 data-search="{{ mb_strtolower($workspace->title.' '.$workspace->course_code.' '.$workspace->program_key) }}"
@@ -264,12 +287,16 @@
                                     @endphp
 
                                     <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
-                                    <span class="sh-cell-note">
-                                        @unless($titleHasCode)
-                                            {{ $workspace->course_code ?: 'No course code' }} ·
-                                        @endunless
-                                        v{{ $workspace->currentRevision?->revision_no ?? 0 }}
-                                    </span>
+                                    @if($facultyView || ! $titleHasCode)
+                                        <span class="sh-cell-note">
+                                            @if($facultyView)
+                                                <span class="sh-badge sh-badge-neutral" style="margin-right: 6px;">My workspace</span>
+                                            @endif
+                                            @unless($titleHasCode)
+                                                {{ $workspace->course_code ?: 'No course code' }}
+                                            @endunless
+                                        </span>
+                                    @endif
                                 </td>
                                 <td>
                                     <div style="font-size: 13px;">{{ $workspace->program_key ?: '—' }}</div>
@@ -280,7 +307,15 @@
                                         {{ $workspace->statusLabel() }}
                                     </span>
                                 </td>
-                                <td class="sh-muted" style="font-size: 13px;">{{ $workspace->revisions_count }}</td>
+                                <td>
+                                    <div style="font-size: 13px; white-space: nowrap;">
+                                        {{ $workspace->currentRevision?->title() ?? '—' }}
+                                    </div>
+                                    <span class="sh-cell-note">
+                                        {{ $workspace->revisions_count }}
+                                        {{ $workspace->revisions_count === 1 ? 'revision' : 'revisions' }}
+                                    </span>
+                                </td>
                                 <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
                                     {{ $workspace->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
                                 </td>
@@ -337,7 +372,7 @@
             </div>
 
             <div class="sh-search-empty" x-show="visibleCount === 0" x-cloak>
-                No workspace matches “<span x-text="q"></span>”.
+                No workspace or template matches “<span x-text="q"></span>”.
             </div>
         @endif
 

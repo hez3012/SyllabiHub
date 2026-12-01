@@ -121,8 +121,8 @@ class WorkspaceTest extends TestCase
 
         $this->get('/workspace')
             ->assertOk()
-            ->assertSee('Official templates')
-            ->assertSee('Start from this template');
+            ->assertSee('Official template')
+            ->assertSee('Start my syllabus');
 
         $this->post('/workspace/from-template', ['template_package_id' => $template->id])
             ->assertRedirect();
@@ -133,6 +133,59 @@ class WorkspaceTest extends TestCase
         $this->assertSame($template->id, $workspace->source_template_package_id);
         $this->assertSame('COMP 001', $workspace->course_code);
         $this->assertStringContainsString('COURSE SYLLABUS', $workspace->currentRevision->content);
+    }
+
+    public function test_a_revision_is_named_with_its_version_and_saved_time(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Named revisions');
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $label = $this->getJson("/workspace/{$workspace->id}/revisions")
+            ->assertOk()
+            ->json('revisions.0.label');
+
+        $this->assertMatchesRegularExpression(
+            '/^v1 · [A-Z][a-z]{2} \d{2}, \d{4} · \d{1,2}:\d{2} [AP]M$/',
+            (string) $label,
+        );
+    }
+
+    public function test_the_workspace_list_shows_the_version_name_with_its_date(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Versions column');
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $title = $workspace->currentRevision->title();
+
+        $this->assertStringStartsWith('v1 · ', $title);
+
+        $this->get('/workspace')
+            ->assertOk()
+            ->assertSee('Versions')
+            ->assertSee($title);
+    }
+
+    public function test_the_editor_send_modal_uses_the_live_revision_list(): void
+    {
+        $template = $this->officialTemplate();
+
+        $this->actingAsRole('faculty');
+        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->postJson("/workspace/{$workspace->id}/revisions", [
+            'content' => '<p>Second pass</p>',
+            'note' => 'Second pass',
+        ])->assertOk();
+
+        $this->get("/workspace/{$workspace->id}/editor")
+            ->assertOk()
+            ->assertSee('x-for="revision in revisions"', false)
+            ->assertSee('name="revision_id"', false);
     }
 
     public function test_faculty_can_send_a_workspace_to_the_director(): void

@@ -66,6 +66,9 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/templates/{package}/official', [TemplateController::class, 'setOfficial'])
         ->middleware('frrs.permission:templates.mapping.manage')
         ->name('templates.official');
+    Route::post('/templates/{package}/official/revoke', [TemplateController::class, 'revokeOfficial'])
+        ->middleware('frrs.permission:templates.mapping.manage')
+        ->name('templates.official.revoke');
     Route::post('/templates/{package}/restore', [TemplateController::class, 'restore'])
         ->middleware('frrs.permission:templates.readiness.manage')
         ->name('templates.restore');
