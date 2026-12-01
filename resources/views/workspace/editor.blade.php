@@ -36,7 +36,7 @@
                 <div class="sh-stack" style="gap: 6px;">
                     <strong style="font-size: 14px; color: var(--sh-ink-900);">{{ $workspace->title }}</strong>
                     <span class="sh-workspace-meta">
-                        {{ $workspace->course_code ?: 'No course code' }} · {{ $workspace->program_key ?: 'No program' }}
+                        {{ $workspace->course_code ?: 'No course code' }} · {{ $workspace->program_key ?: 'No program or section' }}
                     </span>
                     <span class="sh-badge sh-badge-info">{{ $workspace->statusLabel() }}</span>
                 </div>

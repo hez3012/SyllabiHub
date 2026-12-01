@@ -130,7 +130,7 @@
                         <tr>
                             <th scope="col" style="width: 132px;">Preview</th>
                             <th scope="col">Title</th>
-                            <th scope="col">Course and program</th>
+                            <th scope="col">Course, program and section</th>
                             <th scope="col">Status</th>
                             <th scope="col">Revisions</th>
                             <th scope="col">Updated</th>
@@ -162,7 +162,7 @@
                                 </td>
                                 <td>
                                     <div style="font-size: 13px;">{{ $workspace->course_code ?: '—' }}</div>
-                                    <span class="sh-cell-note">{{ $workspace->program_key ?: 'No program set' }}</span>
+                                    <span class="sh-cell-note">{{ $workspace->program_key ?: 'No program or section' }}</span>
                                 </td>
                                 <td>
                                     <span class="sh-badge {{ $statusBadge($workspace->status) }}">
@@ -268,9 +268,9 @@
                         <input class="sh-input" id="ws-course" name="course_code" x-model="courseCode"
                                maxlength="50" placeholder="e.g. INTE 403">
 
-                        <label class="sh-label" for="ws-program">Program</label>
+                        <label class="sh-label" for="ws-program">Program, year level, and section</label>
                         <input class="sh-input" id="ws-program" name="program_key" x-model="programKey"
-                               maxlength="60" placeholder="e.g. BSIT">
+                               maxlength="60" placeholder="e.g. DIT 3-1">
                     </div>
 
                     <div class="sh-modal-foot">

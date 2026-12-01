@@ -17,7 +17,7 @@
                     <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
                     <span class="sh-workspace-meta">
                         {{ $workspace->course_code ?: 'No course code' }}
-                        · {{ $workspace->program_key ?: 'No program' }}
+                        · {{ $workspace->program_key ?: 'No program or section' }}
                         · {{ $workspace->statusLabel() }}
                     </span>
                 </div>
