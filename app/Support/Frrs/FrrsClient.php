@@ -71,6 +71,56 @@ final class FrrsClient
     }
 
     /**
+     * Roles the linked FRRS account may switch to inside SyllabiHub.
+     *
+     * @return list<array{role_id: int, role_key: string, label: string, active: bool}>
+     */
+    public function roles(string $contextId): array
+    {
+        $response = $this->request()->get($this->baseUrl().'/api/syllabihub/roles', [
+            'context_id' => $contextId,
+        ]);
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('FRRS role listing failed with status '.$response->status().'.');
+        }
+
+        $data = $response->json('data');
+
+        return is_array($data) ? array_values(array_filter($data, 'is_array')) : [];
+    }
+
+    /**
+     * Switch the FRRS session role for this context.
+     *
+     * @return array{role_id: int, role_key: string}
+     */
+    public function switchRole(string $contextId, int $roleId): array
+    {
+        $response = $this->request()->post($this->baseUrl().'/api/syllabihub/switch-role', [
+            'context_id' => $contextId,
+            'role_id' => $roleId,
+        ]);
+
+        if (! $response->successful()) {
+            $reason = (string) ($response->json('error') ?? 'switch_failed');
+
+            throw new \RuntimeException('FRRS refused the role switch: '.$reason.'.');
+        }
+
+        $data = $response->json('data');
+
+        if (! is_array($data) || ! isset($data['role_key'])) {
+            throw new \RuntimeException('FRRS role switch response was not usable.');
+        }
+
+        return [
+            'role_id' => (int) ($data['role_id'] ?? 0),
+            'role_key' => (string) $data['role_key'],
+        ];
+    }
+
+    /**
      * Read-only FRRS course master template listing (DEC-141).
      *
      * @return list<array<string, mixed>>

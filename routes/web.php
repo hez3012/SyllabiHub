@@ -6,6 +6,7 @@ use App\Http\Controllers\OversightController;
 use App\Http\Controllers\Poc\UmoPocController;
 use App\Http\Controllers\PublicCatalogueController;
 use App\Http\Controllers\RbacController;
+use App\Http\Controllers\SessionRoleController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,9 @@ Route::get('/auth/frrs/complete', [FrrsHandoffController::class, 'complete'])
     ->name('frrs.complete');
 
 Route::middleware('frrs.context')->group(function (): void {
+    Route::get('/session/roles', [SessionRoleController::class, 'index'])->name('session.roles');
+    Route::post('/session/switch-role', [SessionRoleController::class, 'switch'])->name('session.switch-role');
+
     Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
     Route::get('/modules/{module}', [ModuleController::class, 'show'])->name('modules.show');
 

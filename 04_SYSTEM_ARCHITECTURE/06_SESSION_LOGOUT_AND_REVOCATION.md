@@ -75,8 +75,19 @@ before activation succeeds; and an unrecoverable failure requires a fresh handof
 - A normal direct login to FRRS lands on the FRRS dashboard unless a valid SyllabiHub-initiated pending login transaction is present. The FRRS `Enter to SyllabiHub` sidebar action deliberately starts a new handoff and enters the SyllabiHub workspace directly.
 - Public catalogue access remains independent and requires no FRRS/SyllabiHub authenticated session.
 
-## FRRS-initiated logout and SyllabiHub revocation (approved direction)
+## In-app role switching (`DEC-178`)
 
+HAP and Director accounts may also hold a faculty role. The SyllabiHub top bar can
+switch between the roles assigned in FRRS without logging out:
+
+- The role list always comes from FRRS; SyllabiHub never hardcodes or grants a role.
+- FRRS rewrites `active_role_id` in its own session payload and moves the SyllabiHub
+  context row to the new role. That context is **not** revoked, so the session continues.
+- `Go back to FRRS` therefore lands on the role that was chosen inside SyllabiHub.
+- A role without a SyllabiHub profile, or one the account does not hold, is refused and
+  the current role is kept.
+
+## FRRS-initiated logout and SyllabiHub revocation (approved direction)
 When the user logs out of FRRS, FRRS must invalidate its own session and initiate an authenticated back-channel revocation notification to SyllabiHub for the associated authentication context(s). SyllabiHub must persist a durable revocation marker and invalidate all SyllabiHub sessions bound to that FRRS context. The SyllabiHub workspace must deny subsequent protected requests for the revoked context.
 
 SyllabiHub must also verify the linked FRRS context's current validity server-side on every protected request (or an equally strong mechanism explicitly approved after verification). Do not depend solely on a best-effort browser callback or cached role claims. **No positive result is cached:** the initial introspection cache lifetime is zero, so a revocation takes effect on the very next protected request. If FRRS cannot be reached or validity cannot be established, fail closed for authenticated workspace requests, with no grace window. Public catalogue requests remain available except when SyllabiHub's own Public Catalogue Maintenance is active.

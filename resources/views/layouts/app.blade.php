@@ -16,7 +16,7 @@
     <title>@yield('title', 'SyllabiHub')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body x-data="roleSwitcher(@js(route('session.roles')))">
     <div class="sh-shell">
         <aside class="sh-sidebar" aria-label="Primary navigation">
             <a class="sh-brand" href="{{ route('modules.index') }}">
@@ -55,6 +55,13 @@
                     <strong>@yield('heading', 'Workspace')</strong>
                 </div>
                 <div class="sh-row">
+                    @if($actor)
+                        <button class="sh-btn sh-btn-secondary sh-btn-sm" type="button" @click="load()">
+                            <i data-lucide="refresh-cw" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                            Switch role
+                        </button>
+                    @endif
+
                     <span class="sh-role-chip">
                         {{ $actor ? ucfirst($actor['role_key']).' (via FRRS)' : 'Role context pending' }}
                     </span>
@@ -68,5 +75,58 @@
             </main>
         </div>
     </div>
+
+    {{-- Switch role: the list always comes from FRRS --}}
+    @if($actor)
+        <div class="sh-modal-backdrop"
+             x-show="open" x-cloak
+             @keydown.escape.window="close()"
+             @click.self="close()"
+             role="dialog" aria-modal="true" aria-labelledby="switch-role-title">
+            <div class="sh-modal">
+                <div class="sh-modal-head">
+                    <div>
+                        <h2 class="sh-modal-title" id="switch-role-title">Switch role</h2>
+                        <div class="sh-modal-subtitle">
+                            Your FRRS account decides which roles are available.
+                        </div>
+                    </div>
+                    <button class="sh-icon-btn" type="button" @click="close()" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-modal-body sh-stack" style="gap: 10px;">
+                    <span class="sh-muted" style="font-size: 13px;" x-show="loading">Loading your roles…</span>
+
+                    <div class="sh-notice sh-notice-warning" style="margin: 0;" x-show="! loading && error" x-cloak>
+                        <div>
+                            <div class="sh-notice-title">Nothing to switch to</div>
+                            <div x-text="error"></div>
+                        </div>
+                    </div>
+
+                    <template x-for="role in roles" :key="role.role_id">
+                        <form method="POST" action="{{ route('session.switch-role') }}">
+                            @csrf
+                            <input type="hidden" name="role_id" :value="role.role_id">
+                            <button class="sh-role-option" type="submit" :disabled="role.active">
+                                <span x-text="role.label"></span>
+                                <span class="sh-badge sh-badge-success" x-show="role.active" x-cloak>Current</span>
+                            </button>
+                        </form>
+                    </template>
+
+                    <p class="sh-muted" style="font-size: 12px; margin: 0;">
+                        Switching also changes the role in FRRS, so going back keeps the same role.
+                    </p>
+                </div>
+
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-secondary" type="button" @click="close()">Close</button>
+                </div>
+            </div>
+        </div>
+    @endif
 </body>
 </html>

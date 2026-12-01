@@ -50,8 +50,7 @@ window.Alpine = Alpine;
  * Editor shell component: relays save requests into the iframe and keeps the
  * revision list in sync after a save.
  */
-window.workspaceEditor = (config) => ({
-    revisions: config.revisions ?? [],
+window.workspaceEditor = (config) => ({    revisions: config.revisions ?? [],
     saveState: '',
     collapsed: false,
 
@@ -98,6 +97,46 @@ window.workspaceEditor = (config) => ({
         } catch (error) {
             this.saveState = 'Could not refresh the revisions'
         }
+    },
+})
+
+/**
+ * Role switcher in the top bar. The roles always come from FRRS; the switch
+ * itself is a normal form POST so the profile changes on the next request.
+ */
+window.roleSwitcher = (rolesUrl) => ({
+    open: false,
+    loading: false,
+    error: '',
+    roles: [],
+
+    async load() {
+        this.open = true
+        this.loading = true
+        this.error = ''
+
+        try {
+            const response = await fetch(rolesUrl, { headers: { Accept: 'application/json' } })
+
+            if (!response.ok) {
+                throw new Error('status ' + response.status)
+            }
+
+            const data = await response.json()
+            this.roles = data.data || []
+
+            if (this.roles.length < 2) {
+                this.error = 'Your FRRS account has no other role to switch to.'
+            }
+        } catch (error) {
+            this.error = 'FRRS could not list your roles right now.'
+        } finally {
+            this.loading = false
+        }
+    },
+
+    close() {
+        this.open = false
     },
 })
 
