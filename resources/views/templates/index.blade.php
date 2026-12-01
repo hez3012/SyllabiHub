@@ -24,6 +24,7 @@
     $missingOfficial = $pairs->filter(
         fn ($group) => $group->where('official_slot', $officialSlot)->isEmpty()
     );
+    $pendingCount = $archived->where('readiness_status', '!=', $retiredStatus)->count();
 
     $canMoveTo = function ($package, string $target) use ($canManageReadiness, $canPublish, $canRetire, $readyStatus, $retiredStatus): bool {
         return match ($target) {
@@ -98,7 +99,11 @@
                             </div>
                             <div class="sh-empty-title">No official template stored yet.</div>
                             <div>
-                                @if($canSync)
+                                @if($pendingCount > 0)
+                                    {{ $pendingCount }} retrieved
+                                    {{ $pendingCount === 1 ? 'version is' : 'versions are' }} waiting below.
+                                    Use <strong>Set as official</strong> on one of them.
+                                @elseif($canSync)
                                     Retrieve the course templates from FRRS, then mark one official.
                                 @else
                                     A HAP administrator must retrieve and prepare the course templates.
@@ -116,27 +121,29 @@
             @endif
         </section>
 
-        <details class="sh-card">
-            <summary style="cursor: pointer; padding: var(--sh-space-4) var(--sh-space-5); display: flex; align-items: center; justify-content: space-between;">
-                <span class="sh-title-sm" style="font-size: 15px;">Archived and pending versions</span>
+        <section class="sh-stack" style="gap: var(--sh-space-4);">
+            <div class="sh-row" style="justify-content: space-between;">
+                <h2 class="sh-title-sm" style="font-size: 16px;">Pending and archived versions</h2>
                 <span class="sh-badge sh-badge-neutral">{{ $archived->count() }}</span>
-            </summary>
+            </div>
 
             @if($archived->isEmpty())
-                <div class="sh-card-body">
-                    <p class="sh-muted" style="font-size: 14px; margin: 0;">
-                        No archived versions. Older versions appear here after a newer one is marked official.
-                    </p>
-                </div>
-            @else
-                <div style="padding: var(--sh-space-4) var(--sh-space-5) var(--sh-space-5);">
-                    <div class="sh-card-grid">
-                        @foreach($archived as $package)
-                            @include('templates._card', ['package' => $package, 'showOfficialAction' => true])
-                        @endforeach
+                <div class="sh-card">
+                    <div class="sh-card-body">
+                        <p class="sh-muted" style="font-size: 14px; margin: 0;">
+                            No pending or archived versions. A retrieved template appears here until an
+                            admin marks it official, and an older official version appears here after a
+                            newer one replaces it.
+                        </p>
                     </div>
                 </div>
+            @else
+                <div class="sh-card-grid">
+                    @foreach($archived as $package)
+                        @include('templates._card', ['package' => $package, 'showOfficialAction' => true])
+                    @endforeach
+                </div>
             @endif
-        </details>
+        </section>
     </div>
 @endsection

@@ -680,7 +680,7 @@ a:hover {
 
 .sh-toast-stack {
     position: fixed;
-    top: var(--sh-space-5);
+    top: calc(var(--sh-header-height) + var(--sh-space-4));
     right: var(--sh-space-5);
     z-index: 1080;
     display: flex;

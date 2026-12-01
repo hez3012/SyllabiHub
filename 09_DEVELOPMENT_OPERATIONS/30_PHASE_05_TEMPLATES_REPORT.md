@@ -178,6 +178,24 @@ skipped and counted rather than failing the whole sync.
 | `vendor\bin\pint --test` | passed |
 | `npm run build` | passed |
 
+## Revision 3 — visibility fix (`2026-12-01`)
+
+The first live sync looked like it failed because the retrieved package was
+hidden inside a collapsed "Archived and pending versions" `<details>` block and
+the toast covered the retrieve button.
+
+| Change | Detail |
+|---|---|
+| Sections | "Official templates" and "Pending and archived versions" are both always visible; the pending grid is no longer collapsed |
+| Empty state | When an official template is missing but retrieved versions exist, the empty state says how many are waiting and points to **Set as official** |
+| Toast placement | The stack now sits below the top bar instead of over the page's top-right action |
+| Toast lifetime | Success 6s, warning 10s, error stays until dismissed — all dismissible with X |
+| Summary wording | "already up to date" replaces the confusing "unchanged" |
+
+Verified by rendering the page against the real development data: the
+`ACCO 013` card renders with the full file name, `Uploaded Dec 01, 2026`,
+`819.0 KB`, `BSBA-MM`, and a **Set as official** action.
+
 ## Known limitations
 
 - Template mapping (placeholders/regions), PDF preview and DOCX generation are

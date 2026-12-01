@@ -8,19 +8,19 @@
     $toasts = [];
 
     if (session('status')) {
-        $toasts[] = ['type' => 'success', 'message' => session('status'), 'auto' => true];
+        $toasts[] = ['type' => 'success', 'message' => session('status'), 'auto' => true, 'duration' => 6000];
     }
 
     if (session('warning')) {
-        $toasts[] = ['type' => 'warning', 'message' => session('warning'), 'auto' => false];
+        $toasts[] = ['type' => 'warning', 'message' => session('warning'), 'auto' => true, 'duration' => 10000];
     }
 
     if (session('error')) {
-        $toasts[] = ['type' => 'danger', 'message' => session('error'), 'auto' => false];
+        $toasts[] = ['type' => 'danger', 'message' => session('error'), 'auto' => false, 'duration' => 0];
     }
 
     if ($errors->any()) {
-        $toasts[] = ['type' => 'danger', 'message' => $errors->first(), 'auto' => false];
+        $toasts[] = ['type' => 'danger', 'message' => $errors->first(), 'auto' => false, 'duration' => 0];
     }
 
     $titles = [
@@ -36,8 +36,6 @@
         'danger' => 'circle-alert',
         'info' => 'info',
     ];
-
-    $duration = 6000;
 @endphp
 
 @if($toasts !== [])
@@ -48,7 +46,7 @@
                 role="{{ $toast['type'] === 'danger' ? 'alert' : 'status' }}"
                 x-data="{ open: true }"
                 @if($toast['auto'])
-                    x-init="setTimeout(() => { open = false }, {{ $duration }})"
+                    x-init="setTimeout(() => { open = false }, {{ $toast['duration'] }})"
                 @endif
                 x-show="open"
                 x-transition:enter="sh-toast-enter"
@@ -77,7 +75,7 @@
                 </button>
 
                 @if($toast['auto'])
-                    <div class="sh-toast-progress" style="animation-duration: {{ $duration }}ms;"></div>
+                    <div class="sh-toast-progress" style="animation-duration: {{ $toast['duration'] }}ms;"></div>
                 @endif
             </div>
         @endforeach

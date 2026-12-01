@@ -83,7 +83,7 @@ final class TemplateController extends Controller
         }
 
         $message = sprintf(
-            'Retrieved %d new, %d unchanged, %d unsupported format, %d source files missing in FRRS, %d program unresolved, %d failed.',
+            'Retrieved %d new, %d already up to date, %d unsupported format, %d source files missing in FRRS, %d program unresolved, %d failed.',
             $summary['created'],
             $summary['unchanged'],
             $summary['unsupported'],

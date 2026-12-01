@@ -324,7 +324,8 @@ class TemplateRetrievalTest extends TestCase
             ->assertSee('Uploaded')
             ->assertSee('Retrieved')
             ->assertSee('No official template yet')
-            ->assertSee('Archived and pending versions');
+            ->assertSee('Pending and archived versions')
+            ->assertSee('Set as official');
     }
 
     public function test_the_template_module_shell_links_to_the_template_page(): void
