@@ -203,63 +203,60 @@
          @click.self="open = false"
          role="dialog" aria-modal="true" aria-labelledby="push-title">
         <div class="sh-modal">
-            <div class="sh-modal-head">
-                <div>
-                    <h2 class="sh-modal-title" id="push-title">Send to FRRS as draft?</h2>
-                    <div class="sh-modal-subtitle">FRRS stores it as a draft, never as finalized.</div>
-                </div>
-                <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
-                    <i data-lucide="x" aria-hidden="true"></i>
-                </button>
-            </div>
+            <form method="POST" action="{{ route('workspace.push', $workspace) }}">
+                @csrf
 
-            <div class="sh-modal-body sh-stack" style="gap: 12px;">
-                <div class="sh-status-list">
-                    <div class="sh-status-row">
-                        <span>Course</span>
-                        <span class="sh-muted">{{ $workspace->course_code }}</span>
-                    </div>
-                    <div class="sh-status-row">
-                        <span>Program and section</span>
-                        <span class="sh-muted">{{ $workspace->program_key }}</span>
-                    </div>
-                    <div class="sh-status-row">
-                        <span>Revision to send</span>
-                        <span class="sh-muted">choose below</span>
-                    </div>
-                </div>
-
-                <div class="sh-stack" style="gap: 6px;">
-                    <label class="sh-label" for="push-revision">Revision</label>
-                    <select class="sh-select" id="push-revision" name="revision_id" required>
-                        @foreach($workspace->revisions as $revision)
-                            <option value="{{ $revision->id }}" @selected($workspace->current_revision_id === $revision->id)>
-                                {{ $revision->label() }} · {{ $revision->note ?: 'Saved' }}
-                                · {{ $revision->created_at?->format('M d, Y · g:i A') }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="sh-notice sh-notice-info" style="margin: 0;">
+                <div class="sh-modal-head">
                     <div>
-                        <div class="sh-notice-title">What happens next</div>
+                        <h2 class="sh-modal-title" id="push-title">Send to FRRS as draft?</h2>
+                        <div class="sh-modal-subtitle">FRRS stores it as a draft, never as finalized.</div>
+                    </div>
+                    <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                    <div class="sh-status-list">
+                        <div class="sh-status-row">
+                            <span>Course</span>
+                            <span class="sh-muted">{{ $workspace->course_code }}</span>
+                        </div>
+                        <div class="sh-status-row">
+                            <span>Program and section</span>
+                            <span class="sh-muted">{{ $workspace->program_key }}</span>
+                        </div>
+                    </div>
+
+                    <div class="sh-stack" style="gap: 6px;">
+                        <label class="sh-label" for="push-revision">Revision to send</label>
+                        <select class="sh-select" id="push-revision" name="revision_id" required>
+                            @foreach($workspace->revisions as $revision)
+                                <option value="{{ $revision->id }}" @selected($workspace->current_revision_id === $revision->id)>
+                                    {{ $revision->label() }} · {{ $revision->note ?: 'Saved' }}
+                                    · {{ $revision->created_at?->format('M d, Y · g:i A') }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="sh-notice sh-notice-info" style="margin: 0;">
                         <div>
-                            The saved revision is generated as a DOCX and sent to FRRS. It appears there as a
-                            <strong>draft</strong>. Finalizing stays in FRRS; once finalized and retrieved,
-                            the template becomes available for faculty.
+                            <div class="sh-notice-title">What happens next</div>
+                            <div>
+                                The chosen revision is generated as a DOCX and sent to FRRS. It appears there
+                                as a <strong>draft</strong>. Finalizing stays in FRRS; once finalized and
+                                retrieved, the template becomes available for faculty.
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="sh-modal-foot">
-                <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
-                <form method="POST" action="{{ route('workspace.push', $workspace) }}">
-                    @csrf
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
                     <button class="sh-btn sh-btn-primary" type="submit">Send as draft</button>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
     </div>
 @endsection

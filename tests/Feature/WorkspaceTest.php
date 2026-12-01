@@ -151,7 +151,11 @@ class WorkspaceTest extends TestCase
         $this->get("/workspace/{$workspace->id}/editor")
             ->assertOk()
             ->assertSee('workspace-frame')
-            ->assertSee('poc/umo-app/index.html');
+            ->assertSee('poc/umo-app/index.html')
+            ->assertSeeInOrder([
+                route('workspace.push', $workspace),
+                'name="revision_id"',
+            ]);
     }
 
     public function test_the_content_endpoint_returns_the_draft(): void
@@ -397,7 +401,7 @@ class WorkspaceTest extends TestCase
         $this->post("/workspace/{$workspace->id}/push", [
             'revision_id' => $workspace->current_revision_id,
         ])
-            ->assertRedirect()
+            ->assertRedirect('http://localhost:8000/course-syllabus-template')
             ->assertSessionHas('status');
 
         $this->assertDatabaseHas('syllabus_pushes', [
