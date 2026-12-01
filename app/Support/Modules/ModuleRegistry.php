@@ -82,6 +82,49 @@ final class ModuleRegistry
     }
 
     /**
+     * Modules the sidebar hides for a role. This is presentation only: access
+     * control still runs through the permission keys, so a hidden module keeps
+     * its routes and checks intact.
+     *
+     * @var array<string, list<string>>
+     */
+    public const NAV_HIDDEN = [
+        'faculty' => ['academic_oversight', 'user_permission', 'maintenance'],
+        'director' => ['syllabus_workspace', 'maintenance'],
+        'admin' => ['maintenance', 'academic_oversight'],
+        'superadmin' => ['syllabus_workspace', 'academic_oversight'],
+    ];
+
+    /**
+     * Modules the sidebar may show for this actor, in registry order.
+     *
+     * @param  array{issuer?: string, subject?: string, role_key?: string}  $actor
+     * @return array<string, array{label: string, icon: string, description: string, phase: string, keys: list<string>, status: string, route: string|null}>
+     */
+    public static function navModules(array $actor, PermissionEvaluator $permissions): array
+    {
+        $hidden = self::NAV_HIDDEN[(string) ($actor['role_key'] ?? '')] ?? [];
+
+        return array_filter(
+            self::MODULES,
+            function (array $definition, string $module) use ($actor, $permissions, $hidden): bool {
+                if (in_array($module, $hidden, true)) {
+                    return false;
+                }
+
+                foreach ($definition['keys'] as $key) {
+                    if ($permissions->allows($actor, $key)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    /**
      * Resolve the page a module link should open for this actor. A module can be
      * visible through an oversight key without granting its main page, so the
      * link falls back to the module overview instead of a 403.
@@ -123,20 +166,7 @@ final class ModuleRegistry
      */
     public static function landingFor(array $actor, PermissionEvaluator $permissions): string
     {
-        foreach (self::MODULES as $module => $definition) {
-            $visible = false;
-
-            foreach ($definition['keys'] as $key) {
-                if ($permissions->allows($actor, $key)) {
-                    $visible = true;
-                    break;
-                }
-            }
-
-            if (! $visible) {
-                continue;
-            }
-
+        foreach (self::navModules($actor, $permissions) as $module => $definition) {
             $url = self::urlFor($module, $actor, $permissions);
 
             if ($url !== route('modules.show', $module)) {

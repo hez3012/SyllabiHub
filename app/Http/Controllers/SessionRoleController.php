@@ -7,6 +7,8 @@ use App\Support\Audit\AuditService;
 use App\Support\Frrs\FrrsClient;
 use App\Support\Frrs\RoleDirectory;
 use App\Support\Http\ActorContext;
+use App\Support\Modules\ModuleRegistry;
+use App\Support\Rbac\PermissionEvaluator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +27,7 @@ final class SessionRoleController extends Controller
     public function __construct(
         private readonly FrrsClient $frrs,
         private readonly RoleDirectory $directory,
+        private readonly PermissionEvaluator $permissions,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -102,8 +105,14 @@ final class SessionRoleController extends Controller
             resourceRef: (string) $context->id,
         );
 
+        // Land on the new role's home page, never on the module overview.
+        $landing = ModuleRegistry::landingFor(
+            [...$actor, 'role_key' => $result['role_key']],
+            $this->permissions,
+        );
+
         return redirect()
-            ->route('modules.index')
+            ->to($landing)
             ->with('status', 'You are now using SyllabiHub as '.ucfirst($result['role_key']).'.');
     }
 }

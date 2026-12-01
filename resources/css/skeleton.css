@@ -70,7 +70,7 @@ a:hover { color: var(--brand-800); }
    is taller than the sticky sidebar can never show a light gap underneath it. */
 @media (min-width: 961px) {
     .sh-shell {
-        background-image: var(--sh-sidebar-gradient);
+        background-image: linear-gradient(var(--brand-900), var(--brand-900));
         background-repeat: no-repeat;
         background-position: left top;
         background-size: var(--sh-sidebar-width) 100%;
@@ -78,7 +78,7 @@ a:hover { color: var(--brand-800); }
 }
 
 /* --------------------------------------------------------------------------
-   Sidebar — deep red, grain, white type
+   Sidebar — one flat brand colour, painted full height by the shell.
    -------------------------------------------------------------------------- */
 
 .sh-sidebar {
@@ -87,33 +87,10 @@ a:hover { color: var(--brand-800); }
     flex-direction: column;
     gap: 22px;
     padding: 22px 18px 24px;
-    background: var(--sh-sidebar-gradient);
+    background: transparent;
     color: #ffffff;
     overflow: hidden;
     isolation: isolate;
-}
-
-.sh-sidebar::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: var(--sh-grain);
-    background-size: 140px 140px;
-    opacity: 0.16;
-    mix-blend-mode: overlay;
-    pointer-events: none;
-    z-index: -1;
-}
-
-.sh-sidebar::after {
-    content: "";
-    position: absolute;
-    inset: auto -30% -40% -30%;
-    height: 380px;
-    background: radial-gradient(closest-side, rgba(214, 64, 76, 0.55), transparent 72%);
-    filter: blur(10px);
-    pointer-events: none;
-    z-index: -1;
 }
 
 .sh-brand {
@@ -208,11 +185,9 @@ a:hover { color: var(--brand-800); }
     box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
 }
 
-.sh-sidebar-foot {
-    margin-top: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+.sh-sidebar .sh-sidebar-ghost {
+    margin-top: 8px;
+    width: 100%;
 }
 
 .sh-sidebar-ghost {
@@ -1193,6 +1168,7 @@ a:hover { color: var(--brand-800); }
     .sh-sidebar {
         flex: 0 0 auto;
         width: 100%;
+        background: var(--brand-900);
         flex-direction: row;
         align-items: center;
         gap: 14px;

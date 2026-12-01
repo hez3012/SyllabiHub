@@ -75,7 +75,7 @@ class RoleSwitchTest extends TestCase
         $context = $this->actingAsRole('director');
 
         $this->post('/session/switch-role', ['role_id' => 1])
-            ->assertRedirect(route('modules.index'))
+            ->assertRedirect(route('workspace.index'))
             ->assertSessionHas('status');
 
         $this->assertSame('faculty', $context->fresh()->role_key);

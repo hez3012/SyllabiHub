@@ -8,10 +8,7 @@
     $switchRoles = $actor !== null ? app(\App\Support\Frrs\RoleDirectory::class)->for($actor) : [];
     $canSwitchRole = $actor !== null && app(\App\Support\Frrs\RoleDirectory::class)->canSwitch($switchRoles);
 
-    $navModules = collect(\App\Support\Modules\ModuleRegistry::MODULES)->filter(
-        fn (array $module): bool => $actor !== null
-            && collect($module['keys'])->contains(fn (string $key): bool => $permissions->allows($actor, $key))
-    );
+    $navModules = \App\Support\Modules\ModuleRegistry::navModules($actor ?? [], $permissions);
 
     $currentUrl = url()->current();
 
@@ -58,14 +55,12 @@
                         {{ $module['label'] }}
                     </a>
                 @endforeach
-            </nav>
 
-            <div class="sh-sidebar-foot">
                 <a class="sh-sidebar-ghost" href="{{ route('frrs.back') }}">
                     <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
                     Go back to FRRS
                 </a>
-            </div>
+            </nav>
         </aside>
 
         <div>
