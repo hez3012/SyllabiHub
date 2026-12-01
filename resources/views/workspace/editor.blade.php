@@ -224,9 +224,21 @@
                         <span class="sh-muted">{{ $workspace->program_key }}</span>
                     </div>
                     <div class="sh-status-row">
-                        <span>Revision</span>
-                        <span class="sh-muted">v{{ $workspace->currentRevision?->revision_no ?? 0 }}</span>
+                        <span>Revision to send</span>
+                        <span class="sh-muted">choose below</span>
                     </div>
+                </div>
+
+                <div class="sh-stack" style="gap: 6px;">
+                    <label class="sh-label" for="push-revision">Revision</label>
+                    <select class="sh-select" id="push-revision" name="revision_id" required>
+                        @foreach($workspace->revisions as $revision)
+                            <option value="{{ $revision->id }}" @selected($workspace->current_revision_id === $revision->id)>
+                                {{ $revision->label() }} · {{ $revision->note ?: 'Saved' }}
+                                · {{ $revision->created_at?->format('M d, Y · g:i A') }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="sh-notice sh-notice-info" style="margin: 0;">

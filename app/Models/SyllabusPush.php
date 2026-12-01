@@ -16,6 +16,8 @@ class SyllabusPush extends Model
 
     public const STATUS_FAILED = 'failed';
 
+    public const STATUS_REMOVED = 'removed';
+
     protected $fillable = [
         'workspace_id',
         'revision_id',

@@ -34,7 +34,9 @@
                         Open editor
                     </a>
 
-                    @if($workspace->status === 'archived')
+                    @if($workspace->status === 'sent')
+                        <span class="sh-workspace-meta">Sent to FRRS · manage it there</span>
+                    @elseif($workspace->status === 'archived')
                         <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
                             @csrf
                             <button class="sh-btn sh-btn-secondary sh-btn-sm" type="submit">Restore</button>

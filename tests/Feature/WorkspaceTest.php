@@ -12,6 +12,7 @@ use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
 use App\Support\Syllabus\SyllabusWorkspaceService;
+use App\Support\Templates\TemplateRetrievalService;
 use Database\Seeders\RbacPermissionSeeder;
 use Database\Seeders\SyllabusPresetSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,7 +51,7 @@ class WorkspaceTest extends TestCase
                 ], 201);
             }
 
-            return Http::response(['data' => [], 'courses' => []], 200);
+            return Http::response(['data' => [], 'courses' => [], 'syllabi' => []], 200);
         });
     }
 
@@ -393,7 +394,9 @@ class WorkspaceTest extends TestCase
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
-        $this->post("/workspace/{$workspace->id}/push")
+        $this->post("/workspace/{$workspace->id}/push", [
+            'revision_id' => $workspace->current_revision_id,
+        ])
             ->assertRedirect()
             ->assertSessionHas('status');
 
@@ -435,6 +438,54 @@ class WorkspaceTest extends TestCase
         $this->actingAsRole('faculty');
 
         $this->post("/workspace/{$workspace->id}/push")->assertForbidden();
+    }
+
+    public function test_a_sent_workspace_cannot_be_archived_or_deleted(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Sent workspace');
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update(['status' => SyllabusWorkspace::STATUS_SENT]);
+
+        $this->post("/workspace/{$workspace->id}/archive")->assertSessionHas('error');
+        $this->assertSame(SyllabusWorkspace::STATUS_SENT, $workspace->fresh()->status);
+
+        $this->delete("/workspace/{$workspace->id}")->assertSessionHas('error');
+        $this->assertSame(1, SyllabusWorkspace::count());
+    }
+
+    public function test_a_deleted_frrs_draft_returns_the_workspace_to_draft(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Removed in FRRS');
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update(['status' => SyllabusWorkspace::STATUS_SENT]);
+
+        SyllabusPush::create([
+            'workspace_id' => $workspace->id,
+            'revision_id' => $workspace->current_revision_id,
+            'course_code' => 'COMP 001',
+            'program_key' => 'BSIT 3-1',
+            'frrs_program_id' => 1,
+            'status' => SyllabusPush::STATUS_SUCCEEDED,
+            'frrs_syllabus_id' => 501,
+            'actor_issuer' => 'http://localhost:8000',
+            'actor_subject' => '88',
+            'actor_role' => 'admin',
+        ]);
+
+        app(TemplateRetrievalService::class)->sync([
+            'issuer' => 'http://localhost:8000',
+            'subject' => '88',
+            'role_key' => 'admin',
+        ]);
+
+        $this->assertSame(SyllabusWorkspace::STATUS_DRAFT, $workspace->fresh()->status);
+        $this->assertDatabaseHas('syllabus_pushes', [
+            'workspace_id' => $workspace->id,
+            'status' => SyllabusPush::STATUS_REMOVED,
+        ]);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_PUSH_REMOVED_IN_FRRS']);
     }
 
     public function test_faculty_cannot_use_the_editor_endpoints(): void

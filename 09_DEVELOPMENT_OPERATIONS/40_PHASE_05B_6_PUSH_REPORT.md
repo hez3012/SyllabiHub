@@ -42,6 +42,17 @@ credentials but no file.
 | Push UI | **Send to FRRS** in the editor sidebar with a confirmation modal explaining that FRRS stores a draft |
 | Failure handling | A failed push is recorded with its error and the workspace stays editable |
 
+## Fixes after owner review (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| The course dropdown was clumsy | Replaced with a **searchable input**: type at least 3 characters and matching FRRS courses, programs and sections appear as suggestions. Choosing one fills the binding and the title. |
+| The draft did not appear in the FRRS table | The FRRS table groups files by faculty, so a draft with `faculty_id = null` had no row. The push now resolves the **faculty scheduled** for that course, program and section and attaches the draft to them; the response echoes the faculty id. |
+| No way to choose which revision is sent | The confirmation modal lists every revision; `revision_id` is required and the DOCX is generated from that revision, not the live draft. |
+| After sending, the user stayed in SyllabiHub | A successful push now **redirects to the FRRS Course Syllabus Template screen**. |
+| A sent workspace could still be archived or deleted | Both actions are blocked with a clear message while the status is **Sent to FRRS**; the UI hides them and shows “Locked in FRRS”. |
+| Deleting the draft in FRRS left the workspace stuck at Sent | The FRRS listing now returns every `course_syllabi` id. On retrieval, a push whose FRRS row has disappeared is marked **removed**, and its workspace returns to **Draft** (audited). |
+
 ## Evidence
 
 | Check | Command | Result |

@@ -397,6 +397,7 @@
                                 'unsupported' => ['Needs DOCX', 'sh-badge-danger'],
                                 'missing' => ['Unavailable', 'sh-badge-warning'],
                                 'removed' => ['Removed', 'sh-badge-warning'],
+                                'push_removed' => ['Push removed', 'sh-badge-warning'],
                                 'failed' => ['Failed', 'sh-badge-danger'],
                             ] as $key => $chip)
                                 <span class="sh-badge {{ $chip[1] }}">

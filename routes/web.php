@@ -74,6 +74,9 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/workspace/{workspace}/push', [WorkspaceController::class, 'push'])
         ->middleware('frrs.permission:syllabus_authoring.push')
         ->name('workspace.push');
+    Route::get('/workspace-offerings', [WorkspaceController::class, 'offeringsSearch'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.offerings');
 
     Route::get('/templates', [TemplateController::class, 'index'])
         ->middleware('frrs.permission:templates.readiness.manage')

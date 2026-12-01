@@ -76,6 +76,29 @@ final class WorkspaceController extends Controller
         ]);
     }
 
+    public function offeringsSearch(Request $request): JsonResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+
+        $term = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($term) < 3) {
+            return response()->json(['data' => []]);
+        }
+
+        [$offerings] = $this->offerings();
+        $needle = mb_strtolower($term);
+
+        $matches = array_values(array_filter(
+            $offerings,
+            static fn (array $offering): bool => str_contains(mb_strtolower($offering['label']), $needle)
+        ));
+
+        return response()->json(['data' => array_slice($matches, 0, 12)]);
+    }
+
     /**
      * Flat list of FRRS courses with their program, year and section offerings.
      *
@@ -209,14 +232,18 @@ final class WorkspaceController extends Controller
             return back()->with('error', 'This workspace is not bound to an FRRS course and program.');
         }
 
-        $revision = $workspace->currentRevision;
+        $data = $request->validate([
+            'revision_id' => ['required', 'integer'],
+        ]);
+
+        $revision = $workspace->revisions()->find($data['revision_id']);
 
         if (! $revision) {
-            return back()->with('error', 'Save a revision before sending it to FRRS.');
+            return back()->with('error', 'That revision does not belong to this workspace.');
         }
 
         $header = $workspace->preset?->headerText() ?? 'PUP-TAGUIG - COURSE SYLLABUS';
-        $path = (new SyllabusDocxBuilder)->build($workspace->editorContent(), $header);
+        $path = (new SyllabusDocxBuilder)->build((string) $revision->content, $header);
         $name = (Str::slug($workspace->title, '-') ?: 'course-syllabus').'.docx';
         $checksum = hash_file('sha256', $path);
 
@@ -260,10 +287,9 @@ final class WorkspaceController extends Controller
                 resourceRef: (string) $workspace->id,
             );
 
-            return back()->with(
-                'status',
-                'Sent to FRRS as draft #'.($result['syllabus_id'] ?? '?').'. Finalize it in FRRS to make it official.'
-            );
+            return redirect()
+                ->away(rtrim((string) config('services.frrs.base_url'), '/').'/course-syllabus-template')
+                ->with('status', 'Sent to FRRS as draft #'.($result['syllabus_id'] ?? '?').'.');
         } catch (\Throwable $exception) {
             $push->update([
                 'status' => SyllabusPush::STATUS_FAILED,
@@ -521,6 +547,10 @@ final class WorkspaceController extends Controller
         abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
         abort_unless($this->owned($workspace, $actor), 404);
 
+        if ($workspace->status === SyllabusWorkspace::STATUS_SENT) {
+            return back()->with('error', 'This workspace was sent to FRRS and cannot be deleted here.');
+        }
+
         $title = $workspace->title;
         $revisionCount = $workspace->revisions()->count();
 
@@ -558,6 +588,10 @@ final class WorkspaceController extends Controller
         abort_unless($actor, 403);
         abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
         abort_unless($this->owned($workspace, $actor), 404);
+
+        if ($workspace->status === SyllabusWorkspace::STATUS_SENT) {
+            return back()->with('error', 'This workspace was sent to FRRS. Manage it in FRRS.');
+        }
 
         $workspace->update(['status' => $status]);
 

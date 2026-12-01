@@ -27,25 +27,45 @@
             deleteUrl: '',
             deleteTitle: '',
             title: '',
-            offeringKey: '',
-            courseCode: '',
-            programKey: '',
-            frrsCourseId: '',
-            frrsProgramId: '',
-            frrsSectionId: '',
-            syncOffering(el) {
-                const option = el.selectedOptions[0];
-                const hasValue = option && option.value;
+            query: '',
+            suggestions: [],
+            searching: false,
+            chosen: null,
+            async searchOfferings() {
+                const term = this.query.trim();
 
-                this.courseCode = hasValue ? (option.dataset.courseCode || '') : '';
-                this.programKey = hasValue ? (option.dataset.programKey || '') : '';
-                this.frrsCourseId = hasValue ? (option.dataset.courseId || '') : '';
-                this.frrsProgramId = hasValue ? (option.dataset.programId || '') : '';
-                this.frrsSectionId = hasValue ? (option.dataset.sectionId || '') : '';
-
-                if (hasValue && this.title.trim() === '') {
-                    this.title = this.courseCode + ' Course Syllabus';
+                if (term.length < 3) {
+                    this.suggestions = [];
+                    return;
                 }
+
+                this.searching = true;
+
+                try {
+                    const response = await fetch('{{ route('workspace.offerings') }}?q=' + encodeURIComponent(term), {
+                        headers: { Accept: 'application/json' },
+                    });
+                    const data = await response.json();
+                    this.suggestions = data.data || [];
+                } catch (error) {
+                    this.suggestions = [];
+                } finally {
+                    this.searching = false;
+                }
+            },
+            chooseOffering(offering) {
+                this.chosen = offering;
+                this.query = offering.label;
+                this.suggestions = [];
+
+                if (this.title.trim() === '') {
+                    this.title = offering.course_code + ' Course Syllabus';
+                }
+            },
+            clearOffering() {
+                this.chosen = null;
+                this.query = '';
+                this.suggestions = [];
             },
             openPreview(url, title) {
                 this.previewUrl = url;
@@ -220,31 +240,37 @@
                                         </a>
 
                                         @if($canManage)
-                                            @if($workspace->status === 'archived')
-                                                <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
-                                                    @csrf
-                                                    <button class="sh-action-btn" type="submit">
-                                                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                                                        Restore
-                                                    </button>
-                                                </form>
+                                            @if($workspace->status === 'sent')
+                                                <span class="sh-cell-note" style="white-space: nowrap;">
+                                                    Locked in FRRS
+                                                </span>
                                             @else
-                                                <form method="POST" action="{{ route('workspace.archive', $workspace) }}">
-                                                    @csrf
-                                                    <button class="sh-action-btn" type="submit">
-                                                        <i data-lucide="archive" aria-hidden="true"></i>
-                                                        Archive
-                                                    </button>
-                                                </form>
-                                            @endif
+                                                @if($workspace->status === 'archived')
+                                                    <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
+                                                        @csrf
+                                                        <button class="sh-action-btn" type="submit">
+                                                            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                                            Restore
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <form method="POST" action="{{ route('workspace.archive', $workspace) }}">
+                                                        @csrf
+                                                        <button class="sh-action-btn" type="submit">
+                                                            <i data-lucide="archive" aria-hidden="true"></i>
+                                                            Archive
+                                                        </button>
+                                                    </form>
+                                                @endif
 
-                                            <button class="sh-action-btn sh-action-btn-danger" type="button"
-                                                    data-url="{{ route('workspace.destroy', $workspace) }}"
-                                                    data-title="{{ $workspace->title }} · {{ $workspace->revisions_count }} revisions"
-                                                    @click="confirmDelete($el.dataset.url, $el.dataset.title)">
-                                                <i data-lucide="trash-2" aria-hidden="true"></i>
-                                                Delete
-                                            </button>
+                                                <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                                        data-url="{{ route('workspace.destroy', $workspace) }}"
+                                                        data-title="{{ $workspace->title }} · {{ $workspace->revisions_count }} revisions"
+                                                        @click="confirmDelete($el.dataset.url, $el.dataset.title)">
+                                                    <i data-lucide="trash-2" aria-hidden="true"></i>
+                                                    Delete
+                                                </button>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>
@@ -364,36 +390,59 @@
                         @endif
 
                         <label class="sh-label" for="ws-offering">Course, program and section</label>
-                        <select class="sh-select" id="ws-offering" x-model="offeringKey" @change="syncOffering($el)"
-                                @disabled(! $frrsOnline)>
-                            <option value="">Choose from FRRS…</option>
-                            @foreach($offerings as $offering)
-                                <option value="{{ $offering['key'] }}"
-                                        data-course-id="{{ $offering['course_id'] }}"
-                                        data-course-code="{{ $offering['course_code'] }}"
-                                        data-program-id="{{ $offering['program_id'] }}"
-                                        data-section-id="{{ $offering['section_id'] }}"
-                                        data-program-key="{{ $offering['program_key'] }}">
-                                    {{ $offering['label'] }}
-                                </option>
-                            @endforeach
-                        </select>
+
+                        <div class="sh-combobox">
+                            <div class="sh-combobox-input">
+                                <i data-lucide="search" aria-hidden="true"></i>
+                                <input class="sh-input" id="ws-offering" type="text" x-model="query"
+                                       @input.debounce.300ms="searchOfferings"
+                                       @disabled(! $frrsOnline)
+                                       autocomplete="off"
+                                       placeholder="Type at least 3 characters, e.g. INTE 403 or BSIT">
+
+                                <button v-show="chosen" class="sh-combobox-clear" type="button"
+                                        @click="clearOffering" aria-label="Clear selection">×</button>
+
+                                <span v-show="searching" class="sh-combobox-hint">Searching…</span>
+                            </div>
+
+                            <ul class="sh-combobox-list" x-show="suggestions.length > 0" x-cloak>
+                                <template x-for="offering in suggestions" :key="offering.key">
+                                    <li>
+                                        <button type="button" class="sh-combobox-option" @click="chooseOffering(offering)">
+                                            <span class="sh-combobox-code" x-text="offering.course_code"></span>
+                                            <span class="sh-combobox-meta" x-text="offering.program_key + ' · ' + offering.course_subject"></span>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+
+                            <div class="sh-combobox-empty" x-show="query.trim().length >= 3 && ! searching && suggestions.length === 0" x-cloak>
+                                No FRRS course matches “<span x-text="query"></span>”.
+                            </div>
+                        </div>
+
+                        <div v-show="chosen" class="sh-combobox-selected">
+                            <span class="sh-badge sh-badge-brand" x-text="chosen?.course_code"></span>
+                            <span class="sh-muted" x-text="chosen?.program_key"></span>
+                            <span class="sh-muted" x-text="chosen?.course_subject"></span>
+                        </div>
 
                         <label class="sh-label" for="ws-title">Title</label>
                         <input class="sh-input" id="ws-title" name="title" x-model="title" required maxlength="200"
                                placeholder="e.g. INTE 403 Course Syllabus">
 
-                        <input type="hidden" name="course_code" :value="courseCode">
-                        <input type="hidden" name="program_key" :value="programKey">
-                        <input type="hidden" name="frrs_course_id" :value="frrsCourseId">
-                        <input type="hidden" name="frrs_program_id" :value="frrsProgramId">
-                        <input type="hidden" name="frrs_section_id" :value="frrsSectionId">
+                        <input type="hidden" name="course_code" :value="chosen?.course_code || ''">
+                        <input type="hidden" name="program_key" :value="chosen?.program_key || ''">
+                        <input type="hidden" name="frrs_course_id" :value="chosen?.course_id || ''">
+                        <input type="hidden" name="frrs_program_id" :value="chosen?.program_id || ''">
+                        <input type="hidden" name="frrs_section_id" :value="chosen?.section_id || ''">
                     </div>
 
                     <div class="sh-modal-foot">
                         <button class="sh-btn sh-btn-secondary" type="button" @click="showCreate = false">Cancel</button>
                         <button class="sh-btn sh-btn-primary" type="submit"
-                                :disabled="! frrsCourseId || ! frrsProgramId || title.trim() === ''">
+                                :disabled="! chosen || title.trim() === ''">
                             Create workspace
                         </button>
                     </div>

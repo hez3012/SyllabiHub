@@ -217,6 +217,7 @@ final class TemplateController extends Controller
             'unsupported' => $summary['unsupported'],
             'missing' => $summary['missing'],
             'removed' => $summary['removed'],
+            'push_removed' => $summary['push_removed'],
             'failed' => $summary['failed'],
         ]);
         session()->flash('retrieval_open', true);
