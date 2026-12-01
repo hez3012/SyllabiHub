@@ -25,7 +25,7 @@ final class TemplateRetrievalService
 
     /**
      * @param  array{issuer: string, subject: string, role_key: string}  $actor
-     * @return array{created: int, unchanged: int, unsupported: int, failed: int, unresolved: int, errors: list<string>}
+     * @return array{created: int, unchanged: int, unsupported: int, missing: int, failed: int, unresolved: int, errors: list<string>}
      */
     public function sync(array $actor): array
     {
@@ -33,6 +33,7 @@ final class TemplateRetrievalService
             'created' => 0,
             'unchanged' => 0,
             'unsupported' => 0,
+            'missing' => 0,
             'failed' => 0,
             'unresolved' => 0,
             'errors' => [],
@@ -59,6 +60,7 @@ final class TemplateRetrievalService
                 'created' => $summary['created'],
                 'unchanged' => $summary['unchanged'],
                 'unsupported' => $summary['unsupported'],
+                'missing' => $summary['missing'],
                 'failed' => $summary['failed'],
                 'unresolved' => $summary['unresolved'],
             ],
@@ -83,7 +85,19 @@ final class TemplateRetrievalService
             throw new \RuntimeException('FRRS returned a course without id or code.');
         }
 
-        $bytes = $this->frrs->courseTemplateFile($courseId);
+        if (($source['file_available'] ?? true) === false) {
+            $summary['missing']++;
+
+            return;
+        }
+
+        $sourceKind = (string) ($source['source'] ?? TemplatePackage::SOURCE_COURSE_LEVEL);
+        $sourceSyllabusId = (int) ($source['syllabus_id'] ?? 0);
+
+        $bytes = $this->frrs->courseTemplateFile(
+            $courseId,
+            $sourceSyllabusId > 0 ? $sourceSyllabusId : null,
+        );
 
         if ($bytes === '') {
             throw new \RuntimeException('FRRS returned an empty template file.');
@@ -147,6 +161,8 @@ final class TemplateRetrievalService
                 'program_code' => $programCode !== '' ? $programCode : null,
                 'program_title' => $program['program_title'] ?? null,
                 'program_key' => $programKey,
+                'source_kind' => $sourceKind,
+                'source_syllabus_id' => $sourceSyllabusId > 0 ? $sourceSyllabusId : null,
                 'file_name' => $fileName,
                 'file_extension' => $extension,
                 'stored_path' => $storedPath,

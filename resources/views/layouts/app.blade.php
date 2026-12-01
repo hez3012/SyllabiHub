@@ -63,23 +63,7 @@
             </header>
 
             <main class="sh-content">
-                @if(session('status'))
-                    <div class="sh-notice sh-notice-success" style="margin-bottom: 16px;">
-                        <div>
-                            <div class="sh-notice-title">Saved</div>
-                            <div>{{ session('status') }}</div>
-                        </div>
-                    </div>
-                @endif
-
-                @if($errors->any())
-                    <div class="sh-notice sh-notice-danger" style="margin-bottom: 16px;">
-                        <div>
-                            <div class="sh-notice-title">Action not completed</div>
-                            <div>{{ $errors->first() }}</div>
-                        </div>
-                    </div>
-                @endif
+                @include('components.toast')
 
                 @yield('content')
             </main>

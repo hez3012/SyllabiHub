@@ -32,6 +32,11 @@ import {
     History,
     CheckCircle2,
     XCircle,
+    RefreshCw,
+    Folder,
+    CalendarDays,
+    FileCheck2,
+    Loader2,
 } from 'lucide';
 
 window.bootstrap = bootstrap;
@@ -71,5 +76,10 @@ createIcons({
         History,
         CheckCircle2,
         XCircle,
+        RefreshCw,
+        Folder,
+        CalendarDays,
+        FileCheck2,
+        Loader2,
     },
 });

@@ -673,3 +673,246 @@ a:hover {
         padding-right: var(--sh-space-4);
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Toast notifications (top-right, auto-dismiss with a countdown bar)
+   --------------------------------------------------------------------------- */
+
+.sh-toast-stack {
+    position: fixed;
+    top: var(--sh-space-5);
+    right: var(--sh-space-5);
+    z-index: 1080;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sh-space-3);
+    width: min(400px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.sh-toast {
+    position: relative;
+    display: flex;
+    gap: var(--sh-space-3);
+    align-items: flex-start;
+    padding: var(--sh-space-4) var(--sh-space-4) calc(var(--sh-space-4) + 4px);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-border);
+    border-left: 4px solid var(--sh-info);
+    border-radius: var(--sh-radius-md);
+    box-shadow: var(--sh-shadow-lg);
+    overflow: hidden;
+    pointer-events: auto;
+}
+
+.sh-toast-success { border-left-color: var(--sh-success); }
+.sh-toast-danger { border-left-color: var(--sh-danger); }
+.sh-toast-warning { border-left-color: var(--sh-warning); }
+.sh-toast-info { border-left-color: var(--sh-info); }
+
+.sh-toast-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    color: var(--sh-info);
+}
+
+.sh-toast-success .sh-toast-icon { color: var(--sh-success); }
+.sh-toast-danger .sh-toast-icon { color: var(--sh-danger); }
+.sh-toast-warning .sh-toast-icon { color: var(--sh-warning); }
+
+.sh-toast-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.sh-toast-title {
+    font-family: var(--sh-font-heading);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sh-ink-900);
+    line-height: 1.3;
+}
+
+.sh-toast-message {
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sh-ink-500);
+    overflow-wrap: anywhere;
+}
+
+.sh-toast-close {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--sh-radius-sm);
+    background: transparent;
+    color: var(--sh-ink-400);
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+.sh-toast-close:hover {
+    background: var(--sh-surface-muted);
+    color: var(--sh-ink-700);
+}
+
+.sh-toast-close:focus-visible {
+    outline: none;
+    box-shadow: var(--sh-focus);
+}
+
+.sh-toast-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    transform-origin: left center;
+    animation-name: sh-toast-countdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+    background: var(--sh-success);
+    opacity: 0.5;
+}
+
+.sh-toast-warning .sh-toast-progress { background: var(--sh-warning); }
+.sh-toast-info .sh-toast-progress { background: var(--sh-info); }
+.sh-toast-danger .sh-toast-progress { background: var(--sh-danger); }
+
+@keyframes sh-toast-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+.sh-toast-enter { transition: opacity 180ms ease, transform 180ms ease; }
+.sh-toast-enter-start { opacity: 0; transform: translateY(-10px) scale(0.98); }
+.sh-toast-enter-end { opacity: 1; transform: translateY(0) scale(1); }
+.sh-toast-leave { transition: opacity 150ms ease, transform 150ms ease; }
+.sh-toast-leave-start { opacity: 1; transform: translateY(0) scale(1); }
+.sh-toast-leave-end { opacity: 0; transform: translateY(-8px) scale(0.98); }
+
+@media (max-width: 576px) {
+    .sh-toast-stack {
+        top: var(--sh-space-3);
+        right: var(--sh-space-3);
+        left: var(--sh-space-3);
+        width: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sh-toast-progress { animation: none; opacity: 0.25; }
+    .sh-toast-enter,
+    .sh-toast-leave { transition: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   File chip and card grid (template snapshots)
+   --------------------------------------------------------------------------- */
+
+.sh-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--sh-space-4);
+}
+
+.sh-file {
+    display: flex;
+    gap: var(--sh-space-3);
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.sh-file-icon {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--sh-radius-sm);
+    background: var(--sh-red-50);
+    color: var(--sh-red-700);
+    border: 1px solid var(--sh-border);
+}
+
+.sh-file-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.sh-file-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--sh-ink-900);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.sh-file-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--sh-ink-500);
+}
+
+.sh-file-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sh-package-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sh-space-3);
+    padding: var(--sh-space-4);
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-md);
+    box-shadow: var(--sh-shadow-sm);
+}
+
+.sh-package-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sh-space-3);
+}
+
+.sh-package-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: var(--sh-space-3);
+    border-top: 1px dashed var(--sh-border);
+}
+
+.sh-package-actions .sh-btn {
+    width: 100%;
+    justify-content: flex-start;
+}
+
+.sh-package-actions form {
+    width: 100%;
+}
+
+.sh-file-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.sh-file-meta svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+}

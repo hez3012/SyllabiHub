@@ -130,3 +130,4 @@ local and do not establish production identity, institutional approval or retent
 | LOG-036 | DEC-139 | 2026-12-01 | FRRS template upload semantics and accepted file types remain unchanged; SyllabiHub handles non-DOCX templates with an explicit unsupported-format state. |
 | LOG-037 | DEC-140 | 2026-12-01 | Phase 12 visual direction set: dark public landing, light institutional authenticated app, WCAG 2.2 AA for both. |
 | LOG-038 | DEC-141 | 2026-12-01 | Exact Phase 5 FRRS contract approved: two read-only GET routes, new template controller and one visibility change; no schema or upload behavior change. |
+| LOG-039 | DEC-142 | 2026-12-01 | Template source defined as course-level first with a finalized per-program fallback; draft files are never exposed and unavailable sources are skipped, not failed. |

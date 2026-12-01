@@ -37,7 +37,7 @@
 @section('content')
     <div class="sh-stack" style="gap: var(--sh-space-6);">
         <div class="sh-row" style="justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
-            <div class="sh-stack" style="max-width: 640px; gap: 8px;">
+            <div class="sh-stack" style="max-width: 620px; gap: 8px;">
                 <span class="sh-eyebrow">Template and document management</span>
                 <h1 class="sh-title-sm" style="font-size: 22px;">Course templates</h1>
                 <p class="sh-muted" style="font-size: 14px;">
@@ -47,11 +47,13 @@
             </div>
 
             @if($canSync)
-                <form method="POST" action="{{ route('templates.sync') }}">
+                <form method="POST" action="{{ route('templates.sync') }}"
+                      x-data="{ busy: false }"
+                      @submit="busy = true">
                     @csrf
-                    <button class="sh-btn sh-btn-primary" type="submit">
+                    <button class="sh-btn sh-btn-primary" type="submit" :disabled="busy" x-bind:aria-busy="busy">
                         <i data-lucide="refresh-cw" style="width: 16px; height: 16px;" aria-hidden="true"></i>
-                        Retrieve from FRRS
+                        <span x-text="busy ? 'Retrieving…' : 'Retrieve from FRRS'">Retrieve from FRRS</span>
                     </button>
                 </form>
             @endif
@@ -59,11 +61,11 @@
 
         <div class="sh-notice sh-notice-info">
             <div>
-                <div class="sh-notice-title">FRRS remains authoritative</div>
+                <div class="sh-notice-title">Where SyllabiHub gets the file</div>
                 <div>
-                    A SyllabiHub readiness status never changes FRRS's official template status.
-                    Only a <strong>.docx</strong> source can be prepared and marked Ready for Faculty Use.
-                    PDF and DOC templates stay archived as unsupported format.
+                    A course-level template file is used first. When a course has none, SyllabiHub falls
+                    back to the latest <strong>Finalized</strong> syllabus file for each program. Draft
+                    files are never retrieved. Only a <strong>.docx</strong> source can move forward.
                 </div>
             </div>
         </div>
@@ -81,30 +83,36 @@
             </div>
         @endif
 
-        <section class="sh-card">
-            <div class="sh-card-head">
-                <h2 class="sh-title-sm">Official templates</h2>
+        <section class="sh-stack" style="gap: var(--sh-space-4);">
+            <div class="sh-row" style="justify-content: space-between;">
+                <h2 class="sh-title-sm" style="font-size: 16px;">Official templates</h2>
                 <span class="sh-badge sh-badge-neutral">{{ $official->count() }}</span>
             </div>
 
             @if($official->isEmpty())
-                <div class="sh-card-body">
-                    <div class="sh-empty">
-                        <div class="sh-empty-icon">
-                            <i data-lucide="file-stack" aria-hidden="true"></i>
-                        </div>
-                        <div class="sh-empty-title">No official template stored yet.</div>
-                        <div>
-                            @if($canSync)
-                                Retrieve the course templates from FRRS, then mark one official.
-                            @else
-                                A HAP administrator must retrieve and prepare the course templates.
-                            @endif
+                <div class="sh-card">
+                    <div class="sh-card-body">
+                        <div class="sh-empty">
+                            <div class="sh-empty-icon">
+                                <i data-lucide="folder" aria-hidden="true"></i>
+                            </div>
+                            <div class="sh-empty-title">No official template stored yet.</div>
+                            <div>
+                                @if($canSync)
+                                    Retrieve the course templates from FRRS, then mark one official.
+                                @else
+                                    A HAP administrator must retrieve and prepare the course templates.
+                                @endif
+                            </div>
                         </div>
                     </div>
                 </div>
             @else
-                @include('templates._table', ['packages' => $official, 'showOfficialAction' => false])
+                <div class="sh-card-grid">
+                    @foreach($official as $package)
+                        @include('templates._card', ['package' => $package, 'showOfficialAction' => false])
+                    @endforeach
+                </div>
             @endif
         </section>
 
@@ -116,12 +124,18 @@
 
             @if($archived->isEmpty())
                 <div class="sh-card-body">
-                    <p class="sh-muted" style="font-size: 14px;">
+                    <p class="sh-muted" style="font-size: 14px; margin: 0;">
                         No archived versions. Older versions appear here after a newer one is marked official.
                     </p>
                 </div>
             @else
-                @include('templates._table', ['packages' => $archived, 'showOfficialAction' => true])
+                <div style="padding: var(--sh-space-4) var(--sh-space-5) var(--sh-space-5);">
+                    <div class="sh-card-grid">
+                        @foreach($archived as $package)
+                            @include('templates._card', ['package' => $package, 'showOfficialAction' => true])
+                        @endforeach
+                    </div>
+                </div>
             @endif
         </details>
     </div>

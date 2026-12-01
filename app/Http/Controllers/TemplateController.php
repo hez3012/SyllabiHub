@@ -83,18 +83,28 @@ final class TemplateController extends Controller
         }
 
         $message = sprintf(
-            'Retrieved %d new, %d unchanged, %d unsupported format, %d program unresolved, %d failed.',
+            'Retrieved %d new, %d unchanged, %d unsupported format, %d source files missing in FRRS, %d program unresolved, %d failed.',
             $summary['created'],
             $summary['unchanged'],
             $summary['unsupported'],
+            $summary['missing'],
             $summary['unresolved'],
             $summary['failed'],
         );
 
         if ($summary['errors'] !== []) {
-            return back()->with('status', $message)->withErrors([
-                'sync' => implode(' | ', array_slice($summary['errors'], 0, 5)),
-            ]);
+            return back()->with(
+                'error',
+                $message.' '.implode(' ', array_slice($summary['errors'], 0, 3))
+            );
+        }
+
+        if ($summary['failed'] > 0) {
+            return back()->with('error', $message);
+        }
+
+        if ($summary['missing'] > 0 || $summary['unsupported'] > 0) {
+            return back()->with('warning', $message);
         }
 
         return back()->with('status', $message);

@@ -38,6 +38,10 @@ class TemplatePackage extends Model
 
     public const BLOCKED_NO_PROGRAM = 'program_unresolved';
 
+    public const SOURCE_COURSE_LEVEL = 'course_level';
+
+    public const SOURCE_FACULTY_FINALIZED = 'faculty_finalized';
+
     /** @var array<string, string> */
     public const STATUS_LABELS = [
         self::STATUS_RETRIEVED => 'Retrieved',
@@ -71,6 +75,8 @@ class TemplatePackage extends Model
         'program_code',
         'program_title',
         'program_key',
+        'source_kind',
+        'source_syllabus_id',
         'file_name',
         'file_extension',
         'stored_path',
@@ -156,5 +162,12 @@ class TemplatePackage extends Model
     public function programLabel(): string
     {
         return $this->program_code ?: 'Program unresolved';
+    }
+
+    public function sourceLabel(): string
+    {
+        return $this->source_kind === self::SOURCE_FACULTY_FINALIZED
+            ? 'Finalized faculty syllabus'
+            : 'Course-level template';
     }
 }

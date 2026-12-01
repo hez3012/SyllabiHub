@@ -38,7 +38,7 @@ Each defect should include ID, severity/priority, affected requirement/test, bui
 
 | ID | Severity | Area | Environment | Finding | Impact | Disposition |
 |---|---|---|---|---|---|---|
-| `DEF-003` | Low (environment) | FRRS template retrieval | `local-dev` | The copied `frrs_staging_copy` rows for `INTE 202` and `FIMA 011` point at `storage/app/public/syllabi/...` files that are absent from this checkout. FRRS correctly returns 404; SyllabiHub correctly reports a failure and creates no package. | Full live template retrieval cannot be demoed until a template file exists on the local FRRS disk. No data corruption; no partial packages. | OPEN — owner action: re-upload a `.docx` template in FRRS (or copy the real files into `storage/app/public/syllabi/`), then retry retrieval. |
+| `DEF-003` | Low (environment) | FRRS template retrieval | `local-dev` | The copied `frrs_staging_copy` rows for `INTE 202` and `FIMA 011` point at `storage/app/public/syllabi/...` files that are absent from this checkout. FRRS correctly returns 404. | Those two courses cannot be retrieved until the file is re-uploaded. | PARTIALLY RESOLVED (`DEC-142`) — the finalized per-program fallback retrieves `ACCO 013`, and missing sources are now skipped and counted instead of failing. Re-upload the two course templates to clear the rest. |
 
 ## Release readiness gates
 

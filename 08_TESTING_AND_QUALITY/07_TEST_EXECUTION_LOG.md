@@ -35,6 +35,9 @@ Never write synthetic domain rows into a protected working database. Record the 
 | TPL-04 | 2026-12-01 | OpenCode | `b487760` | `local-dev` | `GET http://localhost:8000/api/syllabihub/course-templates` with HTTP Basic | 200 with metadata and program mappings; 401 without credentials | 200 for 2 courses; 401 unauthenticated and with wrong credentials | PASS | same | — |
 | TPL-05 | 2026-12-01 | OpenCode | `b487760` | `local-dev` | `GET .../course-templates/{id}/file` | Stream the stored file; 404 when absent | 200 with correct MIME and filename for a probe file; 404 for the two real rows | PASS | same | `DEF-003` |
 | TPL-06 | 2026-12-01 | OpenCode | `b487760` | `local-dev` | `TemplateRetrievalService::sync()` against the live FRRS | Report failures instead of creating partial packages | 2 failures reported, 0 packages created | PASS | same | `DEF-003` |
+| TPL-07 | 2026-12-01 | OpenCode | `951b98c` | `local-dev` | `GET .../course-templates/57/file?syllabus_id=10` | Stream the finalized file; refuse a draft | 200, correct MIME, 838,638 bytes; `syllabus_id=11` (draft) → 404 | PASS | `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md` | — |
+| TPL-08 | 2026-12-01 | OpenCode | `951b98c` | `local-dev` | `TemplateRetrievalService::sync()` after `DEC-142` | Retrieve the finalized fallback and skip missing sources | 1 package created (`ACCO 013`, 819 KB docx), 5 missing skipped, 0 failed | PASS | same | `DEF-003` |
+| TPL-09 | 2026-12-01 | OpenCode | `951b98c` | `test-disposable` | `php artisan test --filter=TemplateRetrievalTest` | File card shows the full file name and upload date; toast markup renders | 17 passed, 75 assertions | PASS | same | — |
 
 ## Result vocabulary
 

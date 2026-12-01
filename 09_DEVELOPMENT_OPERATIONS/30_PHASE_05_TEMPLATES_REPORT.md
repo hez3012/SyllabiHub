@@ -120,6 +120,9 @@ creates nothing — no partial or fabricated packages.
 copy the real files into `storage/app/public/syllabi/`), then use
 **Retrieve from FRRS**.
 
+*Superseded by Revision 2 below: the finalized per-program fallback now
+retrieves the files the owner actually uploads.*
+
 ## Tests added (`TemplateRetrievalTest`, 15)
 
 Snapshot storage + transition + audit · PDF unsupported · unsupported cannot
@@ -128,6 +131,52 @@ unresolved program blocked · failed download reported · Admin prepares but
 cannot publish · Super Admin publishes · new official archives previous ·
 database refuses a second official · retiring clears official · Faculty denied ·
 page renders · module shell links to the page.
+
+## Revision 2 — source fallback, toast and file cards (`2026-12-01`)
+
+Owner review found that retrieval returned 404 for every course. Two causes were
+confirmed against the live FRRS checkout:
+
+1. The endpoint only read the course-level file; the owner's real uploads live in
+   `course_syllabi` per faculty and program.
+2. The copied staging rows for `INTE 202` and `FIMA 011` reference files that are
+   absent from this checkout (`DEF-003`).
+
+### Source fallback (`DEC-142`)
+
+| Order | Source | Condition |
+|---|---|---|
+| 1 | `course_level` | `courses.syllabus_file_path` is present |
+| 2 | `faculty_finalized` | latest `course_syllabi` row with status `finalized` for that course and program |
+
+`draft` rows are never exposed. Courses with a course-level file do not emit
+faculty rows. The listing reports `file_available`, so a missing source is
+skipped and counted rather than failing the whole sync.
+
+### UI
+
+- **Toast notifications**: top-right, slide-in, dismissible with X, and a
+  countdown bar for success messages (6s). Warnings and errors stay until
+  dismissed so nothing important disappears.
+- **File cards**: folder icon, the **full** file name (wrapped, never
+  truncated), the upload date from FRRS, size, course, program and the source
+  kind.
+- **Responsive**: the card grid reflows automatically; the toast stack spans the
+  viewport on small screens.
+- **Retrieve button**: disables itself and shows "Retrieving…" while the request
+  runs.
+
+### Live evidence after the revision
+
+| Check | Result |
+|---|---|
+| `GET /api/syllabihub/course-templates` | 200, 6 entries: 2 course-level, 4 finalized |
+| Finalized file download | 200, correct MIME, 838,638 bytes |
+| Draft file download (`syllabus_id=11`) | 404 (refused) |
+| Live sync | **1 package created** (`ACCO 013`, BSBA-MM, 819 KB docx), 5 missing skipped, 0 failed |
+| Full suite | **70 passed, 533 assertions** |
+| `vendor\bin\pint --test` | passed |
+| `npm run build` | passed |
 
 ## Known limitations
 

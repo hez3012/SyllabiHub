@@ -95,11 +95,18 @@ final class FrrsClient
 
     /**
      * Download the stored FRRS master template bytes for one course.
+     *
+     * `$syllabusId` selects a finalized `course_syllabi` file (DEC-142).
      */
-    public function courseTemplateFile(int $courseId): string
+    public function courseTemplateFile(int $courseId, ?int $syllabusId = null): string
     {
-        $response = $this->downloadRequest()
-            ->get($this->baseUrl().'/api/syllabihub/course-templates/'.$courseId.'/file');
+        $url = $this->baseUrl().'/api/syllabihub/course-templates/'.$courseId.'/file';
+
+        if ($syllabusId !== null && $syllabusId > 0) {
+            $url .= '?syllabus_id='.$syllabusId;
+        }
+
+        $response = $this->downloadRequest()->get($url);
 
         if (! $response->successful()) {
             throw new \RuntimeException('FRRS template download failed with status '.$response->status().'.');

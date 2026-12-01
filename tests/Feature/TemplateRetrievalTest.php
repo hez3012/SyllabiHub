@@ -174,10 +174,60 @@ class TemplateRetrievalTest extends TestCase
 
         $this->post('/templates/sync')
             ->assertRedirect()
-            ->assertSessionHasErrors('sync');
+            ->assertSessionHas('error');
 
         $this->assertSame(0, TemplatePackage::count());
         $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_SYNC_COMPLETED', 'result' => 'partial']);
+    }
+
+    public function test_a_source_file_missing_in_frrs_is_skipped_without_an_error(): void
+    {
+        $this->fakeFrrs([
+            $this->source(['file_available' => false]),
+            $this->source([
+                'course_id' => 78,
+                'course_code' => 'ACCO 013',
+                'course_subject' => 'Taxation',
+                'source' => 'faculty_finalized',
+                'syllabus_id' => 10,
+            ]),
+        ], 'DOCX-BODY');
+
+        $this->actingAsRole('admin');
+
+        $this->post('/templates/sync')
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, TemplatePackage::count());
+
+        $package = TemplatePackage::firstOrFail();
+        $this->assertSame('ACCO 013', $package->course_code);
+        $this->assertSame(TemplatePackage::SOURCE_FACULTY_FINALIZED, $package->source_kind);
+        $this->assertSame(10, $package->source_syllabus_id);
+    }
+
+    public function test_a_finalized_faculty_file_is_downloaded_with_its_syllabus_id(): void
+    {
+        Http::fake(function (Request $request) {
+            if (str_ends_with($request->url(), '/file?syllabus_id=10')) {
+                return Http::response('DOCX-BODY', 200);
+            }
+
+            return Http::response(['data' => [
+                $this->source([
+                    'source' => 'faculty_finalized',
+                    'syllabus_id' => 10,
+                ]),
+            ]], 200);
+        });
+
+        $this->actingAsRole('admin');
+
+        $this->post('/templates/sync')->assertRedirect();
+
+        $this->assertSame(1, TemplatePackage::count());
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/file?syllabus_id=10'));
     }
 
     public function test_admin_can_prepare_and_validate_but_not_publish(): void
@@ -270,6 +320,8 @@ class TemplateRetrievalTest extends TestCase
             ->assertOk()
             ->assertSee('Course templates')
             ->assertSee('INTE 202')
+            ->assertSee('INTE 202.docx')
+            ->assertSee('Uploaded')
             ->assertSee('Retrieved')
             ->assertSee('No official template yet')
             ->assertSee('Archived and pending versions');
@@ -293,7 +345,7 @@ class TemplateRetrievalTest extends TestCase
     private function fakeFrrs(array $sources, string $bytes): void
     {
         Http::fake(function (Request $request) use ($sources, $bytes) {
-            if (preg_match('#/course-templates/(\d+)/file$#', $request->url(), $matches)) {
+            if (preg_match('#/course-templates/(\d+)/file(\?.*)?$#', $request->url(), $matches)) {
                 $courseId = (int) $matches[1];
                 $source = collect($sources)->firstWhere('course_id', $courseId);
 
@@ -323,6 +375,9 @@ class TemplateRetrievalTest extends TestCase
             'file_extension' => 'docx',
             'status' => 'template',
             'updated_at' => '2026-11-20T10:00:00+08:00',
+            'source' => 'course_level',
+            'syllabus_id' => null,
+            'file_available' => true,
             'programs' => [
                 ['program_id' => 3, 'program_code' => 'BSIT', 'program_title' => 'BS Information Technology'],
             ],
