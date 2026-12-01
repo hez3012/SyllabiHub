@@ -135,3 +135,4 @@ local and do not establish production identity, institutional approval or retent
 | LOG-041 | DEC-144 | 2026-12-01 | Retrieval results are reported per course with explicit outcomes, and FRRS reports a draft count so skipped drafts are explained. |
 | LOG-042 | DEC-145 | 2026-12-01 | Go back to FRRS targets the FRRS workspace and preserves the FRRS session; the switch-role link was removed from SyllabiHub. |
 | LOG-043 | DEC-146 | 2026-12-01 | Template surface moved to a table with expandable version history, retrieval results in a dismissible modal, status help behind a link, and a 15-second toast countdown. |
+| LOG-044 | DEC-147 | 2026-12-01 | Archived versions gained restore and permanent delete (archive-only, file-aware, audited); search became live and row actions became visible buttons. |

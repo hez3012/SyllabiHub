@@ -1225,3 +1225,75 @@ a:hover {
         min-width: 0;
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Visible row actions
+   --------------------------------------------------------------------------- */
+
+.sh-action-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.sh-action-group form {
+    display: inline-flex;
+}
+
+.sh-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--sh-border-strong);
+    border-radius: var(--sh-radius-sm);
+    background: var(--sh-surface);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--sh-ink-700);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.sh-action-btn:hover {
+    background: var(--sh-surface-muted);
+    border-color: var(--sh-ink-300);
+    color: var(--sh-ink-900);
+}
+
+.sh-action-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--sh-focus);
+}
+
+.sh-action-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.sh-action-btn-danger {
+    border-color: #f0c6c1;
+    color: var(--sh-danger);
+    background: #fffafa;
+}
+
+.sh-action-btn-danger:hover {
+    background: var(--sh-danger-soft);
+    border-color: var(--sh-danger);
+    color: var(--sh-danger);
+}
+
+.sh-search-empty {
+    padding: var(--sh-space-6);
+    text-align: center;
+    color: var(--sh-ink-500);
+    font-size: 14px;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-md);
+    background: var(--sh-surface);
+}

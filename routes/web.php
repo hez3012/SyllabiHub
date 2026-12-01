@@ -33,6 +33,12 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/templates/{package}/official', [TemplateController::class, 'setOfficial'])
         ->middleware('frrs.permission:templates.mapping.manage')
         ->name('templates.official');
+    Route::post('/templates/{package}/restore', [TemplateController::class, 'restore'])
+        ->middleware('frrs.permission:templates.readiness.manage')
+        ->name('templates.restore');
+    Route::delete('/templates/{package}', [TemplateController::class, 'destroy'])
+        ->middleware('frrs.permission:template.package.delete')
+        ->name('templates.destroy');
     Route::get('/templates/{package}/download', [TemplateController::class, 'download'])
         ->middleware('frrs.permission:templates.mapping.view')
         ->name('templates.download');

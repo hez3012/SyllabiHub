@@ -37,6 +37,7 @@ import {
     CalendarDays,
     FileCheck2,
     Loader2,
+    RotateCcw,
 } from 'lucide';
 
 window.bootstrap = bootstrap;
@@ -81,5 +82,6 @@ createIcons({
         CalendarDays,
         FileCheck2,
         Loader2,
+        RotateCcw,
     },
 });

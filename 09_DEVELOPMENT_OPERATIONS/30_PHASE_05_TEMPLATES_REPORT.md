@@ -300,6 +300,24 @@ the program and status filters apply to the visible row.
 Verification: `php artisan test` **78 passed, 562 assertions**;
 `pint --test` passed; `npm run build` passed.
 
+## Revision 7 — live search, restore and permanent delete (`2026-12-01`)
+
+| Change | Detail |
+|---|---|
+| Search | Typing filters the table **instantly**; the Apply button is gone |
+| Count | "Showing X of Y" updates live from the client while server filters stay in the URL |
+| Row actions | Bordered buttons with icons: Download, Make official, Restore, Delete, Actions ▾ |
+| Restore | A retired version returns to the status it came from; restoring to Ready still needs publish permission |
+| Permanent delete | Only for retired or removed versions, behind a confirmation modal; the stored file is removed when no other version shares it; the lifecycle history goes; the action is audited |
+| Empty search | A "No template matches" hint appears when live search finds nothing |
+
+`template.package.delete` is a new permission key (catalogue is now 65 keys and
+260 seeded defaults), enabled for Admin and Super Admin by default and blocked
+from Admin delegation.
+
+Verification: `php artisan test` **84 passed, 585 assertions**;
+`pint --test` passed; `npm run build` passed.
+
 ## Known limitations
 
 - Template mapping (placeholders/regions), PDF preview and DOCX generation are

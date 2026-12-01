@@ -101,6 +101,7 @@ class TemplatePackage extends Model
         'checksum_sha256',
         'byte_size',
         'readiness_status',
+        'retired_from_status',
         'blocked_reason',
         'official_slot',
         'official_since',
@@ -187,6 +188,20 @@ class TemplatePackage extends Model
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->readiness_status] ?? $this->readiness_status;
+    }
+
+    /**
+     * Where a retired version returns to when restored.
+     */
+    public function restoreTarget(): string
+    {
+        $target = (string) $this->retired_from_status;
+
+        if ($target === '' || ! isset(self::STATUS_LABELS[$target]) || $target === self::STATUS_RETIRED) {
+            return self::STATUS_UNDER_VALIDATION;
+        }
+
+        return $target;
     }
 
     public function programLabel(): string

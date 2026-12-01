@@ -6,36 +6,56 @@
     $canSetOfficialNow = $showOfficialAction
         && $canSetOfficial
         && ! $package->isRetired()
+        && ! $package->isRemoved()
         && ! $package->isOfficial();
 
-    $hasMore = $canSetOfficialNow || $transitions->isNotEmpty();
+    $canRestoreNow = $package->isRetired() && $canManageReadiness;
+    $canDeleteNow = ($package->isRetired() || $package->isRemoved()) && $canDelete;
 @endphp
 
-<div class="sh-row" style="gap: 6px; flex-wrap: nowrap; justify-content: flex-end; align-items: center;">
-    <a class="sh-icon-btn"
-       href="{{ route('templates.download', $package) }}"
-       title="Download snapshot"
-       aria-label="Download {{ $package->file_name }}">
+<div class="sh-action-group">
+    <a class="sh-action-btn" href="{{ route('templates.download', $package) }}" title="Download snapshot">
         <i data-lucide="download" aria-hidden="true"></i>
+        Download
     </a>
-
-    @unless($hasMore)
-        <span class="sh-muted" style="font-size: 12px; white-space: nowrap;">Read-only</span>
-    @endunless
 
     @if($canSetOfficialNow)
         <form method="POST" action="{{ route('templates.official', $package) }}">
             @csrf
-            <button class="sh-btn sh-btn-secondary sh-btn-sm" type="submit">Set as official</button>
+            <button class="sh-action-btn" type="submit">
+                <i data-lucide="check" aria-hidden="true"></i>
+                Make official
+            </button>
         </form>
+    @endif
+
+    @if($canRestoreNow)
+        <form method="POST" action="{{ route('templates.restore', $package) }}">
+            @csrf
+            <button class="sh-action-btn" type="submit">
+                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                Restore
+            </button>
+        </form>
+    @endif
+
+    @if($canDeleteNow)
+        <button class="sh-action-btn sh-action-btn-danger" type="button"
+                @click="$dispatch('confirm-delete', {
+                    url: '{{ route('templates.destroy', $package) }}',
+                    label: @js($package->course_code.' · '.$package->programLabel().' · '.$package->file_name)
+                })">
+            <i data-lucide="trash-2" aria-hidden="true"></i>
+            Delete
+        </button>
     @endif
 
     @if($transitions->isNotEmpty())
         <div class="sh-menu" x-data="{ open: false }" @click.outside="open = false">
-            <button class="sh-btn sh-btn-ghost sh-btn-sm" type="button"
+            <button class="sh-action-btn" type="button"
                     @click="open = !open" :aria-expanded="open" aria-haspopup="true">
                 Actions
-                <i data-lucide="chevron-down" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                <i data-lucide="chevron-down" aria-hidden="true"></i>
             </button>
 
             <div class="sh-menu-panel" x-show="open" x-cloak>

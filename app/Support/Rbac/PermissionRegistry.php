@@ -55,6 +55,7 @@ final class PermissionRegistry
         'template.package.validate',
         'template.package.publish',
         'template.package.retire',
+        'template.package.delete',
     ];
 
     /**
@@ -93,6 +94,7 @@ final class PermissionRegistry
             'template.package.validate' => self::key('template_document', 'global', 'Validate template package', 'Validate a template package.', ['superadmin' => $allow]),
             'template.package.publish' => self::key('template_document', 'global', 'Publish template package', 'Mark a template package Ready for Faculty Use.', ['superadmin' => $allow]),
             'template.package.retire' => self::key('template_document', 'global', 'Retire template package', 'Retire a template package.', ['superadmin' => $allow]),
+            'template.package.delete' => self::key('template_document', 'global', 'Delete archived template', 'Permanently delete an archived or removed template version and its stored file.', ['admin' => $allow, 'superadmin' => $allow]),
             'documents.generate.pdf' => self::key('template_document', 'own', 'Generate PDF', 'Generate a PDF preview from a saved revision.', ['faculty' => $allow]),
             'documents.generate.docx' => self::key('template_document', 'own', 'Generate DOCX', 'Generate a DOCX from a saved revision.', ['faculty' => $allow]),
             'documents.download' => self::key('template_document', 'own', 'Download document', 'Download an owned generated artifact.', ['faculty' => $allow]),

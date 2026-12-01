@@ -17,7 +17,7 @@ class PermissionRegistryTest extends TestCase
     {
         $keys = PermissionRegistry::keys();
 
-        $this->assertCount(64, $keys);
+        $this->assertCount(65, $keys);
         $this->assertCount(9, PermissionRegistry::CATEGORY_LABELS);
         $this->assertCount(6, PermissionRegistry::SCOPES);
 
@@ -32,11 +32,11 @@ class PermissionRegistryTest extends TestCase
         }
     }
 
-    public function test_the_seeder_creates_256_defaults(): void
+    public function test_the_seeder_creates_260_defaults(): void
     {
         $this->seed(RbacPermissionSeeder::class);
 
-        $this->assertSame(256, RolePermissionDefault::count());
+        $this->assertSame(260, RolePermissionDefault::count());
     }
 
     public function test_the_governance_path_is_intact_after_seeding(): void

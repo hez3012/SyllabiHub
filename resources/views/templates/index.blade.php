@@ -39,7 +39,17 @@
 @endphp
 
 @section('content')
-    <div class="sh-stack" x-data style="gap: var(--sh-space-6);">
+    <div class="sh-stack"
+         x-data="{
+            q: '',
+            get visibleCount() {
+                const term = this.q.trim().toLowerCase();
+                const groups = Array.from(document.querySelectorAll('tbody[data-group]'));
+                return term === '' ? groups.length : groups.filter((el) => (el.dataset.search || '').includes(term)).length;
+            }
+         }"
+         style="gap: var(--sh-space-6);">
+
         <div class="sh-row" style="justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
             <div class="sh-stack" style="max-width: 620px; gap: 8px;">
                 <span class="sh-eyebrow">Template and document management</span>
@@ -78,6 +88,8 @@
                     <label class="visually-hidden" for="template-search">Search course, program or file name</label>
                     <input class="sh-input" id="template-search" type="search" name="q"
                            value="{{ $filters['q'] }}"
+                           x-model="q"
+                           autocomplete="off"
                            placeholder="Search course code, title, program or file name">
                 </div>
 
@@ -107,8 +119,6 @@
                         @endforeach
                     </select>
 
-                    <button class="sh-btn sh-btn-secondary" type="submit">Apply</button>
-
                     @if($hasFilters)
                         <a class="sh-btn sh-btn-ghost" href="{{ route('templates.index') }}">Reset</a>
                     @endif
@@ -117,8 +127,8 @@
 
             <div class="sh-row" style="justify-content: space-between; font-size: 13px;">
                 <span class="sh-muted">
-                    Showing {{ $groups->count() }} of {{ $totalGroups }}
-                    {{ $totalGroups === 1 ? 'course template' : 'course templates' }}
+                    Showing <span x-text="visibleCount">{{ $groups->count() }}</span>
+                    of {{ $totalGroups }} {{ $totalGroups === 1 ? 'course template' : 'course templates' }}
                 </span>
                 <span class="sh-muted">{{ $officialCount }} official</span>
             </div>
@@ -170,7 +180,10 @@
                     @foreach($groups as $group)
                         @php($primary = $group['primary'])
 
-                        <tbody x-data="{ open: false }">
+                        <tbody x-data="{ open: false }"
+                               data-group
+                               data-search="{{ $group['search'] }}"
+                               x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
                             <tr>
                                 <td>
                                     <strong style="font-size: 14px;">{{ $primary->course_code }}</strong>
@@ -215,11 +228,11 @@
 
                                 <td>
                                     @if($group['others']->isNotEmpty())
-                                        <button class="sh-btn sh-btn-ghost sh-btn-sm" type="button"
+                                        <button class="sh-action-btn" type="button"
                                                 @click="open = !open" :aria-expanded="open">
+                                            <i data-lucide="chevron-down" aria-hidden="true"></i>
                                             {{ $group['others']->count() }}
                                             {{ $group['others']->count() === 1 ? 'older version' : 'older versions' }}
-                                            <i data-lucide="chevron-down" aria-hidden="true" style="width: 14px; height: 14px;"></i>
                                         </button>
                                     @else
                                         <span class="sh-muted" style="font-size: 13px;">—</span>
@@ -279,6 +292,10 @@
                     @endforeach
                 </table>
             </div>
+
+            <div class="sh-search-empty" x-show="visibleCount === 0" x-cloak>
+                No template matches “<span x-text="q"></span>”.
+            </div>
         @endif
 
         <div class="sh-page-help">
@@ -289,6 +306,58 @@
                     Read the template status guide
                 </button>
             </span>
+        </div>
+    </div>
+
+    {{-- Permanent delete confirmation ---------------------------------------- --}}
+    <div class="sh-modal-backdrop"
+         x-data="{ open: false, url: '', label: '' }"
+         @confirm-delete.window="open = true; url = $event.detail.url; label = $event.detail.label"
+         x-show="open"
+         x-cloak
+         @keydown.escape.window="open = false"
+         @click.self="open = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="delete-title">
+        <div class="sh-modal">
+            <div class="sh-modal-head">
+                <div>
+                    <h2 class="sh-modal-title" id="delete-title">Delete permanently</h2>
+                    <div class="sh-modal-subtitle">This cannot be undone.</div>
+                </div>
+
+                <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                <p style="margin: 0; font-size: 14px;">
+                    You are about to permanently delete:
+                </p>
+                <p style="margin: 0; font-size: 13px; font-weight: 600; word-break: break-word;"
+                   x-text="label"></p>
+                <div class="sh-notice sh-notice-danger" style="margin: 0;">
+                    <div>
+                        <div class="sh-notice-title">Gone for good</div>
+                        <div>
+                            The stored snapshot, its lifecycle history and any official marker are removed.
+                            It will not appear in SyllabiHub again, even after a FRRS retrieval.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sh-modal-foot">
+                <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
+
+                <form method="POST" :action="url">
+                    @csrf
+                    @method('DELETE')
+                    <button class="sh-btn sh-btn-danger" type="submit">Delete permanently</button>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -363,7 +432,7 @@
                             <div class="sh-notice-title" style="margin-bottom: 8px;">Removed at source</div>
                             <p class="sh-muted" style="font-size: 13px; margin: 0 0 10px;">
                                 These versions lost their FRRS source and are no longer official or pending.
-                                They stay as history.
+                                They stay as history until an admin deletes them.
                             </p>
                             <div class="sh-status-list">
                                 @foreach($removed as $package)

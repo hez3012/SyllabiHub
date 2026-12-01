@@ -325,7 +325,7 @@ class TemplateRetrievalTest extends TestCase
             ->assertSee('Uploaded')
             ->assertSee('Retrieved')
             ->assertSee('Not official')
-            ->assertSee('Set as official')
+            ->assertSee('Make official')
             ->assertSee('Read the template status guide');
     }
 
@@ -495,6 +495,99 @@ class TemplateRetrievalTest extends TestCase
         $this->get('/templates?sort=course_desc')
             ->assertOk()
             ->assertSeeInOrder(['ZZZZ 900', 'AAAA 100']);
+    }
+
+    public function test_an_admin_can_restore_a_retired_version(): void
+    {
+        $package = $this->retrievedPackage();
+        $package->update([
+            'readiness_status' => TemplatePackage::STATUS_RETIRED,
+            'retired_from_status' => TemplatePackage::STATUS_UNDER_PREPARATION,
+        ]);
+
+        $this->actingAsRole('admin');
+
+        $this->post("/templates/{$package->id}/restore")->assertRedirect();
+
+        $fresh = $package->fresh();
+
+        $this->assertSame(TemplatePackage::STATUS_UNDER_PREPARATION, $fresh->readiness_status);
+        $this->assertNull($fresh->retired_from_status);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_RESTORED']);
+    }
+
+    public function test_an_active_version_cannot_be_restored(): void
+    {
+        $package = $this->retrievedPackage();
+
+        $this->actingAsRole('admin');
+
+        $this->post("/templates/{$package->id}/restore")->assertSessionHas('error');
+
+        $this->assertSame(TemplatePackage::STATUS_RETRIEVED, $package->fresh()->readiness_status);
+    }
+
+    public function test_only_an_archived_version_can_be_permanently_deleted(): void
+    {
+        $package = $this->retrievedPackage();
+
+        $this->actingAsRole('admin');
+
+        $this->delete("/templates/{$package->id}")->assertSessionHas('error');
+
+        $this->assertSame(1, TemplatePackage::count());
+    }
+
+    public function test_a_retired_version_and_its_file_can_be_permanently_deleted(): void
+    {
+        Storage::disk('local')->put('templates/inte-202/file.docx', 'BODY');
+
+        $package = $this->retrievedPackage([
+            'readiness_status' => TemplatePackage::STATUS_RETIRED,
+            'stored_path' => 'templates/inte-202/file.docx',
+        ]);
+
+        $this->actingAsRole('admin');
+
+        $this->delete("/templates/{$package->id}")->assertRedirect();
+
+        $this->assertSame(0, TemplatePackage::count());
+        $this->assertDatabaseMissing('template_package_transitions', [
+            'template_package_id' => $package->id,
+        ]);
+        Storage::disk('local')->assertMissing('templates/inte-202/file.docx');
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_DELETED_PERMANENTLY']);
+    }
+
+    public function test_a_shared_stored_file_is_kept_when_one_version_is_deleted(): void
+    {
+        Storage::disk('local')->put('templates/inte-202/shared.docx', 'BODY');
+
+        $first = $this->retrievedPackage([
+            'readiness_status' => TemplatePackage::STATUS_RETIRED,
+            'stored_path' => 'templates/inte-202/shared.docx',
+        ]);
+
+        $this->retrievedPackage([
+            'checksum_sha256' => str_repeat('d', 64),
+            'stored_path' => 'templates/inte-202/shared.docx',
+        ]);
+
+        $this->actingAsRole('admin');
+        $this->delete("/templates/{$first->id}")->assertRedirect();
+
+        Storage::disk('local')->assertExists('templates/inte-202/shared.docx');
+    }
+
+    public function test_faculty_cannot_permanently_delete_a_version(): void
+    {
+        $package = $this->retrievedPackage(['readiness_status' => TemplatePackage::STATUS_RETIRED]);
+
+        $this->actingAsRole('faculty');
+
+        $this->delete("/templates/{$package->id}")->assertForbidden();
+
+        $this->assertSame(1, TemplatePackage::count());
     }
 
     /**

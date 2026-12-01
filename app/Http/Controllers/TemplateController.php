@@ -56,10 +56,23 @@ final class TemplateController extends Controller
                     ->sortByDesc('retrieved_at')
                     ->values();
 
+                $primary = $official ?? $rest->first();
+
+                $searchable = array_filter(array_merge(
+                    [
+                        $primary->course_code,
+                        $primary->course_subject,
+                        $primary->program_code,
+                        $primary->program_title,
+                    ],
+                    $group->pluck('file_name')->all(),
+                ));
+
                 return [
-                    'primary' => $official ?? $rest->first(),
+                    'primary' => $primary,
                     'others' => $official !== null ? $rest : $rest->slice(1)->values(),
                     'hasOfficial' => $official !== null,
+                    'search' => mb_strtolower(implode(' ', $searchable)),
                 ];
             })
             ->values();
@@ -78,6 +91,7 @@ final class TemplateController extends Controller
         return view('templates.index', [
             'actor' => $actor,
             'groups' => $groups,
+            'groupSearches' => $groups->pluck('search')->values()->all(),
             'totalGroups' => $totalGroups,
             'filters' => $filters,
             'programOptions' => $active
@@ -103,6 +117,7 @@ final class TemplateController extends Controller
             'canManageReadiness' => $this->permissions->allows($actor, 'templates.readiness.manage'),
             'canPublish' => $this->permissions->allows($actor, 'template.package.publish'),
             'canRetire' => $this->permissions->allows($actor, 'template.package.retire'),
+            'canDelete' => $this->permissions->allows($actor, 'template.package.delete'),
             'canSetOfficial' => $this->permissions->allows($actor, 'templates.mapping.manage'),
         ]);
     }
@@ -248,7 +263,13 @@ final class TemplateController extends Controller
         $from = $package->readiness_status;
 
         DB::transaction(function () use ($package, $actor, $from, $target): void {
-            $package->update(['readiness_status' => $target]);
+            $attributes = ['readiness_status' => $target];
+
+            if ($target === TemplatePackage::STATUS_RETIRED) {
+                $attributes['retired_from_status'] = $from;
+            }
+
+            $package->update($attributes);
 
             if ($target === TemplatePackage::STATUS_RETIRED && $package->isOfficial()) {
                 $package->update(['official_slot' => null, 'official_since' => null]);
@@ -343,6 +364,114 @@ final class TemplateController extends Controller
             $package->course_code,
             $package->programLabel(),
         ));
+    }
+
+    public function restore(Request $request, TemplatePackage $package): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+
+        if (! $this->permissions->allows($actor, 'templates.readiness.manage')) {
+            abort(403, 'This action is not authorized.');
+        }
+
+        if (! $package->isRetired()) {
+            return back()->with('error', 'Only a retired version can be restored from the archive.');
+        }
+
+        $target = $package->restoreTarget();
+
+        if ($target === TemplatePackage::STATUS_READY && ! $this->permissions->allows($actor, 'template.package.publish')) {
+            $target = TemplatePackage::STATUS_UNDER_VALIDATION;
+        }
+
+        DB::transaction(function () use ($package, $actor, $target): void {
+            $package->update([
+                'readiness_status' => $target,
+                'retired_from_status' => null,
+            ]);
+
+            TemplatePackageTransition::create([
+                'template_package_id' => $package->id,
+                'from_status' => TemplatePackage::STATUS_RETIRED,
+                'to_status' => $target,
+                'actor_issuer' => $actor['issuer'],
+                'actor_subject' => $actor['subject'],
+                'actor_role' => $actor['role_key'],
+                'note' => 'Restored from the archive.',
+            ]);
+        });
+
+        AuditService::record(
+            'TEMPLATE_RESTORED',
+            'Restore template package from archive',
+            $actor,
+            [
+                'course_code' => $package->course_code,
+                'program' => $package->program_key,
+                'to' => $target,
+            ],
+            resourceType: 'template_package',
+            resourceRef: (string) $package->id,
+        );
+
+        return back()->with('status', sprintf(
+            '%s (%s) was restored to "%s".',
+            $package->course_code,
+            $package->programLabel(),
+            TemplatePackage::STATUS_LABELS[$target],
+        ));
+    }
+
+    /**
+     * Permanently delete an archived or removed version. This is the only hard
+     * delete in the template lifecycle and it is never available for an active
+     * version (DEC-085).
+     */
+    public function destroy(Request $request, TemplatePackage $package): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+
+        if (! $this->permissions->allows($actor, 'template.package.delete')) {
+            abort(403, 'This action is not authorized.');
+        }
+
+        if (! $package->isRetired() && ! $package->isRemoved()) {
+            return back()->with('error', 'Only an archived or removed version can be permanently deleted.');
+        }
+
+        $storedPath = $package->stored_path;
+        $label = sprintf('%s (%s) · %s', $package->course_code, $package->programLabel(), $package->file_name);
+
+        DB::transaction(function () use ($package, $storedPath): void {
+            $sharedFile = TemplatePackage::query()
+                ->where('stored_path', $storedPath)
+                ->whereKeyNot($package->id)
+                ->exists();
+
+            if (! $sharedFile && filled($storedPath)) {
+                Storage::disk(TemplateRetrievalService::DISK)->delete($storedPath);
+            }
+
+            $package->transitions()->delete();
+            $package->delete();
+        });
+
+        AuditService::record(
+            'TEMPLATE_DELETED_PERMANENTLY',
+            'Permanently delete template package',
+            $actor,
+            [
+                'course_code' => $package->course_code,
+                'program' => $package->program_key,
+                'file_name' => $package->file_name,
+            ],
+            resourceType: 'template_package',
+            resourceRef: (string) $package->id,
+        );
+
+        return back()->with('status', 'Permanently deleted '.$label.'. This cannot be undone.');
     }
 
     public function download(Request $request, TemplatePackage $package): StreamedResponse
