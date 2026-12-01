@@ -160,41 +160,6 @@
                     </div>
                 @endif
 
-                @if(in_array($workspace->status, ['approved', 'archived'], true))
-                    <div class="sh-card">
-                        <div class="sh-card-body sh-stack" style="gap: 10px;">
-                            <h2 class="sh-title-sm" style="font-size: 15px;">Public catalogue</h2>
-
-                            <p class="sh-muted" style="font-size: 13px; margin: 0;">
-                                @if($workspace->isPublished())
-                                    This version is visible to anonymous visitors.
-                                @else
-                                    This version is approved but hidden from the public catalogue.
-                                @endif
-                            </p>
-
-                            <form method="POST" action="{{ route('oversight.publication', $workspace) }}">
-                                @csrf
-                                <input type="hidden" name="publish" value="{{ $workspace->isPublished() ? 0 : 1 }}">
-                                <button class="sh-btn {{ $workspace->isPublished() ? 'sh-btn-secondary' : 'sh-btn-primary' }} sh-btn-sm"
-                                        type="submit">
-                                    @if($workspace->isPublished())
-                                        <i data-lucide="eye-off" aria-hidden="true" style="width: 14px; height: 14px;"></i>
-                                        Remove from public catalogue
-                                    @else
-                                        <i data-lucide="eye" aria-hidden="true" style="width: 14px; height: 14px;"></i>
-                                        Publish to public catalogue
-                                    @endif
-                                </button>
-                            </form>
-
-                            <span class="sh-cell-note">
-                                Publication is separate from approval. Changing it here applies immediately.
-                            </span>
-                        </div>
-                    </div>
-                @endif
-
                 @unless($canDecide)
                     <div class="sh-notice sh-notice-info" style="margin: 0;">
                         <div>
@@ -232,15 +197,6 @@
                     </div>
 
                     <div class="sh-modal-body sh-stack" style="gap: 12px;">
-                        <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5;">
-                            <input type="checkbox" name="publish" value="1" checked style="margin-top: 3px;">
-                            <span>
-                                <strong>Publish to the public catalogue</strong><br>
-                                Anonymous visitors can read this version. The previous official version for
-                                this course and program becomes archived but stays visible.
-                            </span>
-                        </label>
-
                         <div class="sh-stack" style="gap: 6px;">
                             <label class="sh-label" for="approve-note">Note to the faculty (optional)</label>
                             <textarea class="sh-textarea" id="approve-note" name="note" rows="3" maxlength="1000"
@@ -251,8 +207,9 @@
                             <div>
                                 <div class="sh-notice-title">What approving does</div>
                                 <div>
-                                    The syllabus becomes the official version for this course and program and
-                                    is locked from further editing. Clear the checkbox to approve it privately.
+                                    It becomes the official syllabus for this course and program and appears
+                                    immediately in the public catalogue. The previous official version is kept
+                                    as history. The faculty member can still keep editing their own copy.
                                 </div>
                             </div>
                         </div>

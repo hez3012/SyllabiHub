@@ -68,6 +68,8 @@ class SyllabusWorkspace extends Model
         'submission_note',
         'submitted_docx_path',
         'submitted_pdf_path',
+        'published_pdf_path',
+        'published_docx_path',
         'owner_issuer',
         'owner_subject',
         'owner_role',
@@ -141,6 +143,19 @@ class SyllabusWorkspace extends Model
     public function isPublished(): bool
     {
         return $this->published_at !== null && $this->withdrawn_at === null;
+    }
+
+    /**
+     * The frozen artefact served by the public catalogue.
+     */
+    public function publishedPdfPath(): ?string
+    {
+        return $this->published_pdf_path ?? $this->submitted_pdf_path;
+    }
+
+    public function publishedDocxPath(): ?string
+    {
+        return $this->published_docx_path ?? $this->submitted_docx_path;
     }
 
     public function scopeOwnedBy(Builder $query, array $actor): Builder

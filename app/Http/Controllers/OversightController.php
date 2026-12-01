@@ -73,25 +73,6 @@ final class OversightController extends Controller
         ]);
     }
 
-    public function setPublication(Request $request, SyllabusWorkspace $workspace): RedirectResponse
-    {
-        $actor = $this->authorise($request);
-
-        $data = $request->validate([
-            'publish' => ['required', 'boolean'],
-        ]);
-
-        try {
-            $this->reviews->setPublication($workspace, $actor, $request->boolean('publish'));
-        } catch (\Throwable $exception) {
-            return back()->with('error', $exception->getMessage());
-        }
-
-        return back()->with('status', $request->boolean('publish')
-            ? 'Published to the public catalogue.'
-            : 'Removed from the public catalogue.');
-    }
-
     /**
      * Stream the submitted PDF, which is the frozen artefact the Director reviews.
      */
@@ -119,16 +100,11 @@ final class OversightController extends Controller
 
         $data = $request->validate([
             'note' => ['nullable', 'string', 'max:1000'],
-            'publish' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $this->reviews->approve(
-                $workspace,
-                $actor,
-                (bool) $request->boolean('publish'),
-                $data['note'] ?? null,
-            );
+            // Approval always publishes: there is no private approval (DEC-181).
+            $this->reviews->approve($workspace, $actor, true, $data['note'] ?? null);
         } catch (\Throwable $exception) {
             $this->recordFailure($actor, $workspace, 'approve', $exception->getMessage());
 
@@ -137,9 +113,7 @@ final class OversightController extends Controller
 
         return redirect()
             ->route('oversight.index')
-            ->with('status', $request->boolean('publish')
-                ? 'Approved and published to the public catalogue.'
-                : 'Approved. It stays private until someone publishes it.');
+            ->with('status', 'Approved and published to the public catalogue.');
     }
 
     public function returnToFaculty(Request $request, SyllabusWorkspace $workspace): RedirectResponse

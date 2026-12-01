@@ -76,7 +76,6 @@ final class WorkspaceController extends Controller
     {
         return match ($workspace->status) {
             SyllabusWorkspace::STATUS_SUBMITTED => 'This syllabus was sent to the Director and is read-only until it is reviewed.',
-            SyllabusWorkspace::STATUS_APPROVED => 'This syllabus was approved and is the official version; it is read-only.',
             SyllabusWorkspace::STATUS_ARCHIVED => 'This workspace is archived. Restore it before editing.',
             default => null,
         };
@@ -475,10 +474,6 @@ final class WorkspaceController extends Controller
                 'title' => 'Waiting for the Director',
                 'body' => 'Sent '.($workspace->submitted_at?->diffForHumans() ?? 'for review')
                     .'. Editing resumes only if the Director returns it.',
-            ],
-            SyllabusWorkspace::STATUS_APPROVED => [
-                'title' => 'Approved and official',
-                'body' => 'This is the official syllabus for the course and program, so it is read-only.',
             ],
             SyllabusWorkspace::STATUS_ARCHIVED => [
                 'title' => 'Archived',

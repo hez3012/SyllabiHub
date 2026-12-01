@@ -71,8 +71,8 @@ final class PublicCatalogueController extends Controller
         return view('public.show', [
             'workspace' => $workspace,
             'previous' => $previous,
-            'hasPdf' => $this->fileExists($workspace->submitted_pdf_path),
-            'hasDocx' => $this->fileExists($workspace->submitted_docx_path),
+            'hasPdf' => $this->fileExists($workspace->publishedPdfPath()),
+            'hasDocx' => $this->fileExists($workspace->publishedDocxPath()),
         ]);
     }
 
@@ -80,7 +80,7 @@ final class PublicCatalogueController extends Controller
     {
         $this->assertVisible($workspace);
 
-        return $this->serve($workspace->submitted_pdf_path, 'application/pdf', inline: true);
+        return $this->serve($workspace->publishedPdfPath(), 'application/pdf', inline: true);
     }
 
     public function docx(SyllabusWorkspace $workspace): BinaryFileResponse
@@ -88,7 +88,7 @@ final class PublicCatalogueController extends Controller
         $this->assertVisible($workspace);
 
         return $this->serve(
-            $workspace->submitted_docx_path,
+            $workspace->publishedDocxPath(),
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             inline: false,
         );

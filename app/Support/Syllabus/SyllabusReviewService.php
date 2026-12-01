@@ -5,6 +5,7 @@ namespace App\Support\Syllabus;
 use App\Models\SyllabusWorkspace;
 use App\Support\Audit\AuditService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * The Director decision on a submitted syllabus (DEC-165).
@@ -12,9 +13,10 @@ use Illuminate\Support\Facades\DB;
 final class SyllabusReviewService
 {
     /**
-     * Approve a submission. When published it becomes the official syllabus for
-     * the course and program; the previous official steps down to archived but
-     * stays publicly visible because its `published_at` is kept.
+     * Approve a submission. It becomes the official syllabus for the course and
+     * program and is published immediately; the previous official steps down to
+     * archived but keeps `published_at`, so it stays visible as a previous
+     * version.
      *
      * @param  array{issuer: string, subject: string, role_key: string}  $actor
      */
@@ -26,23 +28,27 @@ final class SyllabusReviewService
     ): SyllabusWorkspace {
         $this->assertSubmitted($workspace);
 
-        return DB::transaction(function () use ($workspace, $actor, $publish, $note): SyllabusWorkspace {
-            if ($publish) {
-                SyllabusWorkspace::query()
-                    ->where('course_code', $workspace->course_code)
-                    ->where('program_key', $workspace->program_key)
-                    ->where('official_slot', SyllabusWorkspace::OFFICIAL_SLOT)
-                    ->whereKeyNot($workspace->id)
-                    ->update([
-                        'official_slot' => null,
-                        'status' => SyllabusWorkspace::STATUS_ARCHIVED,
-                    ]);
-            }
+        return DB::transaction(function () use ($workspace, $actor, $note): SyllabusWorkspace {
+            SyllabusWorkspace::query()
+                ->where('course_code', $workspace->course_code)
+                ->where('program_key', $workspace->program_key)
+                ->where('official_slot', SyllabusWorkspace::OFFICIAL_SLOT)
+                ->whereKeyNot($workspace->id)
+                ->update([
+                    'official_slot' => null,
+                    'status' => SyllabusWorkspace::STATUS_ARCHIVED,
+                ]);
+
+            // Freeze the published artefacts so later edits and resubmissions
+            // never change what the public catalogue serves.
+            [$pdfPath, $docxPath] = $this->freezePublishedFiles($workspace);
 
             $workspace->update([
                 'status' => SyllabusWorkspace::STATUS_APPROVED,
-                'official_slot' => $publish ? SyllabusWorkspace::OFFICIAL_SLOT : null,
-                'published_at' => $publish ? now() : null,
+                'official_slot' => SyllabusWorkspace::OFFICIAL_SLOT,
+                'published_at' => now(),
+                'published_pdf_path' => $pdfPath,
+                'published_docx_path' => $docxPath,
                 'withdrawn_at' => null,
                 'reviewed_at' => now(),
                 'reviewed_by_subject' => (string) $actor['subject'],
@@ -50,10 +56,8 @@ final class SyllabusReviewService
             ]);
 
             AuditService::record(
-                $publish ? 'SYLLABUS_APPROVED_AND_PUBLISHED' : 'SYLLABUS_APPROVED_PRIVATE',
-                $publish
-                    ? 'Approve a submitted syllabus and publish it'
-                    : 'Approve a submitted syllabus but keep it private',
+                'SYLLABUS_APPROVED_AND_PUBLISHED',
+                'Approve a submitted syllabus and publish it',
                 $actor,
                 [
                     'course_code' => $workspace->course_code,
@@ -66,6 +70,37 @@ final class SyllabusReviewService
 
             return $workspace->refresh();
         });
+    }
+
+    /**
+     * Copy the submitted artefacts into a published copy.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function freezePublishedFiles(SyllabusWorkspace $workspace): array
+    {
+        $disk = Storage::disk('local');
+        $directory = 'syllabus-published/'.$workspace->id;
+        $stem = now()->format('YmdHis');
+
+        $copied = [];
+
+        foreach ([
+            'pdf' => [$workspace->submitted_pdf_path, '.pdf'],
+            'docx' => [$workspace->submitted_docx_path, '.docx'],
+        ] as $key => [$source, $extension]) {
+            if (! filled($source) || ! $disk->exists((string) $source)) {
+                $copied[$key] = null;
+
+                continue;
+            }
+
+            $target = $directory.'/'.$stem.$extension;
+            $disk->copy((string) $source, $target);
+            $copied[$key] = $target;
+        }
+
+        return [$copied['pdf'], $copied['docx']];
     }
 
     /**
@@ -96,50 +131,6 @@ final class SyllabusReviewService
                 'course_code' => $workspace->course_code,
                 'program' => $workspace->program_key,
                 'note' => $note,
-            ],
-            resourceType: 'syllabus_workspace',
-            resourceRef: (string) $workspace->id,
-        );
-
-        return $workspace->refresh();
-    }
-
-    /**
-     * Publish or unpublish an approved syllabus (DEC-180). The Director can flip
-     * this any time after the decision, without re-approving.
-     *
-     * @param  array{issuer: string, subject: string, role_key: string}  $actor
-     */
-    public function setPublication(
-        SyllabusWorkspace $workspace,
-        array $actor,
-        bool $publish,
-    ): SyllabusWorkspace {
-        if (! in_array($workspace->status, [
-            SyllabusWorkspace::STATUS_APPROVED,
-            SyllabusWorkspace::STATUS_ARCHIVED,
-        ], true)) {
-            throw new \RuntimeException('Only an approved syllabus can be published or unpublished.');
-        }
-
-        if ($publish && $workspace->submitted_pdf_path === null) {
-            throw new \RuntimeException('This syllabus has no stored PDF, so it cannot be published.');
-        }
-
-        $workspace->update([
-            'published_at' => $publish ? ($workspace->published_at ?? now()) : null,
-            'withdrawn_at' => null,
-        ]);
-
-        AuditService::record(
-            $publish ? 'SYLLABUS_PUBLISHED' : 'SYLLABUS_UNPUBLISHED',
-            $publish
-                ? 'Publish an approved syllabus to the public catalogue'
-                : 'Remove an approved syllabus from the public catalogue',
-            $actor,
-            [
-                'course_code' => $workspace->course_code,
-                'program' => $workspace->program_key,
             ],
             resourceType: 'syllabus_workspace',
             resourceRef: (string) $workspace->id,
