@@ -1455,13 +1455,21 @@ a:hover { color: var(--brand-800); }
 }
 
 /* --------------------------------------------------------------------------
-   Sticky navigation — the sidebar follows the page scroll.
+   Sticky sidebar — `position: sticky` keeps it in normal flow until its top
+   edge meets the viewport, then it pins. `align-self: start` is required so a
+   grid item is not stretched to the row height (a stretched item cannot stick).
    -------------------------------------------------------------------------- */
+
+.sh-shell {
+    align-items: start;
+}
 
 .sh-sidebar {
     position: sticky;
     top: 0;
+    align-self: start;
     height: 100vh;
+    height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
     z-index: 40;
