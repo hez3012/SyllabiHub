@@ -3,7 +3,6 @@
 @section('title', $workspace->course_code.' · SyllabiHub')
 
 @section('content')
-    @include('components.public-notice-modal')
 
     <div class="sh-stack" style="gap: var(--sh-space-5);">
         <div class="sh-stack" style="gap: 6px;">

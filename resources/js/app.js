@@ -41,6 +41,12 @@ import {
     Archive,
     Save,
     Send,
+    LogIn,
+    ShieldCheck,
+    ListChecks,
+    EyeOff,
+    UserRound,
+    Sparkles,
 } from 'lucide';
 
 window.bootstrap = bootstrap;
@@ -160,5 +166,11 @@ createIcons({
         Archive,
         Save,
         Send,
+        LogIn,
+        ShieldCheck,
+        ListChecks,
+        EyeOff,
+        UserRound,
+        Sparkles,
     },
 });

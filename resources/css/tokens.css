@@ -1,37 +1,55 @@
-:root {
-    /* Brand — deep institutional red */
-    --sh-red-900: #5e070c;
-    --sh-red-800: #7a0c12;
-    --sh-red-700: #8b1116;
-    --sh-red-600: #a3181f;
-    --sh-red-50: #fdf2f2;
+/* ==========================================================================
+   SyllabiHub design tokens — deep institutional red, warm neutrals.
+   Colour values are sampled from the SyllabiHub icon and logo.
+   ========================================================================== */
 
-    /* Ink and neutrals */
-    --sh-ink-900: #1f2328;
-    --sh-ink-700: #3d444d;
-    --sh-ink-500: #5b6470;
-    --sh-ink-400: #8a929c;
-    --sh-ink-300: #b8bec6;
+:root {
+    /* Brand red — sampled from the logo (deep crimson to a bright edge) */
+    --brand-950: #3a0006;
+    --brand-900: #4e0009;
+    --brand-800: #66000e;
+    --brand-700: #8a0e16;
+    --brand-600: #a3151f;
+    --brand-500: #c0202c;
+    --brand-400: #d8414b;
+    --brand-300: #ee8e95;
+    --brand-200: #f6c2c6;
+    --brand-100: #fbdde0;
+    --brand-50: #fdf4f5;
+
+    /* Backwards-compatible aliases used across the existing components */
+    --sh-red-900: var(--brand-950);
+    --sh-red-800: var(--brand-800);
+    --sh-red-700: var(--brand-700);
+    --sh-red-600: var(--brand-600);
+    --sh-red-50: var(--brand-50);
+
+    /* Warm ink and neutrals */
+    --sh-ink-900: #1b1315;
+    --sh-ink-700: #3d3033;
+    --sh-ink-500: #6b5a5e;
+    --sh-ink-400: #9a8a8d;
+    --sh-ink-300: #c9babd;
 
     --sh-surface: #ffffff;
-    --sh-surface-soft: #f7f7f8;
-    --sh-surface-muted: #f1f2f4;
-    --sh-border: #e3e6ea;
-    --sh-border-strong: #cdd3da;
+    --sh-surface-soft: #fbf6f6;
+    --sh-surface-muted: #f4eced;
+    --sh-border: #eddfe1;
+    --sh-border-strong: #dfc7ca;
 
-    /* Semantic states */
-    --sh-success: #1e7a46;
-    --sh-success-soft: #e9f6ef;
-    --sh-warning: #b7791f;
-    --sh-warning-soft: #fdf6e7;
+    /* Semantic states stay readable on warm surfaces */
+    --sh-success: #16794a;
+    --sh-success-soft: #e8f6ee;
+    --sh-warning: #a85f0b;
+    --sh-warning-soft: #fdf3e3;
     --sh-danger: #b42318;
     --sh-danger-soft: #fdeceb;
-    --sh-info: #1d5fa8;
-    --sh-info-soft: #eaf2fb;
+    --sh-info: #3b3a4a;
+    --sh-info-soft: #f0eff4;
 
-    /* Type */
-    --sh-font-heading: "Poppins", "Segoe UI", system-ui, sans-serif;
-    --sh-font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+    /* Type — Plus Jakarta Sans for headings, Inter for everything else */
+    --sh-font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --sh-font-body: "Inter", "Segoe UI", system-ui, sans-serif;
     --sh-font-mono: "Cascadia Code", "Consolas", monospace;
 
     /* Spacing — 4px base */
@@ -47,18 +65,22 @@
     --sh-space-16: 64px;
 
     /* Radius, elevation, focus */
-    --sh-radius-sm: 6px;
-    --sh-radius-md: 10px;
-    --sh-radius-lg: 14px;
+    --sh-radius-sm: 8px;
+    --sh-radius-md: 12px;
+    --sh-radius-lg: 18px;
     --sh-radius-pill: 999px;
 
-    --sh-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-    --sh-shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
-    --sh-shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.12);
-    --sh-focus: 0 0 0 3px rgba(139, 17, 22, 0.28);
+    --sh-shadow-sm: 0 1px 2px rgba(74, 6, 12, 0.06);
+    --sh-shadow-md: 0 10px 28px rgba(74, 6, 12, 0.08);
+    --sh-shadow-lg: 0 24px 60px rgba(74, 6, 12, 0.14);
+    --sh-focus: 0 0 0 3px rgba(138, 14, 22, 0.22);
 
     /* Layout */
-    --sh-header-height: 64px;
-    --sh-sidebar-width: 264px;
-    --sh-content-max: 1120px;
+    --sh-header-height: 68px;
+    --sh-sidebar-width: 276px;
+    --sh-content-max: 1320px;
+
+    /* Brand surface gradients */
+    --sh-sidebar-gradient: linear-gradient(180deg, #66000e 0%, #4e0009 52%, #3a0006 100%);
+    --sh-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }

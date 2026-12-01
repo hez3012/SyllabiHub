@@ -12,15 +12,19 @@
 
     <header class="sh-public-header">
         <a class="sh-brand" href="{{ url('/') }}" aria-label="SyllabiHub home">
-            <span class="sh-brand-mark" aria-hidden="true">S</span>
-            <span class="sh-brand-name">SyllabiHub</span>
+            <span class="sh-brand-mark" aria-hidden="true">
+                <img src="{{ asset('brand/syllabihub-icon.png') }}" alt="">
+            </span>
+            <span>
+                <span class="sh-brand-name">SyllabiHub</span>
+                <span class="sh-brand-sub" style="color: var(--sh-ink-400);">PUP-Taguig</span>
+            </span>
         </a>
 
-        <span class="sh-badge sh-badge-neutral" title="Application environment">
-            {{ app()->environment() }}
-        </span>
-
-        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ url('/') }}">Go back to home page</a>
+        <div class="sh-topbar-actions">
+            <a class="sh-btn sh-btn-ghost sh-btn-sm" href="{{ route('public.catalogue') }}">Public catalogue</a>
+            <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ url('/') }}">Go back to home page</a>
+        </div>
     </header>
 
     <main id="main" class="sh-public-main">
@@ -33,5 +37,7 @@
             Need help? {{ app(\App\Support\Configuration\ConfigurationService::class)->values()['support_contact'] }}
         </span>
     </footer>
+
+    @include('components.public-notice-modal')
 </body>
 </html>

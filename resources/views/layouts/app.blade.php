@@ -1,4 +1,3 @@
-{{-- Phase 3/4 authenticated shell. Navigation is extended in later phases. --}}
 @php
     $actor = \App\Support\Http\ActorContext::fromRequest(request());
     $permissions = app(\App\Support\Rbac\PermissionEvaluator::class);
@@ -13,6 +12,8 @@
         fn (array $module): bool => $actor !== null
             && collect($module['keys'])->contains(fn (string $key): bool => $permissions->allows($actor, $key))
     );
+
+    $currentUrl = url()->current();
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -26,31 +27,47 @@
 <body x-data="roleSwitcher(@js($switchRoles))">
     <div class="sh-shell">
         <aside class="sh-sidebar" aria-label="Primary navigation">
-            <a class="sh-brand" href="{{ route('modules.index') }}">
-                <span class="sh-brand-mark" aria-hidden="true">S</span>
-                <span class="sh-brand-name">SyllabiHub</span>
+            <a class="sh-brand" href="{{ route('modules.index') }}" aria-label="SyllabiHub home">
+                <span class="sh-brand-mark" aria-hidden="true">
+                    <img src="{{ asset('brand/syllabihub-icon.png') }}" alt="">
+                </span>
+                <span>
+                    <span class="sh-brand-name">SyllabiHub</span>
+                    <span class="sh-brand-sub">PUP-Taguig</span>
+                </span>
             </a>
 
+            <div class="sh-nav-label">Workspace</div>
+
             <nav class="sh-nav" aria-label="Workspace sections">
-                <a class="sh-nav-link" href="{{ route('modules.index') }}">Modules</a>
+                <a class="sh-nav-link" href="{{ route('modules.index') }}"
+                   @if(request()->routeIs('modules.*')) aria-current="page" @endif>
+                    Modules
+                </a>
 
                 @foreach($navModules as $moduleKey => $module)
-                    <a class="sh-nav-link"
-                       href="{{ $module['route'] ? route($module['route']) : route('modules.show', $moduleKey) }}">
+                    @php
+                        $href = $module['route'] ? route($module['route']) : route('modules.show', $moduleKey);
+                    @endphp
+                    <a class="sh-nav-link" href="{{ $href }}"
+                       @if($currentUrl === $href) aria-current="page" @endif>
                         {{ $module['label'] }}
                     </a>
                 @endforeach
             </nav>
 
-            <div class="sh-muted" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; padding: 0 8px;">
-                Session
-            </div>
+            <div class="sh-nav-label">Session</div>
+
             <nav class="sh-nav" aria-label="Session">
-                <a class="sh-nav-link" href="{{ route('frrs.complete') }}">Current session</a>
+                <a class="sh-nav-link" href="{{ route('frrs.complete') }}"
+                   @if(request()->routeIs('frrs.complete')) aria-current="page" @endif>
+                    Current session
+                </a>
             </nav>
 
-            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px;">
-                <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('frrs.back') }}">
+            <div class="sh-sidebar-foot">
+                <a class="sh-sidebar-ghost" href="{{ route('frrs.back') }}">
+                    <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
                     Go back to FRRS
                 </a>
             </div>
@@ -58,10 +75,19 @@
 
         <div>
             <header class="sh-topbar">
-                <div class="sh-row">
+                <div class="sh-topbar-title">
+                    @unless(request()->routeIs('modules.index'))
+                        <button class="sh-back" type="button"
+                                onclick="if (history.length > 1) { history.back(); } else { window.location.href = '{{ route('modules.index') }}'; }"
+                                aria-label="Go back to the previous page" title="Go back">
+                            <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
+                        </button>
+                    @endunless
+
                     <strong>@yield('heading', 'Workspace')</strong>
                 </div>
-                <div class="sh-row">
+
+                <div class="sh-topbar-actions">
                     @if($canSwitchRole)
                         <button class="sh-btn sh-btn-secondary sh-btn-sm" type="button" @click="load()">
                             <i data-lucide="refresh-cw" aria-hidden="true" style="width: 14px; height: 14px;"></i>
@@ -76,9 +102,11 @@
             </header>
 
             <main class="sh-content">
-                @include('components.toast')
+                <div class="sh-content-inner">
+                    @include('components.toast')
 
-                @yield('content')
+                    @yield('content')
+                </div>
             </main>
         </div>
     </div>
