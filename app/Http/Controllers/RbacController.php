@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditEvent;
+use App\Models\ExternalIdentity;
 use App\Models\PermissionOverride;
-use App\Models\RbacDelegation;
 use App\Models\RolePermissionDefault;
 use App\Support\Audit\AuditService;
 use App\Support\Http\ActorContext;
@@ -101,228 +101,172 @@ final class RbacController extends Controller
             ->with('status', 'Permission checklist saved.');
     }
 
-    public function overrides(Request $request): View
+    public function users(Request $request): View
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.view'), 403);
 
-        $query = PermissionOverride::query()->latest('id')->limit(100);
+        $identities = ExternalIdentity::query()
+            ->with(['contexts' => fn ($query) => $query->orderByDesc('id')])
+            ->orderByDesc('last_seen_at')
+            ->limit(200)
+            ->get();
 
-        if ($actor['role_key'] === 'admin') {
-            $query->whereIn('permission_key', $this->adminKeys());
-        }
-
-        return view('rbac.overrides', [
+        return view('rbac.users', [
             'actor' => $actor,
-            'overrides' => $query->get(),
-            'keys' => PermissionRegistry::keys(),
-            'categories' => PermissionRegistry::CATEGORY_LABELS,
-            'profiles' => PermissionRegistry::PROFILES,
+            'identities' => $identities,
         ]);
     }
 
-    public function storeOverride(Request $request): RedirectResponse
+    public function userPermissions(Request $request, ExternalIdentity $identity): View
     {
         $actor = ActorContext::fromRequest($request);
-        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.manage'), 403);
+        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.view'), 403);
 
-        $data = $request->validate([
-            'target_issuer' => ['required', 'string', 'max:255'],
-            'target_subject' => ['required', 'string', 'max:128'],
-            'target_role' => ['required', 'in:faculty,admin,director,superadmin'],
-            'permission_key' => ['required', 'string'],
-            'effect' => ['required', 'in:allow,deny'],
-            'expires_at' => ['nullable', 'date', 'after:now'],
-            'reason' => ['nullable', 'string', 'max:200'],
-        ]);
+        $roles = $identity->contexts
+            ->pluck('role_key')
+            ->filter()
+            ->unique()
+            ->values();
 
-        if (! PermissionRegistry::has($data['permission_key'])) {
-            return back()->withErrors(['permission_key' => 'Unknown permission key.']);
+        $role = (string) $request->query('role', $roles->first() ?? 'faculty');
+
+        abort_unless(in_array($role, PermissionRegistry::PROFILES, true), 404);
+
+        $defaults = RolePermissionDefault::query()
+            ->where('profile_key', $role)
+            ->pluck('effect', 'permission_key')
+            ->all();
+
+        $overrides = PermissionOverride::query()
+            ->where('issuer', $identity->issuer)
+            ->where('subject', $identity->subject)
+            ->where('role_key', $role)
+            ->whereNull('revoked_at')
+            ->pluck('effect', 'permission_key')
+            ->all();
+
+        $effective = [];
+
+        foreach (PermissionRegistry::keys() as $key => $definition) {
+            $effective[$key] = $overrides[$key] ?? $defaults[$key] ?? 'deny';
         }
 
-        if ($data['target_issuer'] === $actor['issuer'] && $data['target_subject'] === $actor['subject']) {
-            return back()->withErrors(['target_subject' => 'You cannot change your own permissions.']);
-        }
-
-        if (! $this->permissions->canManageOverrides($actor, $data['target_role'], $data['permission_key'])) {
-            abort(403, 'This override is outside your authority.');
-        }
-
-        $delegationId = $actor['role_key'] === 'admin'
-            ? $this->permissions->delegationFor($actor, $data['target_role'], $data['permission_key'])?->id
-            : null;
-
-        PermissionOverride::create([
-            'issuer' => $data['target_issuer'],
-            'subject' => $data['target_subject'],
-            'role_key' => $data['target_role'],
-            'permission_key' => $data['permission_key'],
-            'effect' => $data['effect'],
-            'grantor_issuer' => $actor['issuer'],
-            'grantor_subject' => $actor['subject'],
-            'grantor_role_key' => $actor['role_key'],
-            'delegation_id' => $delegationId,
-            'expires_at' => $data['expires_at'] ?? null,
-        ]);
-
-        AuditService::record(
-            'RBAC_OVERRIDE_CREATED',
-            'rbac.override.created',
-            $actor,
-            [
-                'target_issuer' => $data['target_issuer'],
-                'target_subject' => $data['target_subject'],
-                'target_role' => $data['target_role'],
-                'permission_key' => $data['permission_key'],
-                'effect' => $data['effect'],
-                'reason' => $data['reason'] ?? null,
-            ],
-            'success',
-            null,
-            'permission_override',
-            $data['target_role'].':'.$data['permission_key']
-        );
-
-        return back()->with('status', 'Account override saved.');
-    }
-
-    public function revokeOverride(Request $request, PermissionOverride $override): RedirectResponse
-    {
-        $actor = ActorContext::fromRequest($request);
-        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.manage'), 403);
-
-        if (! $this->permissions->canManageOverrides($actor, $override->role_key, $override->permission_key)) {
-            abort(403, 'This override is outside your authority.');
-        }
-
-        if ($override->revoked_at === null) {
-            $override->forceFill([
-                'revoked_at' => now(),
-                'revoked_reason' => 'manual',
-            ])->save();
-
-            AuditService::record(
-                'RBAC_OVERRIDE_REVOKED',
-                'rbac.override.revoked',
-                $actor,
-                [
-                    'target_issuer' => $override->issuer,
-                    'target_subject' => $override->subject,
-                    'target_role' => $override->role_key,
-                    'permission_key' => $override->permission_key,
-                ],
-                'success',
-                null,
-                'permission_override',
-                (string) $override->id
-            );
-        }
-
-        return back()->with('status', 'Override revoked.');
-    }
-
-    public function delegations(Request $request): View
-    {
-        $actor = ActorContext::fromRequest($request);
-        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.delegate'), 403);
-
-        return view('rbac.delegations', [
+        return view('rbac.user-permissions', [
             'actor' => $actor,
-            'delegations' => RbacDelegation::latest('id')->limit(100)->get(),
+            'identity' => $identity,
+            'roles' => $roles,
+            'role' => $role,
+            'effective' => $effective,
+            'overrides' => $overrides,
             'keys' => PermissionRegistry::keys(),
             'categories' => PermissionRegistry::CATEGORY_LABELS,
         ]);
     }
 
-    public function storeDelegation(Request $request): RedirectResponse
+    public function updateUserPermissions(Request $request, ExternalIdentity $identity): RedirectResponse
     {
         $actor = ActorContext::fromRequest($request);
-        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.delegate'), 403);
+        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.manage'), 403);
 
         $data = $request->validate([
-            'delegated_issuer' => ['required', 'string', 'max:255'],
-            'delegated_subject' => ['required', 'string', 'max:128'],
-            'target_profiles' => ['required', 'array', 'min:1'],
-            'target_profiles.*' => ['in:faculty,director,admin'],
-            'permission_keys' => ['required', 'string'],
-            'modules' => ['nullable', 'string'],
-            'expires_at' => ['nullable', 'date', 'after:now'],
+            'role' => ['required', 'in:faculty,admin,director,superadmin'],
+            'permissions' => ['required', 'array'],
+            'permissions.*' => ['required', 'in:allow,deny'],
         ]);
 
-        $permissionKeys = $this->csv($data['permission_keys']);
-        $modules = $this->csv($data['modules'] ?? '');
+        $role = (string) $data['role'];
 
-        foreach ($permissionKeys as $key) {
-            if (! PermissionRegistry::has($key) || PermissionRegistry::isProtected($key)) {
-                return back()->withErrors(['permission_keys' => "Permission '{$key}' cannot be delegated."]);
-            }
+        if ($identity->issuer === $actor['issuer'] && $identity->subject === $actor['subject']) {
+            return back()->with('error', 'You cannot change your own permissions.');
         }
 
-        $delegation = RbacDelegation::create([
-            'grantor_issuer' => $actor['issuer'],
-            'grantor_subject' => $actor['subject'],
-            'delegated_issuer' => $data['delegated_issuer'],
-            'delegated_subject' => $data['delegated_subject'],
-            'delegated_role_key' => 'admin',
-            'target_profiles' => array_values($data['target_profiles']),
-            'permission_keys' => $permissionKeys,
-            'modules' => $modules,
-            'expires_at' => $data['expires_at'] ?? null,
-        ]);
+        if ($actor['role_key'] === 'admin' && $role === 'superadmin') {
+            return back()->with('error', 'An Admin cannot manage the Super Admin profile.');
+        }
 
-        AuditService::record(
-            'RBAC_DELEGATION_CREATED',
-            'rbac.delegation.created',
-            $actor,
-            [
-                'delegation_id' => $delegation->id,
-                'delegated_subject' => $delegation->delegated_subject,
-                'permission_keys' => $permissionKeys,
-                'modules' => $modules,
-            ],
-            'success',
-            null,
-            'rbac_delegation',
-            (string) $delegation->id
-        );
+        $defaults = RolePermissionDefault::query()
+            ->where('profile_key', $role)
+            ->pluck('effect', 'permission_key')
+            ->all();
 
-        return back()->with('status', 'Delegation created.');
-    }
+        $changed = 0;
 
-    public function revokeDelegation(Request $request, RbacDelegation $delegation): RedirectResponse
-    {
-        $actor = ActorContext::fromRequest($request);
-        abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.delegate'), 403);
+        DB::transaction(function () use ($data, $role, $identity, $actor, $defaults, &$changed): void {
+            foreach ($data['permissions'] as $key => $effect) {
+                if (! PermissionRegistry::has((string) $key)) {
+                    continue;
+                }
 
-        if ($delegation->revoked_at === null) {
-            DB::transaction(function () use ($delegation, $actor): void {
-                $delegation->forceFill([
-                    'revoked_at' => now(),
-                    'revoked_reason' => 'manual',
-                ])->save();
+                // Admins may not touch the governance keys that decide who can
+                // manage permissions at all.
+                if ($actor['role_key'] === 'admin' && str_starts_with((string) $key, 'rbac.')) {
+                    continue;
+                }
 
-                PermissionOverride::query()
-                    ->where('delegation_id', $delegation->id)
-                    ->whereNull('revoked_at')
-                    ->update([
-                        'revoked_at' => now(),
-                        'revoked_reason' => 'delegation_revoked',
+                $default = $defaults[$key] ?? 'deny';
+                $existing = PermissionOverride::query()
+                    ->where('issuer', $identity->issuer)
+                    ->where('subject', $identity->subject)
+                    ->where('role_key', $role)
+                    ->where('permission_key', $key)
+                    ->first();
+
+                if ($effect === $default) {
+                    if ($existing !== null && $existing->revoked_at === null) {
+                        $existing->update([
+                            'revoked_at' => now(),
+                            'revoked_reason' => 'matches_role_default',
+                        ]);
+                        $changed++;
+                    }
+
+                    continue;
+                }
+
+                if ($existing === null) {
+                    PermissionOverride::create([
+                        'issuer' => $identity->issuer,
+                        'subject' => $identity->subject,
+                        'role_key' => $role,
+                        'permission_key' => $key,
+                        'effect' => $effect,
+                        'grantor_issuer' => $actor['issuer'],
+                        'grantor_subject' => $actor['subject'],
+                        'grantor_role_key' => $actor['role_key'],
                     ]);
+                    $changed++;
+                } elseif ($existing->effect !== $effect || $existing->revoked_at !== null) {
+                    $existing->update([
+                        'effect' => $effect,
+                        'revoked_at' => null,
+                        'revoked_reason' => null,
+                        'grantor_issuer' => $actor['issuer'],
+                        'grantor_subject' => $actor['subject'],
+                        'grantor_role_key' => $actor['role_key'],
+                    ]);
+                    $changed++;
+                }
+            }
+        });
 
-                AuditService::record(
-                    'RBAC_DELEGATION_REVOKED',
-                    'rbac.delegation.revoked',
-                    $actor,
-                    ['delegation_id' => $delegation->id],
-                    'success',
-                    null,
-                    'rbac_delegation',
-                    (string) $delegation->id
-                );
-            });
-        }
+        AuditService::record(
+            'RBAC_USER_CHECKLIST_UPDATED',
+            'Update one account permission checklist',
+            $actor,
+            [
+                'target_issuer' => $identity->issuer,
+                'target_subject' => $identity->subject,
+                'target_role' => $role,
+                'changes' => $changed,
+            ],
+            resourceType: 'permission_override',
+            resourceRef: $identity->subject,
+        );
 
-        return back()->with('status', 'Delegation revoked.');
+        return redirect()
+            ->route('rbac.users.show', ['identity' => $identity->id, 'role' => $role])
+            ->with('status', 'User checklist saved.');
     }
 
     public function history(Request $request): View
@@ -338,17 +282,6 @@ final class RbacController extends Controller
                 ->limit(100)
                 ->get(),
         ]);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function adminKeys(): array
-    {
-        return array_values(array_filter(
-            array_keys(PermissionRegistry::keys()),
-            fn (string $key): bool => PermissionRegistry::isAdminOverrideable($key)
-        ));
     }
 
     /**

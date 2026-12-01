@@ -102,25 +102,15 @@ Route::middleware(['frrs.context', 'maintenance:writes'])->group(function (): vo
         ->middleware('frrs.permission:rbac.profiles.manage')
         ->name('rbac.checklists.update');
 
-    Route::get('/rbac/overrides', [RbacController::class, 'overrides'])
+    Route::get('/rbac/users', [RbacController::class, 'users'])
         ->middleware('frrs.permission:rbac.overrides.view')
-        ->name('rbac.overrides');
-    Route::post('/rbac/overrides', [RbacController::class, 'storeOverride'])
+        ->name('rbac.users');
+    Route::get('/rbac/users/{identity}', [RbacController::class, 'userPermissions'])
+        ->middleware('frrs.permission:rbac.overrides.view')
+        ->name('rbac.users.show');
+    Route::post('/rbac/users/{identity}', [RbacController::class, 'updateUserPermissions'])
         ->middleware('frrs.permission:rbac.overrides.manage')
-        ->name('rbac.overrides.store');
-    Route::post('/rbac/overrides/{override}/revoke', [RbacController::class, 'revokeOverride'])
-        ->middleware('frrs.permission:rbac.overrides.manage')
-        ->name('rbac.overrides.revoke');
-
-    Route::get('/rbac/delegations', [RbacController::class, 'delegations'])
-        ->middleware('frrs.permission:rbac.overrides.delegate')
-        ->name('rbac.delegations');
-    Route::post('/rbac/delegations', [RbacController::class, 'storeDelegation'])
-        ->middleware('frrs.permission:rbac.overrides.delegate')
-        ->name('rbac.delegations.store');
-    Route::post('/rbac/delegations/{delegation}/revoke', [RbacController::class, 'revokeDelegation'])
-        ->middleware('frrs.permission:rbac.overrides.delegate')
-        ->name('rbac.delegations.revoke');
+        ->name('rbac.users.update');
 
     Route::get('/rbac/history', [RbacController::class, 'history'])
         ->middleware('frrs.permission:rbac.permissions.audit.view')

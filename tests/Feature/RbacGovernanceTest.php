@@ -9,7 +9,6 @@ use App\Http\Middleware\SyllabiHubRequestForgery;
 use App\Models\AuthContext;
 use App\Models\ExternalIdentity;
 use App\Models\PermissionOverride;
-use App\Models\RbacDelegation;
 use Database\Seeders\RbacPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -72,86 +71,74 @@ class RbacGovernanceTest extends TestCase
         $this->get('/rbac/checklists')->assertForbidden();
     }
 
-    public function test_admin_can_view_overrides_and_create_an_in_scope_override(): void
+    public function test_admin_can_open_the_user_permission_list(): void
     {
         $this->actingAsRole('admin');
 
-        $this->get('/rbac/overrides')->assertOk();
-
-        $this->post('/rbac/overrides', [
-            'target_issuer' => 'http://localhost:8000',
-            'target_subject' => '99',
-            'target_role' => 'faculty',
-            'permission_key' => 'templates.mapping.manage',
-            'effect' => 'allow',
-        ])->assertRedirect();
-
-        $this->assertSame(1, PermissionOverride::count());
-        $this->assertDatabaseHas('audit_events', ['event_key' => 'RBAC_OVERRIDE_CREATED']);
+        $this->get('/rbac/users')->assertOk()->assertSee('User permissions');
     }
 
-    public function test_admin_cannot_grant_the_director_review_decision(): void
+    public function test_admin_can_save_a_user_checklist(): void
     {
         $this->actingAsRole('admin');
 
-        $this->post('/rbac/overrides', [
-            'target_issuer' => 'http://localhost:8000',
-            'target_subject' => '99',
-            'target_role' => 'faculty',
-            'permission_key' => 'oversight.review.decide',
-            'effect' => 'allow',
-        ])->assertForbidden();
+        $target = ExternalIdentity::create([
+            'issuer' => 'http://localhost:8000',
+            'subject' => '99',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+        ]);
 
-        $this->assertSame(0, PermissionOverride::count());
+        $this->get('/rbac/users/'.$target->id)->assertOk()->assertSee('Account 99');
+
+        $this->post('/rbac/users/'.$target->id, [
+            'role' => 'faculty',
+            'permissions' => [
+                'workspace.view' => 'deny',
+                'syllabus_authoring.view' => 'deny',
+            ],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('permission_overrides', [
+            'issuer' => 'http://localhost:8000',
+            'subject' => '99',
+            'role_key' => 'faculty',
+            'permission_key' => 'workspace.view',
+            'effect' => 'deny',
+        ]);
+
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'RBAC_USER_CHECKLIST_UPDATED']);
     }
 
     public function test_admin_cannot_target_the_super_admin_profile(): void
     {
         $this->actingAsRole('admin');
 
-        $this->post('/rbac/overrides', [
-            'target_issuer' => 'http://localhost:8000',
-            'target_subject' => '99',
-            'target_role' => 'superadmin',
-            'permission_key' => 'templates.mapping.manage',
-            'effect' => 'allow',
-        ])->assertForbidden();
-    }
+        $target = ExternalIdentity::create([
+            'issuer' => 'http://localhost:8000',
+            'subject' => '99',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+        ]);
 
-    public function test_admin_cannot_override_itself(): void
-    {
-        $context = $this->actingAsRole('admin');
-
-        $this->post('/rbac/overrides', [
-            'target_issuer' => 'http://localhost:8000',
-            'target_subject' => $context->externalIdentity->subject,
-            'target_role' => 'admin',
-            'permission_key' => 'templates.mapping.manage',
-            'effect' => 'allow',
-        ])->assertSessionHasErrors('target_subject');
+        $this->post('/rbac/users/'.$target->id, [
+            'role' => 'superadmin',
+            'permissions' => ['workspace.view' => 'allow'],
+        ])->assertSessionHas('error');
 
         $this->assertSame(0, PermissionOverride::count());
     }
 
-    public function test_super_admin_can_create_and_revoke_a_delegation(): void
+    public function test_admin_cannot_change_its_own_checklist(): void
     {
-        $this->actingAsRole('superadmin');
+        $context = $this->actingAsRole('admin');
 
-        $this->post('/rbac/delegations', [
-            'delegated_issuer' => 'http://localhost:8000',
-            'delegated_subject' => '88',
-            'target_profiles' => ['faculty', 'director'],
-            'permission_keys' => 'templates.mapping.manage, handoff.retry.manage',
-            'modules' => 'syllabus_workspace, submission_handoff',
-        ])->assertRedirect();
+        $this->post('/rbac/users/'.$context->externalIdentity->id, [
+            'role' => 'admin',
+            'permissions' => ['workspace.view' => 'allow'],
+        ])->assertSessionHas('error');
 
-        $delegation = RbacDelegation::first();
-        $this->assertNotNull($delegation);
-
-        $this->post(route('rbac.delegations.revoke', $delegation))->assertRedirect();
-
-        $this->assertNotNull($delegation->fresh()->revoked_at);
-        $this->assertDatabaseHas('audit_events', ['event_key' => 'RBAC_DELEGATION_REVOKED']);
+        $this->assertSame(0, PermissionOverride::count());
     }
 
     public function test_permission_history_is_visible_to_super_admin(): void

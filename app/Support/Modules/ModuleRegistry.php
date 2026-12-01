@@ -24,7 +24,7 @@ final class ModuleRegistry
         ],
         'user_permission' => [
             'label' => 'Users and Permissions',
-            'description' => 'Global role checklists, individual overrides and bounded delegations.',
+            'description' => 'Global role checklists for the Super Admin and per-account checklists for the Admin.',
             'phase' => 'Phase 3',
             'keys' => ['rbac.profile.self.view', 'rbac.profiles.view', 'rbac.overrides.view', 'rbac.delegations.view'],
             'status' => 'ACTIVE',

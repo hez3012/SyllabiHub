@@ -27,13 +27,10 @@
             @if($module === 'user_permission')
                 <div class="sh-row">
                     @if($permissions->allows($actor, 'rbac.profiles.view'))
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('rbac.checklists') }}">Permission checklists</a>
+                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('rbac.checklists') }}">Role checklists</a>
                     @endif
                     @if($permissions->allows($actor, 'rbac.overrides.view'))
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('rbac.overrides') }}">Account overrides</a>
-                    @endif
-                    @if($permissions->allows($actor, 'rbac.overrides.delegate'))
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('rbac.delegations') }}">Delegations</a>
+                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('rbac.users') }}">User permissions</a>
                     @endif
                 </div>
             @endif
