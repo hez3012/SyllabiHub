@@ -29,6 +29,7 @@
                     @forelse($identities as $identity)
                         @php
                             $roles = $identity->contexts->pluck('role_key')->filter()->unique()->values();
+                            $manageable = $roles->intersect(['faculty', 'director'])->isNotEmpty();
                         @endphp
                         <tr>
                             <td>
@@ -46,10 +47,16 @@
                                 {{ $identity->last_seen_at?->format('M d, Y · g:i A') ?? '—' }}
                             </td>
                             <td style="text-align: right;">
-                                <a class="sh-action-btn" href="{{ route('rbac.users.show', $identity) }}">
-                                    <i data-lucide="list-checks" aria-hidden="true"></i>
-                                    Open checklist
-                                </a>
+                                @if($manageable)
+                                    <a class="sh-action-btn" href="{{ route('rbac.users.show', $identity) }}">
+                                        <i data-lucide="list-checks" aria-hidden="true"></i>
+                                        Open permissions
+                                    </a>
+                                @else
+                                    <span class="sh-cell-note" style="white-space: nowrap;">
+                                        Locked · role checklist only
+                                    </span>
+                                @endif
                             </td>
                         </tr>
                     @empty

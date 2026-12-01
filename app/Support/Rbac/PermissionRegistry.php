@@ -16,15 +16,15 @@ final class PermissionRegistry
 
     /** @var array<string, string> */
     public const CATEGORY_LABELS = [
-        'workspace' => 'Syllabus Workspace Management',
-        'template_document' => 'Template and Document Management',
-        'submission_handoff' => 'Submission Handoff Monitoring',
-        'academic_oversight' => 'Academic Oversight and Review',
-        'user_permission' => 'User and Permission Management',
-        'maintenance' => 'Maintenance Management',
-        'audit' => 'Audit Trail Access',
-        'system_configuration' => 'System Configuration',
-        'public_catalogue' => 'Public Catalogue Administration',
+        'workspace' => 'Syllabus workspace',
+        'template_document' => 'Templates and documents',
+        'submission_handoff' => 'Submission handoffs',
+        'academic_oversight' => 'Academic oversight',
+        'user_permission' => 'Users and permissions',
+        'maintenance' => 'Maintenance',
+        'audit' => 'Audit trail',
+        'system_configuration' => 'System settings',
+        'public_catalogue' => 'Public catalogue',
     ];
 
     /** @var list<string> */
@@ -107,12 +107,12 @@ final class PermissionRegistry
             'documents.generate.docx' => self::key('template_document', 'own', 'Generate DOCX', 'Generate a DOCX from a saved revision.', ['faculty' => $allow]),
             'documents.download' => self::key('template_document', 'own', 'Download document', 'Download an owned generated artifact.', ['faculty' => $allow]),
 
-            'handoff.initiate' => self::key('submission_handoff', 'own', 'Initiate handoff', 'Start a faculty-confirmed handoff.', ['faculty' => $allow]),
-            'handoff.view_own_status' => self::key('submission_handoff', 'own', 'View own handoff', 'View owned handoff status.', ['faculty' => $allow]),
-            'handoff.retry_own' => self::key('submission_handoff', 'own', 'Retry own handoff', 'Retry an owned handoff attempt.', ['faculty' => $allow]),
-            'handoff.oversight.view' => self::key('submission_handoff', 'oversight', 'Handoff oversight', 'View handoff status as oversight.', ['admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
-            'handoff.retry.manage' => self::key('submission_handoff', 'delegated', 'Manage handoff retries', 'Retry handoffs within an approved scope.', ['admin' => $allow, 'superadmin' => $allow]),
-            'handoff.troubleshoot' => self::key('submission_handoff', 'global', 'Troubleshoot handoff', 'Troubleshoot failed handoffs.', ['superadmin' => $allow]),
+            'handoff.initiate' => self::key('submission_handoff', 'own', 'Start a handoff', 'Send an approved syllabus to FRRS.', ['faculty' => $allow]),
+            'handoff.view_own_status' => self::key('submission_handoff', 'own', 'See your handoff', 'Check the status of your own handoff.', ['faculty' => $allow]),
+            'handoff.retry_own' => self::key('submission_handoff', 'own', 'Retry your handoff', 'Try your own handoff again after a failure.', ['faculty' => $allow]),
+            'handoff.oversight.view' => self::key('submission_handoff', 'oversight', 'See all handoffs', 'See the status of every handoff.', ['admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
+            'handoff.retry.manage' => self::key('submission_handoff', 'delegated', 'Retry handoffs', 'Retry any handoff that failed.', ['admin' => $allow, 'superadmin' => $allow]),
+            'handoff.troubleshoot' => self::key('submission_handoff', 'global', 'Fix failed handoffs', 'Investigate and resolve failed handoffs.', ['superadmin' => $allow]),
 
             'oversight.progress.view_own' => self::key('academic_oversight', 'own', 'View own progress', 'View the actor\'s own progress.', ['faculty' => $allow]),
             'oversight.reports.view' => self::key('academic_oversight', 'oversight', 'View oversight reports', 'View aggregate oversight reports.', ['director' => $allow]),
@@ -120,14 +120,14 @@ final class PermissionRegistry
             'oversight.operational.view' => self::key('academic_oversight', 'oversight', 'Operational oversight', 'View operational oversight summaries.', ['admin' => $allow, 'superadmin' => $allow]),
             'oversight.review.decide' => self::key('academic_oversight', 'assigned', 'Review decision', 'Approve or reject a submitted syllabus.', ['director' => $allow]),
 
-            'rbac.profile.self.view' => self::key('user_permission', 'self', 'View own permissions', 'View the actor\'s own effective permissions.', ['faculty' => $allow]),
-            'rbac.profiles.view' => self::key('user_permission', 'global', 'View role checklists', 'View global role-default checklists.', ['superadmin' => $allow], true),
-            'rbac.profiles.manage' => self::key('user_permission', 'global', 'Edit role checklists', 'Edit global role-default checklists.', ['superadmin' => $allow], true),
-            'rbac.overrides.view' => self::key('user_permission', 'delegated', 'View overrides', 'View individual account overrides.', ['admin' => $allow, 'superadmin' => $allow]),
-            'rbac.overrides.manage' => self::key('user_permission', 'delegated', 'Manage overrides', 'Create or revoke individual overrides.', ['admin' => $allow, 'superadmin' => $allow]),
-            'rbac.overrides.delegate' => self::key('user_permission', 'global', 'Delegate overrides', 'Create bounded override delegations.', ['superadmin' => $allow], true),
-            'rbac.delegations.view' => self::key('user_permission', 'global', 'View delegations', 'View delegation records.', ['superadmin' => $allow], true),
-            'rbac.permissions.audit.view' => self::key('user_permission', 'global', 'Permission audit', 'View permission change history.', ['superadmin' => $allow]),
+            'rbac.profile.self.view' => self::key('user_permission', 'self', 'See your own permissions', 'See what you are allowed to do.', ['faculty' => $allow]),
+            'rbac.profiles.view' => self::key('user_permission', 'global', 'See role permissions', 'See what each role can do by default.', ['superadmin' => $allow], true),
+            'rbac.profiles.manage' => self::key('user_permission', 'global', 'Change role permissions', 'Choose what each role can do by default.', ['superadmin' => $allow], true),
+            'rbac.overrides.view' => self::key('user_permission', 'delegated', 'See one account\'s permissions', 'Open the checklist of a single account.', ['admin' => $allow, 'superadmin' => $allow]),
+            'rbac.overrides.manage' => self::key('user_permission', 'delegated', 'Change one account\'s permissions', 'Adjust what a single account is allowed to do.', ['admin' => $allow, 'superadmin' => $allow]),
+            'rbac.overrides.delegate' => self::key('user_permission', 'global', 'Let an Admin manage an account', 'Allow an Admin to adjust one account.', ['superadmin' => $allow], true),
+            'rbac.delegations.view' => self::key('user_permission', 'global', 'See delegated Admin access', 'See which Admins may adjust accounts.', ['superadmin' => $allow], true),
+            'rbac.permissions.audit.view' => self::key('user_permission', 'global', 'See permission changes', 'See the history of permission changes.', ['superadmin' => $allow]),
 
             'maintenance.view' => self::key('maintenance', 'global', 'View maintenance', 'View maintenance notices and state.', ['faculty' => $allow, 'admin' => $allow, 'director' => $allow, 'superadmin' => $allow]),
             'maintenance.manage' => self::key('maintenance', 'global', 'Manage maintenance', 'Manage SyllabiHub maintenance controls.', ['superadmin' => $allow]),

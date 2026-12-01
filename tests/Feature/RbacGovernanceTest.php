@@ -89,6 +89,15 @@ class RbacGovernanceTest extends TestCase
             'last_seen_at' => now(),
         ]);
 
+        AuthContext::create([
+            'external_identity_id' => $target->id,
+            'role_key' => 'faculty',
+            'context_id' => str_pad('faculty-99', 32, 'x'),
+            'status' => AuthContext::STATUS_ACTIVE,
+            'issued_at' => now(),
+            'activated_at' => now(),
+        ]);
+
         $this->get('/rbac/users/'.$target->id)->assertOk()->assertSee('Account 99');
 
         $this->post('/rbac/users/'.$target->id, [
@@ -129,12 +138,31 @@ class RbacGovernanceTest extends TestCase
         $this->assertSame(0, PermissionOverride::count());
     }
 
+    public function test_admin_cannot_target_an_admin_profile(): void
+    {
+        $this->actingAsRole('admin');
+
+        $target = ExternalIdentity::create([
+            'issuer' => 'http://localhost:8000',
+            'subject' => '99',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+        ]);
+
+        $this->post('/rbac/users/'.$target->id, [
+            'role' => 'admin',
+            'permissions' => ['workspace.view' => 'allow'],
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, PermissionOverride::count());
+    }
+
     public function test_admin_cannot_change_its_own_checklist(): void
     {
         $context = $this->actingAsRole('admin');
 
         $this->post('/rbac/users/'.$context->externalIdentity->id, [
-            'role' => 'admin',
+            'role' => 'faculty',
             'permissions' => ['workspace.view' => 'allow'],
         ])->assertSessionHas('error');
 

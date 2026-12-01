@@ -17,7 +17,19 @@ use Illuminate\View\View;
 
 final class RbacController extends Controller
 {
+    /**
+     * The user checklist may only adjust these profiles. Admin and Super Admin
+     * permissions are locked and are managed only through the role checklist.
+     */
+    private const USER_MANAGEABLE_ROLES = ['faculty', 'director'];
+
     public function __construct(private readonly PermissionEvaluator $permissions) {}
+
+    /**
+     * The Admin and Super Admin role checklists are locked. They may only be
+     * changed by a deliberate code decision, never from the UI.
+     */
+    private const LOCKED_PROFILES = ['admin', 'superadmin'];
 
     public function checklists(Request $request): View
     {
@@ -33,6 +45,7 @@ final class RbacController extends Controller
         return view('rbac.checklists', [
             'actor' => $actor,
             'profile' => $profile,
+            'profileLocked' => in_array($profile, self::LOCKED_PROFILES, true),
             'profiles' => PermissionRegistry::PROFILES,
             'keys' => PermissionRegistry::keys(),
             'categories' => PermissionRegistry::CATEGORY_LABELS,
@@ -54,6 +67,11 @@ final class RbacController extends Controller
         ]);
 
         $profile = (string) $data['profile'];
+
+        if (in_array($profile, self::LOCKED_PROFILES, true)) {
+            return back()->with('error', 'The Admin and Super Admin permissions are locked. Only Faculty and Director can be changed here.');
+        }
+
         $changes = [];
 
         try {
@@ -118,7 +136,7 @@ final class RbacController extends Controller
         ]);
     }
 
-    public function userPermissions(Request $request, ExternalIdentity $identity): View
+    public function userPermissions(Request $request, ExternalIdentity $identity): View|RedirectResponse
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor && $this->permissions->allows($actor, 'rbac.overrides.view'), 403);
@@ -127,11 +145,17 @@ final class RbacController extends Controller
             ->pluck('role_key')
             ->filter()
             ->unique()
+            ->intersect(self::USER_MANAGEABLE_ROLES)
             ->values();
 
-        $role = (string) $request->query('role', $roles->first() ?? 'faculty');
+        if ($roles->isEmpty()) {
+            return redirect()
+                ->route('rbac.users')
+                ->with('error', 'Only Faculty and Director accounts can be adjusted here. Admin and Super Admin permissions are locked.');
+        }
 
-        abort_unless(in_array($role, PermissionRegistry::PROFILES, true), 404);
+        $requestedRole = (string) $request->query('role', $roles->first());
+        $role = $roles->contains($requestedRole) ? $requestedRole : (string) $roles->first();
 
         $defaults = RolePermissionDefault::query()
             ->where('profile_key', $role)
@@ -177,12 +201,12 @@ final class RbacController extends Controller
 
         $role = (string) $data['role'];
 
-        if ($identity->issuer === $actor['issuer'] && $identity->subject === $actor['subject']) {
-            return back()->with('error', 'You cannot change your own permissions.');
+        if (! in_array($role, self::USER_MANAGEABLE_ROLES, true)) {
+            return back()->with('error', 'Admin and Super Admin permissions are locked. Only Faculty and Director accounts can be adjusted here.');
         }
 
-        if ($actor['role_key'] === 'admin' && $role === 'superadmin') {
-            return back()->with('error', 'An Admin cannot manage the Super Admin profile.');
+        if ($identity->issuer === $actor['issuer'] && $identity->subject === $actor['subject']) {
+            return back()->with('error', 'You cannot change your own permissions.');
         }
 
         $defaults = RolePermissionDefault::query()

@@ -9,8 +9,13 @@ use Illuminate\Support\Collection;
 
 final class PermissionEvaluator
 {
-    /** @var array<string, bool> */
-    private array $cache = [];
+    /**
+     * The cache lives on the current request, never on the service, so a change
+     * made during the same process (a worker, a test run, Octane) cannot serve a
+     * stale answer. The request is resolved on every call because the container
+     * rebinds it per request while this service may be a singleton.
+     */
+    private const CACHE_ATTRIBUTE = 'rbac_permission_cache';
 
     /**
      * @param  array{issuer?: string, subject?: string, role_key?: string}  $actor
@@ -29,8 +34,10 @@ final class PermissionEvaluator
 
         $cacheKey = implode('|', [$profile, $key, (string) ($actor['issuer'] ?? ''), (string) ($actor['subject'] ?? '')]);
 
-        if (array_key_exists($cacheKey, $this->cache)) {
-            return $this->cache[$cacheKey];
+        $cached = $this->cached($cacheKey);
+
+        if ($cached !== null) {
+            return $cached;
         }
 
         $default = RolePermissionDefault::query()
@@ -196,8 +203,18 @@ final class PermissionEvaluator
 
     private function remember(string $cacheKey, bool $value): bool
     {
-        $this->cache[$cacheKey] = $value;
+        $request = request();
+        $cache = $request->attributes->get(self::CACHE_ATTRIBUTE, []);
+        $cache[$cacheKey] = $value;
+        $request->attributes->set(self::CACHE_ATTRIBUTE, $cache);
 
         return $value;
+    }
+
+    private function cached(string $cacheKey): ?bool
+    {
+        $cache = request()->attributes->get(self::CACHE_ATTRIBUTE, []);
+
+        return array_key_exists($cacheKey, $cache) ? (bool) $cache[$cacheKey] : null;
     }
 }

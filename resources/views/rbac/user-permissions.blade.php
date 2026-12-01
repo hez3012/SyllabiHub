@@ -12,6 +12,11 @@
             </a>
             <h1 class="sh-title-sm" style="font-size: 20px;">Account {{ $identity->subject }}</h1>
             <span class="sh-muted" style="font-size: 12px;">{{ $identity->issuer }}</span>
+            <p class="sh-muted" style="font-size: 13px; margin: 6px 0 0; max-width: 640px;">
+                Adjust what this account can do in the selected role. Values left at the default follow
+                the role. Admin and Super Admin permissions are locked and are managed only through the
+                role checklist.
+            </p>
         </div>
 
         @if($roles->isNotEmpty())
@@ -41,22 +46,22 @@
                                 <div class="sh-status-row">
                                     <div>
                                         <div><strong>{{ $definition['label'] }}</strong></div>
-                                        <div class="sh-muted sh-mono" style="font-size: 12px;">
-                                            {{ $key }}
+                                        <div class="sh-muted" style="font-size: 12px;">
+                                            {{ $definition['description'] }}
                                             @if(array_key_exists($key, $overrides))
-                                                · changed for this account
+                                                <span class="sh-badge sh-badge-warning" style="margin-left: 6px;">Changed for this account</span>
                                             @endif
                                         </div>
                                     </div>
                                     <div class="sh-row">
                                         @if($definition['protected'])
-                                            <span class="sh-badge sh-badge-warning">Protected</span>
+                                            <span class="sh-badge sh-badge-warning">Locked</span>
                                             <input type="hidden" name="permissions[{{ $key }}]" value="{{ $effective[$key] }}">
                                             <span class="sh-badge sh-badge-neutral">{{ $effective[$key] }}</span>
                                         @else
-                                            <select class="sh-select" name="permissions[{{ $key }}]" style="width: 130px;">
-                                                <option value="allow" @selected($effective[$key] === 'allow')>Allow</option>
-                                                <option value="deny" @selected($effective[$key] === 'deny')>Deny</option>
+                                            <select class="sh-select" name="permissions[{{ $key }}]" style="width: 140px;">
+                                                <option value="allow" @selected($effective[$key] === 'allow')>Allowed</option>
+                                                <option value="deny" @selected($effective[$key] === 'deny')>Not allowed</option>
                                             </select>
                                         @endif
                                     </div>
@@ -69,7 +74,7 @@
 
             <div>
                 <button class="sh-btn sh-btn-primary" type="submit">
-                    Save {{ ucfirst($role) }} checklist for this account
+                    Save {{ ucfirst($role) }} permissions for this account
                 </button>
             </div>
         </form>
