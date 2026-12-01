@@ -496,6 +496,14 @@ and footer (`DEC-157`).
 | `DEC-157` | Header and footer are fixed institutional elements |
 | `DEC-158` | A push appends a new `course_syllabi` row |
 | `DEC-159` | Admin and Super Admin may push |
+| `DEC-162` | DOCX is generated from a Word master template filled with structured data |
+| `DEC-163` | Umo is the FoR experimental editor presentation |
+| `DEC-164` | Faculty workspaces start from the finalized FRRS template |
+| `DEC-165` | Faculty draft or send to the Director; approval makes it official and public |
+| `DEC-166` | Course template official marking stays manual |
+| `DEC-167` | Authored templates must map to an FRRS course and program |
+| `DEC-168` | Push to FRRS is optional and draft-only |
+| `DEC-169` | Finalized FRRS templates link in automatically through retrieval |
 | `DEC-095` | Editor proof of concept required before integration |
 | `DEC-097` | PHPWord is the DOCX generation library; template-first |
 | `DEC-139` | FRRS keeps its `finalized`/`draft` semantics and FLSS synchronisation |
