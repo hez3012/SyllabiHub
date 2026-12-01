@@ -53,7 +53,11 @@ credentials but no file.
 | “The revision id field is required” when sending | The revision `<select>` sat outside the `<form>`, so it was never submitted. The form now wraps the modal body, and a test asserts the action URL comes before the field. |
 | An already-pushed draft stayed invisible in FRRS | The one row created before faculty resolution was backfilled with the scheduled faculty, so the existing draft appears in the table. |
 | A sent workspace could still be archived or deleted | Both actions are blocked with a clear message while the status is **Sent to FRRS**; the UI hides them and shows “Locked in FRRS”. |
-| Deleting the draft in FRRS left the workspace stuck at Sent | The FRRS listing now returns every `course_syllabi` id. On retrieval, a push whose FRRS row has disappeared is marked **removed**, and its workspace returns to **Draft** (audited). |
+| Deleting the draft in FRRS left the workspace stuck at Sent | The FRRS listing now returns every `course_syllabi` id **with `file_available`**. A workspace stays **locked** while its course and program still has at least one uploaded file; when **no file remains**, the push is marked **removed** and the workspace returns to **Draft**, so Archive and Delete come back. |
+
+**Automatic check:** the reconciliation runs when the **workspace list is opened** (throttled to once per 30 seconds) and during **Retrieve from FRRS**, so a deletion in FRRS is reflected without pressing Retrieve.
+
+Live verification on the development data: the two pushes for `ACCO 013` were deleted in FRRS, and after the check the workspace returned to **Draft** with both pushes marked **removed**.
 
 ## Evidence
 

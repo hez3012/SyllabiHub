@@ -24,6 +24,8 @@ class WorkspaceTest extends TestCase
 {
     use RefreshDatabase;
 
+    private array $frrsSyllabi = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -38,6 +40,8 @@ class WorkspaceTest extends TestCase
             SyllabiHubRequestForgery::class,
         ]);
 
+        $this->frrsSyllabi = [];
+
         Http::fake(function ($request) {
             if ($request->method() === 'POST') {
                 return Http::response([
@@ -51,7 +55,11 @@ class WorkspaceTest extends TestCase
                 ], 201);
             }
 
-            return Http::response(['data' => [], 'courses' => [], 'syllabi' => []], 200);
+            return Http::response([
+                'data' => [],
+                'courses' => [],
+                'syllabi' => $this->frrsSyllabi,
+            ], 200);
         });
     }
 
@@ -490,6 +498,89 @@ class WorkspaceTest extends TestCase
             'status' => SyllabusPush::STATUS_REMOVED,
         ]);
         $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_PUSH_REMOVED_IN_FRRS']);
+    }
+
+    public function test_opening_the_workspace_list_reconciles_removed_pushes(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('List reconciliation');
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update(['status' => SyllabusWorkspace::STATUS_SENT]);
+
+        SyllabusPush::create([
+            'workspace_id' => $workspace->id,
+            'revision_id' => $workspace->current_revision_id,
+            'course_code' => 'COMP 001',
+            'program_key' => 'BSIT 3-1',
+            'frrs_program_id' => 1,
+            'status' => SyllabusPush::STATUS_SUCCEEDED,
+            'frrs_syllabus_id' => 777,
+            'actor_issuer' => 'http://localhost:8000',
+            'actor_subject' => '88',
+            'actor_role' => 'admin',
+        ]);
+
+        $this->get('/workspace')->assertOk();
+
+        $this->assertSame(SyllabusWorkspace::STATUS_DRAFT, $workspace->fresh()->status);
+    }
+
+    public function test_a_workspace_stays_locked_while_frrs_still_has_an_upload(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Still uploaded');
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update(['status' => SyllabusWorkspace::STATUS_SENT]);
+
+        SyllabusPush::create([
+            'workspace_id' => $workspace->id,
+            'revision_id' => $workspace->current_revision_id,
+            'course_code' => 'COMP 001',
+            'program_key' => 'BSIT 3-1',
+            'frrs_program_id' => 1,
+            'status' => SyllabusPush::STATUS_SUCCEEDED,
+            'frrs_syllabus_id' => 900,
+            'actor_issuer' => 'http://localhost:8000',
+            'actor_subject' => '88',
+            'actor_role' => 'admin',
+        ]);
+
+        $this->frrsSyllabi = [
+            ['id' => 900, 'course_id' => 1, 'program_id' => 1, 'file_available' => true],
+        ];
+
+        $this->get('/workspace')->assertOk();
+
+        $this->assertSame(SyllabusWorkspace::STATUS_SENT, $workspace->fresh()->status);
+    }
+
+    public function test_a_row_without_a_file_does_not_keep_the_workspace_locked(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Missing file');
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace->update(['status' => SyllabusWorkspace::STATUS_SENT]);
+
+        SyllabusPush::create([
+            'workspace_id' => $workspace->id,
+            'revision_id' => $workspace->current_revision_id,
+            'course_code' => 'COMP 001',
+            'program_key' => 'BSIT 3-1',
+            'frrs_program_id' => 1,
+            'status' => SyllabusPush::STATUS_SUCCEEDED,
+            'frrs_syllabus_id' => 901,
+            'actor_issuer' => 'http://localhost:8000',
+            'actor_subject' => '88',
+            'actor_role' => 'admin',
+        ]);
+
+        $this->frrsSyllabi = [
+            ['id' => 901, 'course_id' => 1, 'program_id' => 1, 'file_available' => false],
+        ];
+
+        $this->get('/workspace')->assertOk();
+
+        $this->assertSame(SyllabusWorkspace::STATUS_DRAFT, $workspace->fresh()->status);
     }
 
     public function test_faculty_cannot_use_the_editor_endpoints(): void

@@ -2,12 +2,11 @@
 
 namespace App\Support\Templates;
 
-use App\Models\SyllabusPush;
-use App\Models\SyllabusWorkspace;
 use App\Models\TemplatePackage;
 use App\Models\TemplatePackageTransition;
 use App\Support\Audit\AuditService;
 use App\Support\Frrs\FrrsClient;
+use App\Support\Syllabus\SyllabusPushReconciler;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -90,9 +89,18 @@ final class TemplateRetrievalService
         }
 
         $summary['removed'] = $this->reconcileRemovedSources($actor, $live, $summary['rows']);
-        $summary['push_removed'] = array_key_exists('syllabi', $catalogue)
-            ? $this->reconcilePushes($catalogue['syllabi'], $actor, $summary['rows'])
-            : 0;
+
+        $removedPushes = app(SyllabusPushReconciler::class)->reconcile($actor);
+        $summary['push_removed'] = count($removedPushes);
+
+        foreach ($removedPushes as $push) {
+            $summary['rows'][] = [
+                'course_code' => (string) ($push->course_code ?? 'FRRS'),
+                'program' => (string) ($push->program_key ?: '-'),
+                'outcome' => 'removed',
+                'message' => 'No upload remains in FRRS; the workspace returned to Draft.',
+            ];
+        }
 
         AuditService::record(
             'TEMPLATE_SYNC_COMPLETED',
@@ -226,62 +234,6 @@ final class TemplateRetrievalService
     }
 
     /**
-     * When a pushed FRRS draft no longer exists, the workspace returns to Draft.
-     *
-     * @param  list<array<string, mixed>>  $syllabi
-     * @param  array{issuer: string, subject: string, role_key: string}  $actor
-     * @param  list<array{course_code: string, program: string, outcome: string, message: string}>  $rows
-     */
-    private function reconcilePushes(array $syllabi, array $actor, array &$rows): int
-    {
-        $liveIds = array_map(
-            static fn (array $syllabus): int => (int) ($syllabus['id'] ?? 0),
-            array_filter($syllabi, 'is_array'),
-        );
-
-        $removed = 0;
-
-        $pushes = SyllabusPush::query()
-            ->where('status', SyllabusPush::STATUS_SUCCEEDED)
-            ->whereNotNull('frrs_syllabus_id')
-            ->with('workspace')
-            ->get();
-
-        foreach ($pushes as $push) {
-            if (in_array((int) $push->frrs_syllabus_id, $liveIds, true)) {
-                continue;
-            }
-
-            $push->update(['status' => SyllabusPush::STATUS_REMOVED]);
-            $removed++;
-
-            $workspace = $push->workspace;
-
-            if ($workspace !== null && $workspace->status === SyllabusWorkspace::STATUS_SENT) {
-                $workspace->update(['status' => SyllabusWorkspace::STATUS_DRAFT]);
-
-                AuditService::record(
-                    'SYLLABUS_PUSH_REMOVED_IN_FRRS',
-                    'FRRS draft deleted; workspace returned to draft',
-                    $actor,
-                    ['workspace' => $workspace->title],
-                    resourceType: 'syllabus_workspace',
-                    resourceRef: (string) $workspace->id,
-                );
-            }
-
-            $rows[] = [
-                'course_code' => (string) ($push->course_code ?? 'FRRS'),
-                'program' => (string) ($push->program_key ?? '—'),
-                'outcome' => 'removed',
-                'message' => 'The FRRS draft was deleted there; the workspace returned to Draft.',
-            ];
-        }
-
-        return $removed;
-    }
-
-    /**
      * @param  array<string, mixed>  $source
      * @param  array{issuer: string, subject: string, role_key: string}  $actor
      * @param  array<string, mixed>  $summary
@@ -303,7 +255,7 @@ final class TemplateRetrievalService
                 'program' => 'All programs',
                 'outcome' => 'draft',
                 'message' => $draftCount.' draft '.($draftCount === 1 ? 'file was' : 'files were')
-                    .' skipped — only Finalized files are used as templates.',
+                    .' skipped Ã¢â‚¬â€ only Finalized files are used as templates.',
             ];
         }
 

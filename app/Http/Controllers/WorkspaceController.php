@@ -11,6 +11,7 @@ use App\Support\Documents\SyllabusPdfRenderer;
 use App\Support\Frrs\FrrsClient;
 use App\Support\Http\ActorContext;
 use App\Support\Rbac\PermissionEvaluator;
+use App\Support\Syllabus\SyllabusPushReconciler;
 use App\Support\Syllabus\SyllabusWorkspaceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,8 @@ final class WorkspaceController extends Controller
             'sort' => (string) $request->query('sort', 'updated_desc'),
         ];
 
+        $this->reconcileSentWorkspaces($actor);
+
         $workspaces = SyllabusWorkspace::query()
             ->ownedBy($actor)
             ->withCount('revisions')
@@ -74,6 +77,40 @@ final class WorkspaceController extends Controller
             'frrsOnline' => $frrsOnline,
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
         ]);
+    }
+
+    /**
+     * Refresh the status of sent workspaces when the list is opened, so a push
+     * deleted in FRRS returns to Draft without pressing Retrieve (DEC-169).
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    private function reconcileSentWorkspaces(array $actor): void
+    {
+        $sentIds = SyllabusWorkspace::query()
+            ->ownedBy($actor)
+            ->where('status', SyllabusWorkspace::STATUS_SENT)
+            ->pluck('id')
+            ->all();
+
+        if ($sentIds === []) {
+            return;
+        }
+
+        $stampKey = 'push_check_'.md5($actor['issuer'].'|'.$actor['subject']);
+        $lastCheck = session($stampKey);
+
+        if (is_int($lastCheck) && (time() - $lastCheck) < 30) {
+            return;
+        }
+
+        try {
+            app(SyllabusPushReconciler::class)->reconcile($actor, $sentIds);
+        } catch (\Throwable) {
+            // FRRS unavailable: keep the current status.
+        }
+
+        session([$stampKey => time()]);
     }
 
     public function offeringsSearch(Request $request): JsonResponse
