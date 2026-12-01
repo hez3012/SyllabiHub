@@ -20,6 +20,8 @@ final class PublicCatalogueController extends Controller
 {
     private const SUBMISSION_DIRECTORY = 'syllabus-submissions/';
 
+    private const PUBLISHED_DIRECTORY = 'syllabus-published/';
+
     public function index(Request $request): View
     {
         $term = trim((string) $request->query('q', ''));
@@ -135,9 +137,13 @@ final class PublicCatalogueController extends Controller
 
     private function fileExists(?string $path): bool
     {
-        return filled($path)
-            && Str::startsWith((string) $path, self::SUBMISSION_DIRECTORY)
-            && Storage::disk('local')->exists((string) $path);
+        // An approved syllabus serves the frozen copy under syllabus-published/;
+        // older rows may still point at the submitted file.
+        $allowed = filled($path)
+            && (Str::startsWith((string) $path, self::SUBMISSION_DIRECTORY)
+                || Str::startsWith((string) $path, self::PUBLISHED_DIRECTORY));
+
+        return $allowed && Storage::disk('local')->exists((string) $path);
     }
 
     private function serve(?string $path, string $mime, bool $inline): BinaryFileResponse

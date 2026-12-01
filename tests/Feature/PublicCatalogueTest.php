@@ -95,6 +95,33 @@ class PublicCatalogueTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_the_frozen_published_copy_is_served_and_previewed(): void
+    {
+        $workspace = $this->publishedWorkspace();
+
+        $pdf = 'syllabus-published/'.$workspace->id.'/frozen.pdf';
+        $docx = 'syllabus-published/'.$workspace->id.'/frozen.docx';
+
+        Storage::disk('local')->put($pdf, '%PDF-1.4 frozen published copy');
+        Storage::disk('local')->put($docx, 'frozen docx body');
+
+        $workspace->update([
+            'published_pdf_path' => $pdf,
+            'published_docx_path' => $docx,
+        ]);
+
+        $this->get('/public/'.$workspace->id)
+            ->assertOk()
+            ->assertSee($workspace->course_code)
+            ->assertDontSee('This version is unavailable');
+
+        $this->get('/public/'.$workspace->id.'/file.pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->get('/public/'.$workspace->id.'/file.docx')->assertOk();
+    }
+
     private function publishedWorkspace(array $overrides = []): SyllabusWorkspace
     {
         $pdf = 'syllabus-submissions/tests/'.uniqid('public-', true).'.pdf';
