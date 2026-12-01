@@ -140,6 +140,57 @@ These are the reasons the approved strategy is **preset-first** (`DEC-153`): the
 structure, fonts and frame come from the PUP preset, and import is only a
 content assist.
 
+## 4. DOCX fidelity — why it differs from the PDF
+
+The PDF is rendered by mPDF, which understands most CSS. The DOCX is rendered by
+PHPWord's `Html::addHtml`, which supports only a small subset. Same source, two
+very different renderers, so the DOCX can never match the PDF.
+
+### PDF → DOCX is not the answer
+
+Conversion tools exist (Acrobat, Smallpdf, LibreOffice Draw, online services),
+but they work by **reverse-engineering the visual page**: text becomes absolutely
+positioned boxes, tables lose their structure, and the result is nearly
+uneditable. For a template that faculty must edit, that is the wrong direction.
+
+### The approved answer
+
+**A Word master template filled with structured data** — `DEC-162`.
+
+```
+PUP syllabus.docx  (designed once in Word: fonts, table shapes, header, footer)
+        +
+structured data    (course info, PLO rows, OBTL rows, references)
+        ↓
+PHPWord TemplateProcessor  (placeholders + cloneRow)
+        ↓
+DOCX with the exact institutional layout
+```
+
+The layout is guaranteed because Word produced it; we only fill it.
+
+Variable-length parts (weeks, references, signatories) use `cloneRow`, which
+PHPWord supports.
+
+### Recorded alternatives
+
+| Option | Verdict |
+|---|---|
+| DOCX master template + `TemplateProcessor` | **Approved** (`DEC-162`) — highest fidelity, editable output |
+| LibreOffice headless `HTML → DOCX` | Optional experiment; needs approval to install (~350 MB) |
+| Word COM automation | Local-only hack; not for delivery |
+| PDF → DOCX | Rejected — lossy, box-based, uneditable |
+
+## 5. Rollout order
+
+1. Authoring + preset + save/revisions (5B.1–5B.3)
+2. PDF export (5B.5) — already proven in the POC
+3. **DOCX master template** (5B.5) — design the `.docx` once, then fill it
+4. FRRS push (5B.6)
+5. Assisted import (5B.4) — last, because it is the weakest link
+
+---
+
 ## Third run — corrections (`2026-12-01`)
 
 | Issue | Fix |

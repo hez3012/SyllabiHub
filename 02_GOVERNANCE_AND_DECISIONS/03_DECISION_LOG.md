@@ -150,3 +150,4 @@ local and do not establish production identity, institutional approval or retent
 | LOG-056 | DEC-159 | 2026-12-01 | Admin and Super Admin may send a template to FRRS as a draft; Faculty and Director cannot. |
 | LOG-057 | DEC-160 | 2026-12-01 | Header and footer are defined once and rendered by the editor chrome, the print preview and the DOCX/PDF generators. |
 | LOG-058 | DEC-161 | 2026-12-01 | Official typography recorded: Verdana 11 body, Tahoma 11 outlines, Tahoma 16 title, Calibri 14 header, Arial 8 footer. |
+| LOG-059 | DEC-162 | 2026-12-01 | DOCX is generated from a Word master template, not from the PDF or arbitrary editor HTML; PDF→DOCX conversion is rejected. |
