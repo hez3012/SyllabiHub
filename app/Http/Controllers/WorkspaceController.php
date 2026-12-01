@@ -136,6 +136,20 @@ final class WorkspaceController extends Controller
         ]);
     }
 
+    public function preview(Request $request, SyllabusWorkspace $workspace): View
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $workspace->load('currentRevision');
+
+        return view('workspace.preview', [
+            'content' => $workspace->editorContent(),
+        ]);
+    }
+
     public function content(Request $request, SyllabusWorkspace $workspace): JsonResponse
     {
         $actor = ActorContext::fromRequest($request);

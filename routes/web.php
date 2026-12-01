@@ -35,6 +35,9 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::get('/workspace/{workspace}/editor', [WorkspaceController::class, 'editor'])
         ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.editor');
+    Route::get('/workspace/{workspace}/preview', [WorkspaceController::class, 'preview'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.preview');
     Route::get('/workspace/{workspace}/content', [WorkspaceController::class, 'content'])
         ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.content');

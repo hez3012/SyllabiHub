@@ -247,6 +247,19 @@ class WorkspaceTest extends TestCase
         $this->assertSame(2, SyllabusWorkspaceRevision::count());
     }
 
+    public function test_the_preview_endpoint_renders_the_document(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Preview template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->get("/workspace/{$workspace->id}/preview")
+            ->assertOk()
+            ->assertSee('VISION')
+            ->assertSee('COURSE SYLLABUS');
+    }
+
     public function test_faculty_cannot_use_the_editor_endpoints(): void
     {
         $this->actingAsRole('admin');

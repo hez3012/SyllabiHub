@@ -120,6 +120,7 @@
                 <table class="sh-table">
                     <thead>
                         <tr>
+                            <th scope="col" style="width: 132px;">Preview</th>
                             <th scope="col">Title</th>
                             <th scope="col">Course and program</th>
                             <th scope="col">Status</th>
@@ -133,6 +134,17 @@
                             <tr data-workspace
                                 data-search="{{ mb_strtolower($workspace->title.' '.$workspace->course_code.' '.$workspace->program_key) }}"
                                 x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
+                                <td>
+                                    <a class="sh-doc-thumb" href="{{ route('workspace.editor', $workspace) }}"
+                                       aria-label="Open {{ $workspace->title }}">
+                                        <iframe src="{{ route('workspace.preview', $workspace) }}"
+                                                sandbox
+                                                tabindex="-1"
+                                                aria-hidden="true"
+                                                loading="lazy"
+                                                title="{{ $workspace->title }} preview"></iframe>
+                                    </a>
+                                </td>
                                 <td>
                                     <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
                                     <span class="sh-cell-note">v{{ $workspace->currentRevision?->revision_no ?? 0 }}</span>

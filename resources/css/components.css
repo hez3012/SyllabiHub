@@ -1549,3 +1549,35 @@ a:hover {
     width: 16px;
     height: 16px;
 }
+
+/* Document thumbnail preview */
+.sh-doc-thumb {
+    display: block;
+    position: relative;
+    width: 112px;
+    height: 74px;
+    overflow: hidden;
+    border: 1px solid var(--sh-border-strong);
+    border-radius: var(--sh-radius-sm);
+    background: #ffffff;
+    box-shadow: var(--sh-shadow-sm);
+    text-decoration: none;
+}
+
+.sh-doc-thumb:hover {
+    border-color: var(--sh-red-700);
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.14);
+}
+
+.sh-doc-thumb iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1248px;
+    height: 816px;
+    border: 0;
+    transform: scale(0.09);
+    transform-origin: top left;
+    pointer-events: none;
+    background: #ffffff;
+}
