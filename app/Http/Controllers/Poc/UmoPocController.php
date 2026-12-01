@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Poc;
 
 use App\Http\Controllers\Controller;
+use App\Support\Documents\SyllabusDocxBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
-use PhpOffice\PhpWord\IOFactory;
-use PhpOffice\PhpWord\PhpWord;
-use PhpOffice\PhpWord\Shared\Converter;
-use PhpOffice\PhpWord\Shared\Html;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -46,38 +43,7 @@ final class UmoPocController extends Controller
         $header = ($data['header'] ?? null) ?: 'PUP-TAGUIG - COURSE SYLLABUS';
 
         try {
-            $phpWord = new PhpWord;
-
-            $phpWord->setDefaultFontName('Verdana');
-            $phpWord->setDefaultFontSize(11);
-            $phpWord->getSettings()->setUpdateFields(true);
-
-            $section = $phpWord->addSection([
-                'orientation' => 'landscape',
-                'pageSizeW' => Converter::inchToTwip(self::PAPER_WIDTH_INCH),
-                'pageSizeH' => Converter::inchToTwip(self::PAPER_HEIGHT_INCH),
-                'marginLeft' => Converter::inchToTwip(0.6),
-                'marginRight' => Converter::inchToTwip(0.6),
-                'marginTop' => Converter::inchToTwip(1.0),
-                'marginBottom' => Converter::inchToTwip(0.9),
-            ]);
-
-            $section->addHeader()->addText($header, [
-                'name' => 'Calibri',
-                'size' => 14,
-                'bold' => true,
-            ]);
-
-            $section->addFooter()->addPreserveText(
-                'Page {PAGE} of {NUMPAGES}',
-                ['name' => 'Arial', 'size' => 8],
-                ['alignment' => 'right'],
-            );
-
-            Html::addHtml($section, $this->cleanHtml($data['html']), false, false);
-
-            $path = tempnam(sys_get_temp_dir(), 'umo-poc-').'.docx';
-            IOFactory::createWriter($phpWord, 'Word2007')->save($path);
+            $path = (new SyllabusDocxBuilder)->build($data['html'], $header);
 
             $this->normalizeDocumentXml($path);
 

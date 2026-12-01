@@ -205,6 +205,35 @@ PHPWord supports.
 Still unsolved by design: colours, page breaks and embedded images are dropped by
 the DOCX→HTML converter; the preset path removes the need for them.
 
+## Fourth run — structured DOCX renderer (`2026-12-01`)
+
+`Html::addHtml` was the reason the DOCX looked nothing like the PDF: it
+understands a small subset of markup and flattens merged cells.
+
+Replaced with **`App\Support\Documents\SyllabusDocxBuilder`**, which walks the
+DOM and emits Word elements directly:
+
+| Feature | Handling |
+|---|---|
+| Page | 13 × 8.5 in landscape, PUP margins |
+| Header / footer | Calibri 14 header, Arial 8 footer with `{PAGE}` / `{NUMPAGES}` |
+| Body | Verdana 11 |
+| Headings | Tahoma, 16 for the title, 13 for section headings |
+| Tables | Real Word tables, fixed width, borders on every cell, cell margins |
+| `colspan` | `w:gridSpan` |
+| `rowspan` | `w:vMerge` restart/continue |
+| Nested tables | Rendered inside the parent cell |
+| Lists | Indented bullets and numbering |
+| Inline | Bold, italic, underline, colour, line breaks |
+| Package | `w:tblPr` reordered before `w:tblGrid` so Word opens it |
+
+Verified on a representative document: 2 `gridSpan`, 2 `vMerge`, 2 tables
+(including a nested one), header and footer parts present, `document.xml` well
+formed.
+
+This removes the need for PDF → DOCX conversion, which stays rejected
+(`DEC-162`).
+
 ## Verdict
 
 **NO-GO for Word import as the primary path.** The import drops merged cells,
