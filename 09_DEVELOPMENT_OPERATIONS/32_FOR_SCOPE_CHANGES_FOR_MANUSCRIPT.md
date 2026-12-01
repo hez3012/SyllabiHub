@@ -84,6 +84,12 @@ uploads** and **disconnected authoring and revision management**.
 
 ## 4. New end-to-end process: authoring a course syllabus template
 
+**P-00 — Course mapping is mandatory (`DEC-167`)**
+
+A workspace cannot be created for an arbitrary course. The New template form lists
+the courses and programs coming from FRRS, for example `INTE 403 · DIT 3-1`.
+A course that is not in FRRS cannot receive an authored template.
+
 **P-01 — Create from scratch (primary path)**
 
 1. HAP Admin opens the **Template Authoring** workspace.
@@ -117,16 +123,38 @@ uploads** and **disconnected authoring and revision management**.
    **DOCX**.
 2. These files are **for reference only** and are never the submission artifact.
 
-**P-04 — Send to FRRS as draft**
+**P-04 — Send to FRRS as draft (`DEC-168`)**
 
 1. The Admin opens a saved template and chooses **Send to FRRS as draft**.
-2. The dialog asks for the **course code** and **program** to map to.
+2. The dialog confirms the course and program already bound to the workspace.
 3. The system generates a `.docx` from the saved revision and pushes it to FRRS.
 4. FRRS stores it as a **draft** in the Course Syllabus Template module.
 5. The Admin sees a result (success or failure with a reason) and the push is
    audited in SyllabiHub.
-6. Finalizing in FRRS remains a FRRS decision and may trigger existing FRRS
-   behaviour (FLSS synchronisation).
+6. Finalizing in FRRS remains a FRRS decision.
+
+Pushing is **optional**. The Admin may instead download the DOCX and upload it
+manually in FRRS.
+
+**P-05 — Finalized template returns to SyllabiHub (`DEC-169`)**
+
+1. When the FRRS template is finalized, the scheduled retrieval (every 15
+   minutes) or the manual **Retrieve from FRRS** action picks it up.
+2. It is stored as a new template snapshot in the Templates module.
+3. The HAP Administrator **manually** marks the correct snapshot as official
+   (`DEC-166`).
+
+**P-06 — Faculty authoring (`DEC-165`)**
+
+1. A faculty member retrieves the official template into their own workspace.
+2. They complete the course-specific content.
+3. They either **save a draft** or **send the syllabus to the Director**.
+4. The Director approves or returns it.
+5. Approval makes that syllabus **official** and publishes it to the public
+   catalogue.
+6. The previous official version becomes **archived** but stays publicly visible.
+
+Drafts never appear publicly.
 
 ---
 

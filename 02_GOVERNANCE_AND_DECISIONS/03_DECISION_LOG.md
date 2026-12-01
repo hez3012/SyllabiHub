@@ -153,3 +153,8 @@ local and do not establish production identity, institutional approval or retent
 | LOG-059 | DEC-162 | 2026-12-01 | DOCX is generated from a Word master template, not from the PDF or arbitrary editor HTML; PDF→DOCX conversion is rejected. |
 | LOG-060 | DEC-163 | 2026-12-01 | Umo accepted as the FoR experimental editor presentation; the editor strategy may be revisited in Capstone and no further POC polish is required. |
 | LOG-061 | DEC-164 | 2026-12-01 | Faculty workspaces start from the finalized FRRS template retrieved through the existing read path. |
+| LOG-062 | DEC-165 | 2026-12-01 | Faculty save a draft or send the syllabus to the Director; approval makes it official and publishes it; the previous official stays archived and visible. |
+| LOG-063 | DEC-166 | 2026-12-01 | Course template official marking remains a manual HAP Administrator decision. |
+| LOG-064 | DEC-167 | 2026-12-01 | Authored templates must be mapped to an FRRS course and program through a picker. |
+| LOG-065 | DEC-168 | 2026-12-01 | Push to FRRS is optional; draft-only; manual download and upload remains valid. |
+| LOG-066 | DEC-169 | 2026-12-01 | Finalized FRRS templates are linked into the Templates module automatically by scheduled and manual retrieval. |
