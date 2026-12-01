@@ -136,12 +136,14 @@
                     <div class="sh-filter-field">
                         <label class="sh-filter-caption" for="audit-from">From date</label>
                         <input class="sh-input" id="audit-from" type="date" name="from" value="{{ $filters['from'] }}"
+                               max="{{ now()->toDateString() }}" aria-label="Show events on or after this date"
                                onchange="this.form.submit()">
                     </div>
 
                     <div class="sh-filter-field">
                         <label class="sh-filter-caption" for="audit-to">To date</label>
                         <input class="sh-input" id="audit-to" type="date" name="to" value="{{ $filters['to'] }}"
+                               max="{{ now()->toDateString() }}" aria-label="Show events on or before this date"
                                onchange="this.form.submit()">
                     </div>
 
@@ -220,17 +222,64 @@
             </div>
 
             @if($events->hasPages())
-                <div class="sh-row" style="justify-content: space-between;">
+                @php
+                    $currentPage = $events->currentPage();
+                    $lastPage = $events->lastPage();
+
+                    $start = max(1, $currentPage - 2);
+                    $end = min($lastPage, $start + 4);
+                    $start = max(1, $end - 4);
+
+                    $pages = [];
+
+                    if ($start > 1) {
+                        $pages[] = 1;
+
+                        if ($start > 2) {
+                            $pages[] = '…';
+                        }
+                    }
+
+                    for ($page = $start; $page <= $end; $page++) {
+                        $pages[] = $page;
+                    }
+
+                    if ($end < $lastPage) {
+                        if ($end < $lastPage - 1) {
+                            $pages[] = '…';
+                        }
+
+                        $pages[] = $lastPage;
+                    }
+                @endphp
+
+                <nav class="sh-pagination" aria-label="Audit trail pages">
                     @if($events->onFirstPage())
-                        <span></span>
+                        <span class="sh-page-btn is-disabled" aria-hidden="true">«</span>
+                        <span class="sh-page-btn is-disabled" aria-hidden="true">‹</span>
                     @else
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ $events->previousPageUrl() }}">Previous</a>
+                        <a class="sh-page-btn" href="{{ $events->url(1) }}" aria-label="First page">«</a>
+                        <a class="sh-page-btn" href="{{ $events->previousPageUrl() }}" aria-label="Previous page">‹</a>
                     @endif
 
+                    @foreach($pages as $page)
+                        @if($page === '…')
+                            <span class="sh-page-ellipsis" aria-hidden="true">…</span>
+                        @elseif($page === $currentPage)
+                            <span class="sh-page-btn is-active" aria-current="page">{{ $page }}</span>
+                        @else
+                            <a class="sh-page-btn" href="{{ $events->url($page) }}">{{ $page }}</a>
+                        @endif
+                    @endforeach
+
                     @if($events->hasMorePages())
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ $events->nextPageUrl() }}">Next</a>
+                        <a class="sh-page-btn" href="{{ $events->nextPageUrl() }}" aria-label="Next page">›</a>
+                        <a class="sh-page-btn" href="{{ $events->url($lastPage) }}" aria-label="Last page">»</a>
+                    @else
+                        <span class="sh-page-btn is-disabled" aria-hidden="true">›</span>
+                        <span class="sh-page-btn is-disabled" aria-hidden="true">»</span>
                     @endif
-                </div>
+                </nav>
             @endif
         @endif
 

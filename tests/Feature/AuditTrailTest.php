@@ -120,6 +120,31 @@ class AuditTrailTest extends TestCase
             ->assertJsonFragment(['label' => 'Approved and published a syllabus']);
     }
 
+    public function test_the_pagination_shows_page_numbers(): void
+    {
+        for ($i = 0; $i < 25; $i++) {
+            $this->record('SYLLABUS_WORKSPACE_CREATED', '88', 'admin');
+        }
+
+        $this->actingAsRole('superadmin');
+
+        $this->get('/audit')
+            ->assertOk()
+            ->assertSee('aria-label="Audit trail pages"', false)
+            ->assertSee('Page 1 of 2');
+    }
+
+    public function test_a_reversed_date_range_is_swapped(): void
+    {
+        $this->record('SYLLABUS_WORKSPACE_CREATED', '88', 'admin');
+
+        $this->actingAsRole('superadmin');
+
+        $this->get('/audit?from=2026-12-31&to=2026-01-01')
+            ->assertOk()
+            ->assertSee('Started a syllabus workspace');
+    }
+
     private function record(string $key, string $subject, string $role, array $metadata = [], string $result = 'success'): void
     {
         AuditService::record(

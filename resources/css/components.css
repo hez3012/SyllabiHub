@@ -1925,8 +1925,55 @@ a:hover {
     background: var(--sh-surface-soft);
 }
 
-/* Audit search suggestions */
-.sh-combobox-panel {
+/* Pagination: first, previous, page numbers with ellipsis, next, last. */
+.sh-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.sh-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--sh-border);
+    border-radius: 8px;
+    background: var(--sh-surface);
+    color: var(--sh-ink-700);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.sh-page-btn:hover {
+    border-color: var(--sh-red-700);
+    color: var(--sh-red-700);
+    text-decoration: none;
+}
+
+.sh-page-btn.is-active {
+    background: var(--sh-red-700);
+    border-color: var(--sh-red-700);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.sh-page-btn.is-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.sh-page-ellipsis {
+    min-width: 22px;
+    text-align: center;
+    color: var(--sh-ink-400);
+}
+
+/* Audit search suggestions */.sh-combobox-panel {
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
@@ -1957,5 +2004,19 @@ a:hover {
 .sh-combobox-option:focus-visible {
     background: var(--sh-surface-soft);
     outline: none;
+}
+
+@media (max-width: 720px) {
+    .sh-filter-selects {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .sh-filter-field,
+    .sh-filter-field .sh-input,
+    .sh-filter-field .sh-select {
+        width: 100%;
+        min-width: 0;
+    }
 }
 

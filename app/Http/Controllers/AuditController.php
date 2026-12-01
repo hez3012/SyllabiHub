@@ -76,6 +76,12 @@ final class AuditController extends Controller
             'to' => trim((string) $request->query('to', '')),
         ];
 
+        // A reversed range is almost always a slip: swap it instead of returning
+        // an empty page.
+        if ($filters['from'] !== '' && $filters['to'] !== '' && $filters['from'] > $filters['to']) {
+            [$filters['from'], $filters['to']] = [$filters['to'], $filters['from']];
+        }
+
         $eventKeys = AuditEvent::query()
             ->select('event_key')
             ->distinct()
