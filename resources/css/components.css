@@ -1297,3 +1297,68 @@ a:hover {
     border-radius: var(--sh-radius-md);
     background: var(--sh-surface);
 }
+
+/* ---------------------------------------------------------------------------
+   Full-screen workspace shell
+   --------------------------------------------------------------------------- */
+
+.sh-workspace {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background: var(--sh-surface-soft);
+}
+
+.sh-workspace-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sh-space-4);
+    flex-wrap: wrap;
+    padding: var(--sh-space-3) var(--sh-space-5);
+    background: var(--sh-surface);
+    border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-workspace-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sh-ink-700);
+    text-decoration: none;
+}
+
+.sh-workspace-back:hover {
+    color: var(--sh-red-700);
+}
+
+.sh-workspace-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--sh-border);
+}
+
+.sh-workspace-meta {
+    font-size: 12px;
+    color: var(--sh-ink-500);
+}
+
+.sh-workspace-body {
+    flex: 1;
+    overflow: auto;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: var(--sh-space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sh-space-4);
+}
+
+@media (max-width: 576px) {
+    .sh-workspace-body {
+        padding: var(--sh-space-4);
+    }
+}

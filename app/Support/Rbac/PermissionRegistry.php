@@ -56,6 +56,8 @@ final class PermissionRegistry
         'template.package.publish',
         'template.package.retire',
         'template.package.delete',
+        'syllabus_authoring.push',
+        'syllabus_authoring.presets',
     ];
 
     /**
@@ -95,6 +97,12 @@ final class PermissionRegistry
             'template.package.publish' => self::key('template_document', 'global', 'Publish template package', 'Mark a template package Ready for Faculty Use.', ['superadmin' => $allow]),
             'template.package.retire' => self::key('template_document', 'global', 'Retire template package', 'Retire a template package.', ['superadmin' => $allow]),
             'template.package.delete' => self::key('template_document', 'global', 'Delete archived template', 'Permanently delete an archived or removed template version and its stored file.', ['admin' => $allow, 'superadmin' => $allow]),
+            'syllabus_authoring.view' => self::key('template_document', 'global', 'Open syllabus authoring', 'Open the template authoring workspace and its own records.', ['admin' => $allow, 'superadmin' => $allow]),
+            'syllabus_authoring.manage' => self::key('template_document', 'global', 'Manage authored templates', 'Create, edit, archive and restore authored templates.', ['admin' => $allow, 'superadmin' => $allow]),
+            'syllabus_authoring.import' => self::key('template_document', 'global', 'Import Word documents', 'Import a Word document into the authoring workspace.', ['admin' => $allow, 'superadmin' => $allow]),
+            'syllabus_authoring.export' => self::key('template_document', 'global', 'Export authored templates', 'Download PDF and DOCX reference copies.', ['admin' => $allow, 'superadmin' => $allow]),
+            'syllabus_authoring.push' => self::key('template_document', 'global', 'Send to FRRS as draft', 'Send a saved revision to FRRS as a draft.', ['admin' => $allow, 'superadmin' => $allow]),
+            'syllabus_authoring.presets' => self::key('template_document', 'global', 'Manage structure presets', 'Create and change the editable structure presets.', ['admin' => $allow, 'superadmin' => $allow]),
             'documents.generate.pdf' => self::key('template_document', 'own', 'Generate PDF', 'Generate a PDF preview from a saved revision.', ['faculty' => $allow]),
             'documents.generate.docx' => self::key('template_document', 'own', 'Generate DOCX', 'Generate a DOCX from a saved revision.', ['faculty' => $allow]),
             'documents.download' => self::key('template_document', 'own', 'Download document', 'Download an owned generated artifact.', ['faculty' => $allow]),

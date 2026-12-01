@@ -5,6 +5,7 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\Poc\UmoPocController;
 use App\Http\Controllers\RbacController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('home'))->name('home');
@@ -21,6 +22,22 @@ Route::get('/auth/frrs/complete', [FrrsHandoffController::class, 'complete'])
 Route::middleware('frrs.context')->group(function (): void {
     Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
     Route::get('/modules/{module}', [ModuleController::class, 'show'])->name('modules.show');
+
+    Route::get('/workspace', [WorkspaceController::class, 'index'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.index');
+    Route::post('/workspace', [WorkspaceController::class, 'store'])
+        ->middleware('frrs.permission:syllabus_authoring.manage')
+        ->name('workspace.store');
+    Route::get('/workspace/{workspace}', [WorkspaceController::class, 'show'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.show');
+    Route::post('/workspace/{workspace}/archive', [WorkspaceController::class, 'archive'])
+        ->middleware('frrs.permission:syllabus_authoring.manage')
+        ->name('workspace.archive');
+    Route::post('/workspace/{workspace}/restore', [WorkspaceController::class, 'restore'])
+        ->middleware('frrs.permission:syllabus_authoring.manage')
+        ->name('workspace.restore');
 
     Route::get('/templates', [TemplateController::class, 'index'])
         ->middleware('frrs.permission:templates.readiness.manage')

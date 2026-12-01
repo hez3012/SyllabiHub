@@ -38,6 +38,7 @@ import {
     FileCheck2,
     Loader2,
     RotateCcw,
+    Archive,
 } from 'lucide';
 
 window.bootstrap = bootstrap;
@@ -83,5 +84,6 @@ createIcons({
         FileCheck2,
         Loader2,
         RotateCcw,
+        Archive,
     },
 });

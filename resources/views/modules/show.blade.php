@@ -38,8 +38,17 @@
                 </div>
             @endif
 
-            @if($module === 'template_document')
+            @if($module === 'syllabus_workspace')
                 <div class="sh-row">
+                    @if($permissions->allows($actor, 'syllabus_authoring.view'))
+                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('workspace.index') }}">
+                            Open workspace
+                        </a>
+                    @endif
+                </div>
+            @endif
+
+            @if($module === 'template_document')                <div class="sh-row">
                     @if($permissions->allows($actor, 'templates.readiness.manage'))
                         <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('templates.index') }}">Course templates</a>
                     @endif

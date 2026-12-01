@@ -1,0 +1,236 @@
+@extends('layouts.app')
+
+@section('title', 'Syllabus workspace')
+@section('heading', 'Syllabus workspace')
+
+@php
+    $statusBadge = fn (string $status): string => match ($status) {
+        'draft' => 'sh-badge-info',
+        'in_review' => 'sh-badge-warning',
+        'sent' => 'sh-badge-success',
+        'archived' => 'sh-badge-neutral',
+        default => 'sh-badge-neutral',
+    };
+
+    $hasFilters = $filters['q'] !== '' || $filters['status'] !== '' || $filters['sort'] !== 'updated_desc';
+@endphp
+
+@section('content')
+    <div class="sh-stack"
+         x-data="{
+            q: '',
+            showCreate: false,
+            title: '',
+            courseCode: '',
+            programKey: '',
+            get visibleCount() {
+                const term = this.q.trim().toLowerCase();
+                const rows = Array.from(document.querySelectorAll('tr[data-workspace]'));
+                return term === '' ? rows.length : rows.filter((el) => (el.dataset.search || '').includes(term)).length;
+            }
+         }"
+         style="gap: var(--sh-space-6);">
+
+        <div class="sh-row" style="justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+            <div class="sh-stack" style="max-width: 620px; gap: 8px;">
+                <span class="sh-eyebrow">Template authoring</span>
+                <h1 class="sh-title-sm" style="font-size: 22px;">Syllabus workspace</h1>
+                <p class="sh-muted" style="font-size: 13px; margin: 0;">
+                    Author course syllabus templates from the PUP structure, keep revisions, and
+                    send a saved version to FRRS as a draft.
+                </p>
+            </div>
+
+            @if($canManage)
+                <button class="sh-btn sh-btn-primary" type="button" @click="showCreate = true">
+                    <i data-lucide="plus" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+                    New template
+                </button>
+            @endif
+        </div>
+
+        @if($workspaces->isNotEmpty())
+            <form method="GET" action="{{ route('workspace.index') }}" class="sh-filter-bar" role="search">
+                <div class="sh-filter-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <label class="visually-hidden" for="workspace-search">Search workspaces</label>
+                    <input class="sh-input" id="workspace-search" type="search" name="q"
+                           value="{{ $filters['q'] }}" x-model="q" autocomplete="off"
+                           placeholder="Search title, course code or program">
+                </div>
+
+                <div class="sh-filter-selects">
+                    <label class="visually-hidden" for="workspace-status">Status</label>
+                    <select class="sh-select" id="workspace-status" name="status" onchange="this.form.submit()">
+                        <option value="">All statuses</option>
+                        @foreach($statusOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+
+                    <label class="visually-hidden" for="workspace-sort">Sort</label>
+                    <select class="sh-select" id="workspace-sort" name="sort" onchange="this.form.submit()">
+                        <option value="updated_desc" @selected($filters['sort'] === 'updated_desc')>Updated (newest)</option>
+                        <option value="updated_asc" @selected($filters['sort'] === 'updated_asc')>Updated (oldest)</option>
+                        <option value="title_asc" @selected($filters['sort'] === 'title_asc')>Title (A–Z)</option>
+                    </select>
+
+                    @if($hasFilters)
+                        <a class="sh-btn sh-btn-ghost" href="{{ route('workspace.index') }}">Reset</a>
+                    @endif
+                </div>
+            </form>
+
+            <div class="sh-row" style="justify-content: space-between; font-size: 13px;">
+                <span class="sh-muted">
+                    Showing <span x-text="visibleCount">{{ $workspaces->count() }}</span>
+                    of {{ $workspaces->count() }} workspaces
+                </span>
+                <span class="sh-muted">{{ $workspaces->where('status', 'draft')->count() }} draft</span>
+            </div>
+        @endif
+
+        @if($workspaces->isEmpty())
+            <div class="sh-card">
+                <div class="sh-card-body">
+                    <div class="sh-empty">
+                        <div class="sh-empty-icon">
+                            <i data-lucide="file-text" aria-hidden="true"></i>
+                        </div>
+                        <div class="sh-empty-title">No workspace yet.</div>
+                        <div>
+                            @if($canManage)
+                                Create a template from the PUP structure to get started.
+                            @else
+                                A HAP administrator creates the course syllabus templates.
+                            @endif
+                        </div>
+                        @if($canManage)
+                            <div style="margin-top: 16px;">
+                                <button class="sh-btn sh-btn-primary sh-btn-sm" type="button" @click="showCreate = true">
+                                    New template
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @else
+            <div class="sh-table-wrap sh-table-bordered">
+                <table class="sh-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Title</th>
+                            <th scope="col">Course and program</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Revisions</th>
+                            <th scope="col">Updated</th>
+                            <th scope="col" style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($workspaces as $workspace)
+                            <tr data-workspace
+                                data-search="{{ mb_strtolower($workspace->title.' '.$workspace->course_code.' '.$workspace->program_key) }}"
+                                x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
+                                <td>
+                                    <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
+                                    <span class="sh-cell-note">v{{ $workspace->currentRevision?->revision_no ?? 0 }}</span>
+                                </td>
+                                <td>
+                                    <div style="font-size: 13px;">{{ $workspace->course_code ?: '—' }}</div>
+                                    <span class="sh-cell-note">{{ $workspace->program_key ?: 'No program set' }}</span>
+                                </td>
+                                <td>
+                                    <span class="sh-badge {{ $statusBadge($workspace->status) }}">
+                                        {{ $workspace->statusLabel() }}
+                                    </span>
+                                </td>
+                                <td class="sh-muted" style="font-size: 13px;">{{ $workspace->revisions_count }}</td>
+                                <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
+                                    {{ $workspace->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
+                                </td>
+                                <td>
+                                    <div class="sh-action-group">
+                                        <a class="sh-action-btn" href="{{ route('workspace.show', $workspace) }}">
+                                            <i data-lucide="arrow-right" aria-hidden="true"></i>
+                                            Open
+                                        </a>
+
+                                        @if($canManage)
+                                            @if($workspace->status === 'archived')
+                                                <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
+                                                    @csrf
+                                                    <button class="sh-action-btn" type="submit">
+                                                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                                        Restore
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('workspace.archive', $workspace) }}">
+                                                    @csrf
+                                                    <button class="sh-action-btn" type="submit">
+                                                        <i data-lucide="archive" aria-hidden="true"></i>
+                                                        Archive
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sh-search-empty" x-show="visibleCount === 0" x-cloak>
+                No workspace matches “<span x-text="q"></span>”.
+            </div>
+        @endif
+
+        {{-- Create modal --}}
+        <div class="sh-modal-backdrop" x-show="showCreate" x-cloak @click.self="showCreate = false"
+             @keydown.escape.window="showCreate = false" role="dialog" aria-modal="true" aria-labelledby="create-title">
+            <div class="sh-modal">
+                <form method="POST" action="{{ route('workspace.store') }}">
+                    @csrf
+
+                    <div class="sh-modal-head">
+                        <div>
+                            <h2 class="sh-modal-title" id="create-title">New template</h2>
+                            <div class="sh-modal-subtitle">
+                                Starts from the PUP syllabus structure with institutional content filled in.
+                            </div>
+                        </div>
+
+                        <button class="sh-icon-btn" type="button" @click="showCreate = false" aria-label="Close">
+                            <i data-lucide="x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="sh-modal-body sh-stack" style="gap: 14px;">
+                        <label class="sh-label" for="ws-title">Title</label>
+                        <input class="sh-input" id="ws-title" name="title" x-model="title" required maxlength="200"
+                               placeholder="e.g. INTE 403 Course Syllabus">
+
+                        <label class="sh-label" for="ws-course">Course code</label>
+                        <input class="sh-input" id="ws-course" name="course_code" x-model="courseCode"
+                               maxlength="50" placeholder="e.g. INTE 403">
+
+                        <label class="sh-label" for="ws-program">Program</label>
+                        <input class="sh-input" id="ws-program" name="program_key" x-model="programKey"
+                               maxlength="60" placeholder="e.g. BSIT">
+                    </div>
+
+                    <div class="sh-modal-foot">
+                        <button class="sh-btn sh-btn-secondary" type="button" @click="showCreate = false">Cancel</button>
+                        <button class="sh-btn sh-btn-primary" type="submit" :disabled="title.trim() === ''">
+                            Create workspace
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endsection

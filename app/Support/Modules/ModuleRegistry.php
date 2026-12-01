@@ -9,9 +9,9 @@ final class ModuleRegistry
         'syllabus_workspace' => [
             'label' => 'Syllabus Workspace',
             'description' => 'Course and term workspaces, authoring, autosave and working revisions.',
-            'phase' => 'Phase 6',
-            'keys' => ['launch.access', 'workspace.view', 'workspace.oversight.view', 'workspace.metadata.view', 'workspace.support.access'],
-            'status' => 'PLANNED',
+            'phase' => 'Phase 5B',
+            'keys' => ['workspace.view', 'workspace.oversight.view', 'workspace.metadata.view', 'workspace.support.access', 'syllabus_authoring.view'],
+            'status' => 'ACTIVE',
         ],
         'template_document' => [
             'label' => 'Templates and Documents',
