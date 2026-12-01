@@ -157,4 +157,5 @@ local and do not establish production identity, institutional approval or retent
 | LOG-063 | DEC-166 | 2026-12-01 | Course template official marking remains a manual HAP Administrator decision. |
 | LOG-064 | DEC-167 | 2026-12-01 | Authored templates must be mapped to an FRRS course and program through a picker. |
 | LOG-065 | DEC-168 | 2026-12-01 | Push to FRRS is optional; draft-only; manual download and upload remains valid. |
-| LOG-066 | DEC-169 | 2026-12-01 | Finalized FRRS templates are linked into the Templates module automatically by scheduled and manual retrieval. |
+| LOG-066 | DEC-169 | 2026-12-01 | Finalized FRRS templates are linked into the Templates module by the manual Retrieve action; no scheduled sync. |
+| LOG-067 | DEC-170 | 2026-12-01 | The application timezone was set to Asia/Manila so timestamps match the browser. |

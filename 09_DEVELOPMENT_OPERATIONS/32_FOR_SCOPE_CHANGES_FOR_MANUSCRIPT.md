@@ -138,9 +138,10 @@ manually in FRRS.
 
 **P-05 — Finalized template returns to SyllabiHub (`DEC-169`)**
 
-1. When the FRRS template is finalized, the scheduled retrieval (every 15
-   minutes) or the manual **Retrieve from FRRS** action picks it up.
-2. It is stored as a new template snapshot in the Templates module.
+1. When the FRRS template is finalized, the HAP Administrator runs **Retrieve
+   from FRRS** in the Templates module. There is no scheduled synchronisation and
+   no FRRS webhook.
+2. It is stored as a new template snapshot.
 3. The HAP Administrator **manually** marks the correct snapshot as official
    (`DEC-166`).
 
