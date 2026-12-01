@@ -152,9 +152,9 @@
                                 </td>
                                 <td>
                                     <div class="sh-action-group">
-                                        <a class="sh-action-btn" href="{{ route('workspace.show', $workspace) }}">
-                                            <i data-lucide="arrow-right" aria-hidden="true"></i>
-                                            Open
+                                        <a class="sh-action-btn" href="{{ route('workspace.editor', $workspace) }}">
+                                            <i data-lucide="file-text" aria-hidden="true"></i>
+                                            Open editor
                                         </a>
 
                                         @if($canManage)

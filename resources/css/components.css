@@ -1504,3 +1504,48 @@ a:hover {
         padding: var(--sh-space-4);
     }
 }
+
+/* Sidebar collapse as a rail (no overlay on the editor) */
+.sh-editor-side {
+    position: relative;
+    align-items: stretch;
+    gap: var(--sh-space-3);
+}
+
+.sh-editor-side.is-collapsed {
+    width: 46px;
+    padding: 10px 6px;
+    align-items: center;
+    overflow: hidden;
+    border-right-width: 2px;
+}
+
+.sh-editor-side-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sh-space-4);
+    min-height: 0;
+}
+
+.sh-editor-rail {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 1px solid var(--sh-border);
+    border-radius: 8px;
+    background: var(--sh-surface);
+    color: var(--sh-ink-700);
+    cursor: pointer;
+}
+
+.sh-editor-rail:hover {
+    background: var(--sh-surface-muted);
+    color: var(--sh-ink-900);
+}
+
+.sh-editor-rail svg {
+    width: 16px;
+    height: 16px;
+}

@@ -15,78 +15,81 @@
 
     <div class="sh-editor" x-data='workspaceEditor(@json($editorConfig))'>
         <aside class="sh-editor-side" :class="{ 'is-collapsed': collapsed }" aria-label="Workspace">
-            <div class="sh-row" style="justify-content: space-between; align-items: flex-start;">
-                <a class="sh-workspace-back" href="{{ route('workspace.index') }}">
-                    <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
-                    Workspace
-                </a>
+            <button class="sh-editor-rail" type="button" x-show="collapsed" x-cloak
+                    @click="collapsed = false" aria-label="Expand sidebar" title="Expand sidebar">
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </button>
 
-                <button class="sh-icon-btn" type="button" @click="collapsed = true" aria-label="Collapse sidebar" title="Collapse sidebar">
-                    <i data-lucide="chevron-left" aria-hidden="true"></i>
-                </button>
-            </div>
+            <div class="sh-editor-side-content" x-show="!collapsed">
+                <div class="sh-row" style="justify-content: space-between; align-items: center;">
+                    <a class="sh-workspace-back" href="{{ route('workspace.index') }}">
+                        <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
+                        Workspace
+                    </a>
 
-            <div class="sh-stack" style="gap: 6px;">
-                <strong style="font-size: 14px; color: var(--sh-ink-900);">{{ $workspace->title }}</strong>
-                <span class="sh-workspace-meta">
-                    {{ $workspace->course_code ?: 'No course code' }} · {{ $workspace->program_key ?: 'No program' }}
-                </span>
-                <span class="sh-badge sh-badge-info">{{ $workspace->statusLabel() }}</span>
-            </div>
-
-            <div class="sh-row" style="justify-content: space-between; font-size: 12px;">
-                <span class="sh-muted">Autosave every 3s</span>
-                <span class="sh-muted" x-text="saveState"></span>
-            </div>
-
-            <div class="sh-divider"></div>
-
-            <div class="sh-stack" style="gap: 8px; min-height: 0;">
-                <div class="sh-row" style="justify-content: space-between;">
-                    <strong style="font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--sh-ink-500);">
-                        Revisions
-                    </strong>
-                    <span class="sh-badge sh-badge-neutral" x-text="revisions.length"></span>
+                    <button class="sh-icon-btn" type="button" @click="collapsed = true"
+                            aria-label="Collapse sidebar" title="Collapse sidebar">
+                        <i data-lucide="chevron-left" aria-hidden="true"></i>
+                    </button>
                 </div>
 
-                <div class="sh-editor-revisions">
-                    <template x-for="revision in revisions" :key="revision.id">
-                        <div class="sh-editor-revision">
-                            <div style="min-width: 0;">
-                                <div class="sh-editor-revision-label">
-                                    <span x-text="revision.label"></span>
-                                    <span class="sh-badge sh-badge-success" x-show="revision.current">Current</span>
+                <div class="sh-stack" style="gap: 6px;">
+                    <strong style="font-size: 14px; color: var(--sh-ink-900);">{{ $workspace->title }}</strong>
+                    <span class="sh-workspace-meta">
+                        {{ $workspace->course_code ?: 'No course code' }} · {{ $workspace->program_key ?: 'No program' }}
+                    </span>
+                    <span class="sh-badge sh-badge-info">{{ $workspace->statusLabel() }}</span>
+                </div>
+
+                <div class="sh-row" style="justify-content: space-between; font-size: 12px;">
+                    <span class="sh-muted">Autosave every 3s</span>
+                    <span class="sh-muted" x-text="saveState"></span>
+                </div>
+
+                <div class="sh-divider"></div>
+
+                <div class="sh-stack" style="gap: 8px; min-height: 0;">
+                    <div class="sh-row" style="justify-content: space-between;">
+                        <strong style="font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--sh-ink-500);">
+                            Revisions
+                        </strong>
+                        <span class="sh-badge sh-badge-neutral" x-text="revisions.length"></span>
+                    </div>
+
+                    <div class="sh-editor-revisions">
+                        <template x-for="revision in revisions" :key="revision.id">
+                            <div class="sh-editor-revision">
+                                <div style="min-width: 0;">
+                                    <div class="sh-editor-revision-label">
+                                        <span x-text="revision.label"></span>
+                                        <span class="sh-badge sh-badge-success" x-show="revision.current">Current</span>
+                                    </div>
+                                    <div class="sh-workspace-meta" x-text="revision.note"></div>
+                                    <div class="sh-workspace-meta" x-text="revision.created_at"></div>
                                 </div>
-                                <div class="sh-workspace-meta" x-text="revision.note"></div>
-                                <div class="sh-workspace-meta" x-text="revision.created_at"></div>
-                            </div>
 
-                            <div class="sh-row" style="gap: 6px;">
-                                <button class="sh-action-btn" type="button" @click="restore(revision)">
-                                    <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                                    Restore
-                                </button>
-
-                                @if($canManage)
-                                    <button class="sh-action-btn sh-action-btn-danger" type="button"
-                                            @click="confirmDelete(revision)">
-                                        <i data-lucide="trash-2" aria-hidden="true"></i>
-                                        Delete
+                                <div class="sh-row" style="gap: 6px;">
+                                    <button class="sh-action-btn" type="button" @click="restore(revision)">
+                                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                        Restore
                                     </button>
-                                @endif
+
+                                    @if($canManage)
+                                        <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                                @click="confirmDelete(revision)">
+                                            <i data-lucide="trash-2" aria-hidden="true"></i>
+                                            Delete
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
-                    </template>
+                        </template>
+                    </div>
                 </div>
             </div>
         </aside>
 
         <div class="sh-editor-frame">
-            <button v-show="collapsed" class="sh-editor-expand" type="button" @click="collapsed = false">
-                <i data-lucide="chevron-right" aria-hidden="true"></i>
-                Workspace
-            </button>
-
             <iframe id="workspace-frame" src="{{ $editorUrl }}" title="{{ $workspace->title }}"></iframe>
         </div>
     </div>
