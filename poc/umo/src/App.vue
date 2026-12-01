@@ -64,6 +64,10 @@
 
         <main class="poc-editor">
             <umo-editor ref="editor" v-bind="options" />
+
+            <div v-if="selectAllActive" class="poc-select-all" role="status">
+                All content selected · Ctrl+C to copy
+            </div>
         </main>
 
         <div class="poc-frame-foot">
@@ -256,6 +260,7 @@ const confirmAction = ref(null)
 const headerText = ref('PUP-TAGUIG · COURSE SYLLABUS')
 const headerDraft = ref(headerText.value)
 const showHeaderEditor = ref(false)
+const selectAllActive = ref(false)
 
 const currentPage = ref(1)
 const totalPages = ref(1)
@@ -625,6 +630,13 @@ function onKeydown(event) {
 
     const key = event.key.toLowerCase()
 
+    if (key === 'a') {
+        selectAllActive.value = true
+        window.setTimeout(() => {
+            selectAllActive.value = false
+        }, 2200)
+    }
+
     if (key === 's' && event.shiftKey) {
         event.preventDefault()
         exportDocx()
@@ -881,6 +893,31 @@ html, body { height: 100%; }
 }
 
 .poc-editor { position: relative; flex: 1; min-height: 0; background: #e5e7eb; }
+
+/* Umo hides the selection highlight for node-range selections (Ctrl+A). */
+.poc-editor .umo-editor ::selection,
+.poc-editor .umo-editor *::selection,
+.poc-editor .ProseMirror-noderangeselection *::selection {
+    background: rgba(37, 99, 235, 0.35) !important;
+    color: inherit !important;
+}
+
+.poc-select-all {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #111827;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 18px rgba(16, 24, 40, 0.25);
+    pointer-events: none;
+}
 
 .poc-scroll-help {
     position: absolute;

@@ -310,6 +310,15 @@ The POC header strip was redesigned:
 
 This is the SyllabiHub header strip above the editor, not Umo's own ribbon.
 
+### Select-all visibility
+
+Umo's stylesheet contains `.ProseMirror-noderangeselection *::selection { background: transparent }`,
+which is why `Ctrl+A` looked like nothing happened. The proof of concept now:
+
+- overrides `::selection` inside the editor with a visible blue highlight, and
+- shows a temporary **“All content selected · Ctrl+C to copy”** badge when
+  `Ctrl+A` is pressed.
+
 ## Status for FoR
 
 **Closed (`DEC-163`).** Umo is presented to the panel as an **experimental**
