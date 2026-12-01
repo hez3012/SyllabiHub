@@ -41,6 +41,7 @@ Never write synthetic domain rows into a protected working database. Record the 
 | TPL-10 | 2026-12-01 | OpenCode | `10dc154` | `test-disposable` | `php artisan test` | Deletion reconciliation, restore, and per-course report behaviour | 74 passed, 551 assertions | PASS | `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md` | — |
 | TPL-11 | 2026-12-01 | OpenCode | `10dc154` | `local-dev` | `TemplateRetrievalService::sync()` after deleting the FRRS docx | Snapshots with no available source are removed and lose the official marker | active=0, removed=2, official=0; audit `TEMPLATE_SOURCE_REMOVED` written | PASS | same | — |
 | TPL-12 | 2026-12-01 | OpenCode | `10dc154` | `local-dev` | `GET /api/syllabihub/course-templates` | Drafts are counted but never exposed | `draft_count` present (BUMA 018 = 1); no draft entry in `data` | PASS | same | — |
+| TPL-13 | 2026-12-01 | OpenCode | `73c79c9` | `test-disposable` | `php artisan test` | Table layout, expandable versions, retrieval modal and status guide render | 75 passed, 554 assertions | PASS | `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md` | — |
 
 ## Result vocabulary
 

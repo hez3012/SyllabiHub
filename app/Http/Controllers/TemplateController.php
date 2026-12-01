@@ -44,14 +44,34 @@ final class TemplateController extends Controller
             ->orderByDesc('retrieved_at')
             ->get();
 
-        $active = $packages->whereNull('source_removed_at');
+        $active = $packages->whereNull('source_removed_at')->values();
+
+        $groups = $active
+            ->groupBy(fn (TemplatePackage $package): string => $package->course_code.'|'.$package->program_key)
+            ->map(function ($group): array {
+                $official = $group->firstWhere('official_slot', TemplatePackage::OFFICIAL_SLOT);
+                $rest = $group
+                    ->reject(fn (TemplatePackage $package): bool => $official !== null && $package->is($official))
+                    ->sortByDesc('retrieved_at')
+                    ->values();
+
+                return [
+                    'primary' => $official ?? $rest->first(),
+                    'others' => $official !== null ? $rest : $rest->slice(1)->values(),
+                    'hasOfficial' => $official !== null,
+                ];
+            })
+            ->sortBy(fn (array $group): string => $group['primary']->course_code.'|'.$group['primary']->program_key)
+            ->values();
 
         return view('templates.index', [
             'actor' => $actor,
-            'official' => $active->where('official_slot', TemplatePackage::OFFICIAL_SLOT)->values(),
-            'archived' => $active->whereNull('official_slot')->values(),
+            'groups' => $groups,
+            'officialCount' => $active->where('official_slot', TemplatePackage::OFFICIAL_SLOT)->count(),
             'removed' => $packages->whereNotNull('source_removed_at')->values(),
-            'retrievalReport' => session('retrieval_report', []),
+            'retrievalReport' => (array) session('retrieval_report', []),
+            'retrievalSummary' => (array) session('retrieval_summary', []),
+            'openRetrievalModal' => (bool) session('retrieval_open', false),
             'canSync' => $this->permissions->allows($actor, 'templates.mapping.manage'),
             'canManageReadiness' => $this->permissions->allows($actor, 'templates.readiness.manage'),
             'canPublish' => $this->permissions->allows($actor, 'template.package.publish'),
@@ -81,37 +101,30 @@ final class TemplateController extends Controller
                 'frrs_unavailable',
             );
 
-            return back()->with(
-                'error',
-                'FRRS could not be reached or refused the request: '.$exception->getMessage()
-            );
+            session()->put('retrieval_report', [[
+                'course_code' => 'FRRS',
+                'program' => '—',
+                'outcome' => 'failed',
+                'message' => 'FRRS could not be reached or refused the request: '.$exception->getMessage(),
+            ]]);
+            session()->flash('retrieval_open', true);
+
+            return back();
         }
 
-        $message = sprintf(
-            'New %d · Restored %d · Up to date %d · Needs DOCX %d · Unavailable in FRRS %d · Removed %d · Failed %d',
-            $summary['created'],
-            $summary['restored'],
-            $summary['unchanged'],
-            $summary['unsupported'],
-            $summary['missing'],
-            $summary['removed'],
-            $summary['failed'],
-        );
+        session()->put('retrieval_report', $summary['rows']);
+        session()->put('retrieval_summary', [
+            'created' => $summary['created'],
+            'restored' => $summary['restored'],
+            'unchanged' => $summary['unchanged'],
+            'unsupported' => $summary['unsupported'],
+            'missing' => $summary['missing'],
+            'removed' => $summary['removed'],
+            'failed' => $summary['failed'],
+        ]);
+        session()->flash('retrieval_open', true);
 
-        if ($summary['failed'] > 0) {
-            return back()
-                ->with('retrieval_report', $summary['rows'])
-                ->with('error', $message.'. Some files could not be downloaded.');
-        }
-
-        // Nothing new, nothing removed, only unavailable sources.
-        $noChange = $summary['created'] === 0
-            && $summary['removed'] === 0
-            && $summary['unsupported'] === 0;
-
-        return back()
-            ->with('retrieval_report', $summary['rows'])
-            ->with($noChange ? 'warning' : 'status', $message);
+        return back();
     }
 
     public function transition(Request $request, TemplatePackage $package): RedirectResponse

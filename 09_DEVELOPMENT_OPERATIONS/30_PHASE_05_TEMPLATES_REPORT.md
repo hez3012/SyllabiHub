@@ -256,6 +256,30 @@ version.
 | Live reconciliation | 2 snapshots removed, official cleared |
 | Page render with real data | "Last retrieval", "Removed at source", "What the statuses mean" all present |
 
+## Revision 5 — table layout and modal reporting (`2026-12-01`)
+
+The owner asked for a table-first surface, a dismissible retrieval result and a
+quieter status explanation (`DEC-146`).
+
+| Before | After |
+|---|---|
+| Card grid | **Table**: course and program, template file, uploaded date, status, versions, actions |
+| Every version in its own card | **One row per course and program**; older versions expand inline beneath the official row |
+| "Where SyllabiHub gets the file" as a large notice | A single muted source line under the title |
+| "Last retrieval" as a permanent page section | **Modal** that opens after every retrieve, dismissible with X, Escape, backdrop click or Close; a `Last retrieval` link reopens it |
+| "Removed at source" as a permanent section | Listed **inside the retrieval modal** |
+| "What the statuses mean" as a permanent block | **Help link** at the bottom opening a status guide modal |
+| 6-second toast | **15-second** countdown for success and warning toasts |
+
+Actions per row are a download button, `Set as official` when relevant, and an
+`Actions` menu for readiness transitions, so the table stays compact.
+
+Verified by rendering real rows: official template, two older versions behind a
+`2 older versions` toggle, the retrieval modal, and the status guide link.
+
+Verification: `php artisan test` **75 passed, 554 assertions**;
+`pint --test` passed; `npm run build` passed.
+
 ## Known limitations
 
 - Template mapping (placeholders/regions), PDF preview and DOCX generation are

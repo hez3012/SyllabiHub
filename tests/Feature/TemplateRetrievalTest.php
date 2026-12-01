@@ -172,10 +172,11 @@ class TemplateRetrievalTest extends TestCase
 
         $this->actingAsRole('admin');
 
-        $this->post('/templates/sync')
-            ->assertRedirect()
-            ->assertSessionHas('error');
+        $this->post('/templates/sync')->assertRedirect();
 
+        $report = collect(session('retrieval_report'));
+
+        $this->assertSame('failed', $report->first()['outcome']);
         $this->assertSame(0, TemplatePackage::count());
         $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_SYNC_COMPLETED', 'result' => 'partial']);
     }
@@ -323,9 +324,22 @@ class TemplateRetrievalTest extends TestCase
             ->assertSee('INTE 202.docx')
             ->assertSee('Uploaded')
             ->assertSee('Retrieved')
-            ->assertSee('No official template yet')
-            ->assertSee('Pending and archived versions')
-            ->assertSee('Set as official');
+            ->assertSee('Not official')
+            ->assertSee('Set as official')
+            ->assertSee('Read the template status guide');
+    }
+
+    public function test_the_retrieval_modal_renders_after_a_sync(): void
+    {
+        $this->fakeFrrs([$this->source()], 'DOCX-BODY');
+
+        $this->actingAsRole('admin');
+        $this->post('/templates/sync');
+
+        $this->get('/templates')
+            ->assertOk()
+            ->assertSee('Retrieval result')
+            ->assertSee('New snapshot stored.');
     }
 
     public function test_the_template_module_shell_links_to_the_template_page(): void

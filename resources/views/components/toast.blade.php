@@ -8,11 +8,11 @@
     $toasts = [];
 
     if (session('status')) {
-        $toasts[] = ['type' => 'success', 'message' => session('status'), 'auto' => true, 'duration' => 6000];
+        $toasts[] = ['type' => 'success', 'message' => session('status'), 'auto' => true, 'duration' => 15000];
     }
 
     if (session('warning')) {
-        $toasts[] = ['type' => 'warning', 'message' => session('warning'), 'auto' => true, 'duration' => 10000];
+        $toasts[] = ['type' => 'warning', 'message' => session('warning'), 'auto' => true, 'duration' => 15000];
     }
 
     if (session('error')) {

@@ -134,3 +134,4 @@ local and do not establish production identity, institutional approval or retent
 | LOG-040 | DEC-143 | 2026-12-01 | Sources deleted in FRRS are marked removed at source, lose the official marker and leave the active lists; restoration is by checksum, never duplication. |
 | LOG-041 | DEC-144 | 2026-12-01 | Retrieval results are reported per course with explicit outcomes, and FRRS reports a draft count so skipped drafts are explained. |
 | LOG-042 | DEC-145 | 2026-12-01 | Go back to FRRS targets the FRRS workspace and preserves the FRRS session; the switch-role link was removed from SyllabiHub. |
+| LOG-043 | DEC-146 | 2026-12-01 | Template surface moved to a table with expandable version history, retrieval results in a dismissible modal, status help behind a link, and a 15-second toast countdown. |

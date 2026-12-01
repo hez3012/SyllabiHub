@@ -916,3 +916,204 @@ a:hover {
     height: 13px;
     flex: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Modal, menu, table helpers (Phase 5 template surface)
+   --------------------------------------------------------------------------- */
+
+[x-cloak] {
+    display: none !important;
+}
+
+.sh-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sh-space-6);
+    z-index: 60;
+}
+
+.sh-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: min(86vh, 760px);
+    display: flex;
+    flex-direction: column;
+    background: var(--sh-surface);
+    border-radius: var(--sh-radius-lg);
+    box-shadow: var(--sh-shadow-lg);
+    border: 1px solid var(--sh-border);
+    overflow: hidden;
+}
+
+.sh-modal-lg {
+    max-width: 760px;
+}
+
+.sh-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sh-space-4);
+    padding: var(--sh-space-5) var(--sh-space-6);
+    border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-modal-title {
+    font-family: var(--sh-font-heading);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sh-ink-900);
+    margin: 0;
+}
+
+.sh-modal-subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--sh-ink-500);
+}
+
+.sh-modal-body {
+    padding: var(--sh-space-5) var(--sh-space-6);
+    overflow-y: auto;
+}
+
+.sh-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sh-space-2);
+    padding: var(--sh-space-4) var(--sh-space-6);
+    border-top: 1px solid var(--sh-border);
+    background: var(--sh-surface-soft);
+}
+
+.sh-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-sm);
+    background: var(--sh-surface);
+    color: var(--sh-ink-700);
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.sh-icon-btn:hover {
+    background: var(--sh-surface-muted);
+    color: var(--sh-ink-900);
+    border-color: var(--sh-border-strong);
+}
+
+.sh-icon-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--sh-focus);
+}
+
+.sh-icon-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sh-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.sh-menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 30;
+    min-width: 230px;
+    padding: 6px;
+    background: var(--sh-surface);
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-md);
+    box-shadow: var(--sh-shadow-md);
+}
+
+.sh-menu-item {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--sh-radius-sm);
+    background: transparent;
+    text-align: left;
+    font-size: 13px;
+    color: var(--sh-ink-700);
+    cursor: pointer;
+}
+
+.sh-menu-item:hover {
+    background: var(--sh-surface-muted);
+    color: var(--sh-ink-900);
+}
+
+.sh-page-help {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--sh-ink-500);
+}
+
+.sh-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sh-red-700);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.sh-link-button:hover {
+    color: var(--sh-red-900);
+}
+
+.sh-table-quiet thead th {
+    background: transparent;
+    border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-table-compact tbody td {
+    padding: var(--sh-space-2) var(--sh-space-3);
+    font-size: 13px;
+}
+
+.sh-cell-note {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--sh-ink-400);
+}
+
+.sh-row-sub td {
+    background: var(--sh-surface-soft);
+}
+
+@media (max-width: 768px) {
+    .sh-modal-backdrop {
+        padding: var(--sh-space-3);
+        align-items: flex-end;
+    }
+
+    .sh-modal {
+        max-height: 92vh;
+    }
+
+    .sh-modal-head,
+    .sh-modal-body,
+    .sh-modal-foot {
+        padding-left: var(--sh-space-4);
+        padding-right: var(--sh-space-4);
+    }
+}
