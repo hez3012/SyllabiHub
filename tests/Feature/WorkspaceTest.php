@@ -675,7 +675,7 @@ class WorkspaceTest extends TestCase
         $this->post("/workspace/{$workspace->id}/push", [
             'revision_id' => $workspace->current_revision_id,
         ])
-            ->assertRedirect('http://localhost:8000/course-syllabus-template')
+            ->assertRedirect('http://localhost:8000/course-syllabus-template?search=COMP+001')
             ->assertSessionHas('status');
 
         $this->assertDatabaseHas('syllabus_pushes', [

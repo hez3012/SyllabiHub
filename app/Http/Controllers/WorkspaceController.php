@@ -581,7 +581,7 @@ final class WorkspaceController extends Controller
             );
 
             return redirect()
-                ->away(rtrim((string) config('services.frrs.base_url'), '/').'/course-syllabus-template')
+                ->away(rtrim((string) config('services.frrs.base_url'), '/').'/course-syllabus-template?search='.urlencode((string) $workspace->course_code))
                 ->with('status', 'Sent to FRRS as draft #'.($result['syllabus_id'] ?? '?').'.');
         } catch (\Throwable $exception) {
             $push->update([

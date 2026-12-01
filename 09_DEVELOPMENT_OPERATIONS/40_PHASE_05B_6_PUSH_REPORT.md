@@ -59,6 +59,8 @@ credentials but no file.
 
 Live verification on the development data: the two pushes for `ACCO 013` were deleted in FRRS, and after the check the workspace returned to **Draft** with both pushes marked **removed**.
 
+| The pushed draft looked missing in the FRRS table | The draft **was** there: the table lists every course in the active term (165 this term) at 10 per page, so `COMP 001` sat on page 2. The push now redirects with `?search=<course code>` and the table seeds its search box from it, so the draft is on screen immediately. |
+
 ## Evidence
 
 | Check | Command | Result |
