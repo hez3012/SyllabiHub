@@ -39,10 +39,61 @@ import {
     Loader2,
     RotateCcw,
     Archive,
+    Save,
 } from 'lucide';
 
 window.bootstrap = bootstrap;
 window.Alpine = Alpine;
+
+/**
+ * Editor shell component: relays save requests into the iframe and keeps the
+ * revision list in sync after a save.
+ */
+window.workspaceEditor = (config) => ({
+    revisions: config.revisions ?? [],
+    saveState: '',
+
+    init() {
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'workspace-saved') {
+                this.refresh()
+            }
+        })
+    },
+
+    saveNow() {
+        const frame = document.getElementById('workspace-frame')
+
+        if (!frame || !frame.contentWindow) {
+            return
+        }
+
+        frame.contentWindow.postMessage({ type: 'workspace-save' }, '*')
+        this.saveState = 'Saving…'
+    },
+
+    restore(revision) {
+        window.dispatchEvent(new CustomEvent('restore-revision', { detail: revision }))
+    },
+
+    async refresh() {
+        try {
+            const response = await fetch(config.revisionsUrl, {
+                headers: { Accept: 'application/json' },
+            })
+
+            if (!response.ok) {
+                throw new Error('refresh failed')
+            }
+
+            const data = await response.json()
+            this.revisions = data.revisions
+            this.saveState = 'Saved'
+        } catch (error) {
+            this.saveState = 'Could not refresh the revisions'
+        }
+    },
+})
 
 Alpine.start();
 
@@ -85,5 +136,6 @@ createIcons({
         Loader2,
         RotateCcw,
         Archive,
+        Save,
     },
 });

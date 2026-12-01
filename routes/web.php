@@ -32,6 +32,24 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::get('/workspace/{workspace}', [WorkspaceController::class, 'show'])
         ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.show');
+    Route::get('/workspace/{workspace}/editor', [WorkspaceController::class, 'editor'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.editor');
+    Route::get('/workspace/{workspace}/content', [WorkspaceController::class, 'content'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.content');
+    Route::post('/workspace/{workspace}/draft', [WorkspaceController::class, 'saveDraft'])
+        ->middleware(['frrs.permission:syllabus_authoring.manage', 'throttle:120,1'])
+        ->name('workspace.draft');
+    Route::post('/workspace/{workspace}/revisions', [WorkspaceController::class, 'storeRevision'])
+        ->middleware('frrs.permission:syllabus_authoring.manage')
+        ->name('workspace.revisions.store');
+    Route::get('/workspace/{workspace}/revisions', [WorkspaceController::class, 'revisions'])
+        ->middleware('frrs.permission:syllabus_authoring.view')
+        ->name('workspace.revisions');
+    Route::post('/workspace/{workspace}/revisions/{revision}/restore', [WorkspaceController::class, 'restoreRevision'])
+        ->middleware('frrs.permission:syllabus_authoring.manage')
+        ->name('workspace.revisions.restore');
     Route::post('/workspace/{workspace}/archive', [WorkspaceController::class, 'archive'])
         ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.archive');

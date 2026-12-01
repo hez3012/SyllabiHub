@@ -30,6 +30,10 @@
                 </span>
 
                 @if($canManage)
+                    <a class="sh-btn sh-btn-primary sh-btn-sm" href="{{ route('workspace.editor', $workspace) }}">
+                        Open editor
+                    </a>
+
                     @if($workspace->status === 'archived')
                         <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
                             @csrf

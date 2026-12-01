@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\SyllabusWorkspace;
+use App\Models\SyllabusWorkspaceRevision;
 use App\Support\Audit\AuditService;
 use App\Support\Http\ActorContext;
 use App\Support\Rbac\PermissionEvaluator;
 use App\Support\Syllabus\SyllabusWorkspaceService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -100,6 +102,147 @@ final class WorkspaceController extends Controller
             'workspace' => $workspace,
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
         ]);
+    }
+
+    public function editor(Request $request, SyllabusWorkspace $workspace): View
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $workspace->load(['currentRevision', 'revisions', 'preset']);
+
+        $editorConfig = [
+            'revisions' => $workspace->revisions->take(50)->map(fn ($revision): array => [
+                'id' => $revision->id,
+                'label' => $revision->label(),
+                'note' => $revision->note,
+                'created_at' => $revision->created_at?->format('M d, Y · g:i A'),
+                'current' => $revision->id === $workspace->current_revision_id,
+                'restoreUrl' => route('workspace.revisions.restore', [$workspace, $revision]),
+            ])->values()->all(),
+            'revisionsUrl' => route('workspace.revisions', $workspace),
+        ];
+
+        return view('workspace.editor', [
+            'actor' => $actor,
+            'workspace' => $workspace,
+            'csrfToken' => csrf_token(),
+            'editorConfig' => $editorConfig,
+            'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
+        ]);
+    }
+
+    public function content(Request $request, SyllabusWorkspace $workspace): JsonResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $workspace->load('currentRevision');
+
+        return response()->json([
+            'workspace' => [
+                'id' => $workspace->id,
+                'title' => $workspace->title,
+                'status' => $workspace->status,
+                'draft_saved_at' => $workspace->draft_saved_at?->toIso8601String(),
+                'current_revision' => $workspace->currentRevision?->revision_no,
+            ],
+            'header' => $workspace->preset?->headerText()
+                ?? (string) config('services.frrs.issuer', 'PUP-TAGUIG - COURSE SYLLABUS'),
+            'content' => $workspace->editorContent(),
+        ]);
+    }
+
+    public function saveDraft(Request $request, SyllabusWorkspace $workspace): JsonResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $data = $request->validate([
+            'content' => ['required', 'string', 'max:4000000'],
+        ]);
+
+        $changed = $this->service->saveDraft($workspace, $data['content']);
+
+        return response()->json([
+            'saved' => true,
+            'changed' => $changed,
+            'saved_at' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function storeRevision(Request $request, SyllabusWorkspace $workspace): JsonResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $data = $request->validate([
+            'content' => ['required', 'string', 'max:4000000'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $revision = $this->service->saveRevision(
+            $workspace,
+            $data['content'],
+            $actor,
+            $data['note'] ?? 'Manual save',
+        );
+
+        return response()->json([
+            'saved' => true,
+            'created' => $revision !== null,
+            'revision' => $revision?->revision_no,
+        ]);
+    }
+
+    public function revisions(Request $request, SyllabusWorkspace $workspace): JsonResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $revisions = $workspace->revisions()
+            ->limit(50)
+            ->get(['id', 'revision_no', 'note', 'created_at'])
+            ->map(fn ($revision): array => [
+                'id' => $revision->id,
+                'label' => 'v'.$revision->revision_no,
+                'note' => $revision->note,
+                'created_at' => $revision->created_at?->format('M d, Y · g:i A'),
+                'current' => $revision->id === $workspace->current_revision_id,
+            ]);
+
+        return response()->json([
+            'revisions' => $revisions,
+            'current_revision_id' => $workspace->current_revision_id,
+        ]);
+    }
+
+    public function restoreRevision(
+        Request $request,
+        SyllabusWorkspace $workspace,
+        SyllabusWorkspaceRevision $revision,
+    ): RedirectResponse {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+        abort_unless($revision->workspace_id === $workspace->id, 404);
+
+        $this->service->restoreRevision($workspace, $revision, $actor);
+
+        return redirect()
+            ->route('workspace.editor', $workspace)
+            ->with('status', 'Restored '.$revision->label().' as a new revision.');
     }
 
     public function archive(Request $request, SyllabusWorkspace $workspace): RedirectResponse

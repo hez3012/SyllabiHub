@@ -115,6 +115,95 @@ class WorkspaceTest extends TestCase
             ->assertSee('v1');
     }
 
+    public function test_the_editor_page_renders_the_frame(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Editor template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->get("/workspace/{$workspace->id}/editor")
+            ->assertOk()
+            ->assertSee('Save revision')
+            ->assertSee('poc/umo-app/index.html');
+    }
+
+    public function test_the_content_endpoint_returns_the_draft(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Content template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->getJson("/workspace/{$workspace->id}/content")
+            ->assertOk()
+            ->assertJsonPath('workspace.id', $workspace->id)
+            ->assertJsonPath('workspace.current_revision', 1)
+            ->assertJsonStructure(['workspace' => ['title', 'status'], 'header', 'content']);
+    }
+
+    public function test_autosave_writes_the_draft_without_a_revision(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Autosave template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->postJson("/workspace/{$workspace->id}/draft", ['content' => '<p>Draft text</p>'])
+            ->assertOk()
+            ->assertJsonPath('saved', true);
+
+        $this->assertSame('<p>Draft text</p>', $workspace->fresh()->draft_content);
+        $this->assertSame(1, SyllabusWorkspaceRevision::count());
+    }
+
+    public function test_manual_save_creates_the_next_revision(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Save template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->postJson("/workspace/{$workspace->id}/revisions", ['content' => '<p>Saved</p>'])
+            ->assertOk()
+            ->assertJsonPath('created', true)
+            ->assertJsonPath('revision', 2);
+
+        $this->assertSame(2, SyllabusWorkspaceRevision::count());
+        $this->assertSame(2, $workspace->fresh()->currentRevision->revision_no);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_REVISION_CREATED']);
+    }
+
+    public function test_restoring_a_revision_creates_a_new_revision(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Restore template']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $original = $workspace->currentRevision;
+
+        $this->postJson("/workspace/{$workspace->id}/revisions", ['content' => '<p>Changed</p>']);
+        $this->post("/workspace/{$workspace->id}/revisions/{$original->id}/restore")->assertRedirect();
+
+        $fresh = $workspace->fresh();
+
+        $this->assertSame(3, $fresh->currentRevision->revision_no);
+        $this->assertSame($original->content, $fresh->currentRevision->content);
+        $this->assertSame(3, SyllabusWorkspaceRevision::count());
+    }
+
+    public function test_faculty_cannot_use_the_editor_endpoints(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Private editor']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->actingAsRole('faculty');
+
+        $this->get("/workspace/{$workspace->id}/editor")->assertForbidden();
+        $this->postJson("/workspace/{$workspace->id}/draft", ['content' => 'x'])->assertForbidden();
+    }
+
     public function test_another_owner_cannot_open_the_workspace(): void
     {
         $this->actingAsRole('admin');

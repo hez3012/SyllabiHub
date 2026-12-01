@@ -35,6 +35,8 @@ class SyllabusWorkspace extends Model
         'status',
         'preset_id',
         'current_revision_id',
+        'draft_content',
+        'draft_saved_at',
         'owner_issuer',
         'owner_subject',
         'owner_role',
@@ -43,7 +45,20 @@ class SyllabusWorkspace extends Model
 
     protected $casts = [
         'last_saved_at' => 'datetime',
+        'draft_saved_at' => 'datetime',
     ];
+
+    /**
+     * The content the editor should open: the live draft, else the revision.
+     */
+    public function editorContent(): string
+    {
+        if (filled($this->draft_content)) {
+            return (string) $this->draft_content;
+        }
+
+        return (string) ($this->currentRevision?->content ?? '');
+    }
 
     public function preset(): BelongsTo
     {

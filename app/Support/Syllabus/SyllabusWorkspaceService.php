@@ -80,10 +80,78 @@ final class SyllabusWorkspaceService
 
             $workspace->update([
                 'current_revision_id' => $revision->id,
+                'draft_content' => $content,
+                'draft_saved_at' => now(),
                 'last_saved_at' => now(),
             ]);
 
+            AuditService::record(
+                'SYLLABUS_REVISION_CREATED',
+                'Create syllabus workspace revision',
+                $actor,
+                ['revision_no' => $revision->revision_no, 'note' => $note],
+                resourceType: 'syllabus_workspace',
+                resourceRef: (string) $workspace->id,
+            );
+
             return $revision;
+        });
+    }
+
+    /**
+     * Continuous autosave: updates the draft only, never a revision.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function saveDraft(SyllabusWorkspace $workspace, string $content): bool
+    {
+        if ($workspace->draft_content === $content) {
+            return false;
+        }
+
+        $workspace->update([
+            'draft_content' => $content,
+            'draft_saved_at' => now(),
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Restore an older revision by creating a new revision from it.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function restoreRevision(
+        SyllabusWorkspace $workspace,
+        SyllabusWorkspaceRevision $revision,
+        array $actor,
+    ): SyllabusWorkspaceRevision {
+        return DB::transaction(function () use ($workspace, $revision, $actor): SyllabusWorkspaceRevision {
+            $restored = $this->appendRevision(
+                $workspace,
+                (string) $revision->content,
+                $actor,
+                'Restored from '.$revision->label().'.',
+            );
+
+            $workspace->update([
+                'current_revision_id' => $restored->id,
+                'draft_content' => $revision->content,
+                'draft_saved_at' => now(),
+                'last_saved_at' => now(),
+            ]);
+
+            AuditService::record(
+                'SYLLABUS_REVISION_RESTORED',
+                'Restore syllabus workspace revision',
+                $actor,
+                ['from' => $revision->revision_no, 'to' => $restored->revision_no],
+                resourceType: 'syllabus_workspace',
+                resourceRef: (string) $workspace->id,
+            );
+
+            return $restored;
         });
     }
 

@@ -7,7 +7,14 @@
             </div>
 
             <nav class="poc-groups" aria-label="Workspace actions">
-                <div class="poc-group">
+                <div v-if="workspaceMode" class="poc-group">
+                    <button class="poc-tool poc-tool-primary" type="button" :disabled="busy" @click="manualSave">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.save"/></svg>
+                        <span>Save revision</span>
+                    </button>
+                </div>
+
+                <div v-if="!workspaceMode" class="poc-group">
                     <button class="poc-tool" type="button" @click="newTemplate">
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.new"/></svg>
                         <span>New template</span>
@@ -20,7 +27,7 @@
                     </label>
                 </div>
 
-                <div class="poc-group">
+                <div v-if="!workspaceMode" class="poc-group">
                     <button class="poc-tool" type="button" :disabled="busy" @click="exportDocx">
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.docx"/></svg>
                         <span>Export DOCX</span>
@@ -32,13 +39,21 @@
                     </button>
                 </div>
 
-                <div class="poc-group">
+                <div v-if="!workspaceMode" class="poc-group">
                     <button class="poc-tool" type="button" @click="showDrafts = true">
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.drafts"/></svg>
                         <span>Drafts</span>
                         <span class="poc-badge">{{ drafts.length }}</span>
                     </button>
 
+                    <button class="poc-tool" type="button" @click="showLog = true">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.log"/></svg>
+                        <span>Log</span>
+                        <span class="poc-badge">{{ history.length }}</span>
+                    </button>
+                </div>
+
+                <div v-if="workspaceMode" class="poc-group">
                     <button class="poc-tool" type="button" @click="showLog = true">
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.log"/></svg>
                         <span>Log</span>
@@ -274,8 +289,16 @@ const csrfToken = (() => {
     return match ? decodeURIComponent(match[1]) : ''
 })()
 
+// Workspace mode: the same editor bundle is embedded inside a real workspace.
+const hash = new URLSearchParams(window.location.hash.slice(1))
+const workspaceMode = hash.has('workspace')
+const workspaceContentUrl = hash.get('content')
+const workspaceDraftUrl = hash.get('draft')
+const workspaceRevisionUrl = hash.get('revision')
+
 const iconPaths = {
     new: 'M12 5v14M5 12h14',
+    save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM7 3v5h8M7 21v-7h10v7',
     import: 'M12 3v12M7 10l5 5 5-5M4 21h16',
     docx: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
     pdf: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15h6M9 18h4',
@@ -470,6 +493,12 @@ function closeDrafts() {
 }
 
 function autosaveTick() {
+    if (workspaceMode) {
+        autosaveDraft()
+
+        return
+    }
+
     const html = editorHtml()
 
     if (html.trim() === '' || html === lastSavedHtml.value) {
@@ -477,6 +506,120 @@ function autosaveTick() {
     }
 
     saveSnapshot('auto', true)
+}
+
+async function loadWorkspace() {
+    if (!workspaceMode || !workspaceContentUrl) {
+        return
+    }
+
+    try {
+        const response = await fetch(workspaceContentUrl, { headers: { Accept: 'application/json' } })
+
+        if (!response.ok) {
+            throw new Error(`status ${response.status}`)
+        }
+
+        const data = await response.json()
+
+        editor.value?.setContent?.(data.content)
+        lastSavedHtml.value = data.content
+
+        if (data.header) {
+            headerText.value = data.header
+            headerDraft.value = data.header
+        }
+
+        note(`Loaded “${data.workspace.title}”.`, 'tone-ok')
+        window.setTimeout(updatePageInfo, 400)
+    } catch (error) {
+        note(`Could not load the workspace: ${error.message}`, 'tone-bad')
+    }
+}
+
+async function autosaveDraft() {
+    if (!workspaceMode || !workspaceDraftUrl || busy.value) {
+        return
+    }
+
+    const html = editorHtml()
+
+    if (html.trim() === '' || html === lastSavedHtml.value) {
+        return
+    }
+
+    busy.value = true
+
+    try {
+        const response = await fetch(workspaceDraftUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                Accept: 'application/json',
+            },
+            body: JSON.stringify({ content: html, _token: csrfToken }),
+        })
+
+        if (!response.ok) {
+            throw new Error(`status ${response.status}`)
+        }
+
+        lastSavedHtml.value = html
+        status.value = `Saved ${new Date().toLocaleTimeString()}`
+        statusTone.value = 'tone-ok'
+    } catch (error) {
+        note(`Autosave failed: ${error.message}`, 'tone-bad')
+    } finally {
+        busy.value = false
+    }
+}
+
+async function manualSave() {
+    if (!workspaceMode || !workspaceRevisionUrl) {
+        saveSnapshot('manual')
+
+        return
+    }
+
+    const html = editorHtml()
+
+    if (!html.trim()) {
+        note('Nothing to save yet.', 'tone-warn')
+
+        return
+    }
+
+    busy.value = true
+
+    try {
+        const response = await fetch(workspaceRevisionUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                Accept: 'application/json',
+            },
+            body: JSON.stringify({ content: html, note: 'Manual save', _token: csrfToken }),
+        })
+
+        if (!response.ok) {
+            throw new Error(`status ${response.status}`)
+        }
+
+        const data = await response.json()
+
+        lastSavedHtml.value = html
+        note(
+            data.created ? `Revision v${data.revision} saved.` : 'Nothing changed since the last revision.',
+            'tone-ok',
+        )
+        window.parent?.postMessage({ type: 'workspace-saved' }, '*')
+    } catch (error) {
+        note(`Save failed: ${error.message}`, 'tone-bad')
+    } finally {
+        busy.value = false
+    }
 }
 
 function editorHtml() {
@@ -651,7 +794,13 @@ function onKeydown(event) {
 
     if (key === 's') {
         event.preventDefault()
-        saveSnapshot('manual')
+
+        if (workspaceMode) {
+            manualSave()
+        } else {
+            saveSnapshot('manual')
+        }
+
         return
     }
 
@@ -676,15 +825,28 @@ function onKeydown(event) {
 onMounted(() => {
     window.addEventListener('keydown', onKeydown, { capture: true })
     window.addEventListener('scroll', updatePageInfo, true)
+    window.addEventListener('message', onParentMessage)
     window.setInterval(updatePageInfo, 1500)
     window.setInterval(autosaveTick, 3000)
-    note('Editor mounted. Ctrl+S saves a snapshot, Ctrl+? lists shortcuts.', 'tone-ok')
+
+    if (workspaceMode) {
+        loadWorkspace()
+    } else {
+        note('Editor mounted. Ctrl+S saves a snapshot, Ctrl+? lists shortcuts.', 'tone-ok')
+    }
 })
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown, { capture: true })
     window.removeEventListener('scroll', updatePageInfo, true)
+    window.removeEventListener('message', onParentMessage)
 })
+
+function onParentMessage(event) {
+    if (event.data?.type === 'workspace-save') {
+        manualSave()
+    }
+}
 </script>
 
 <style>
