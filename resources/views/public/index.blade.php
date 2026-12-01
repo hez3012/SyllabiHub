@@ -3,8 +3,8 @@
 @section('title', 'SyllabiHub · Public catalogue')
 
 @section('content')
-
-    <div class="sh-stack" style="gap: var(--sh-space-8);">
+    <div class="sh-stack" style="gap: var(--sh-space-8);"
+         x-data="publicCatalogue(@js($catalogue), @js($term))">
         <section class="sh-stack" style="max-width: 720px;">
             <span class="sh-eyebrow">Public access</span>
             <h1 class="sh-title">Published syllabi.</h1>
@@ -13,15 +13,52 @@
             </p>
         </section>
 
-        <form method="GET" action="{{ route('public.catalogue') }}" class="sh-row" role="search">
-            <label class="visually-hidden" for="public-q">Search course code, program or title</label>
-            <input class="sh-input" id="public-q" name="q" value="{{ $term }}"
-                   placeholder="Search course code, program or title" style="max-width: 420px;">
-            <button class="sh-btn sh-btn-primary" type="submit">Search</button>
-            @if($term !== '')
-                <a class="sh-btn sh-btn-ghost" href="{{ route('public.catalogue') }}">Clear</a>
-            @endif
-        </form>
+        <div class="sh-filter-bar" role="search">
+            <div class="sh-filter-search">
+                <i data-lucide="search" aria-hidden="true"></i>
+                <label class="visually-hidden" for="public-q">Search course code, program or title</label>
+                <input class="sh-input" id="public-q" type="text" autocomplete="off"
+                       x-model="query" @keydown.enter.prevent="openFirst()"
+                       placeholder="Search course code, program or title">
+
+                <button class="sh-combobox-clear" type="button" x-show="query !== ''" x-cloak
+                        @click="query = ''" aria-label="Clear search">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+
+                <ul class="sh-combobox-list" x-show="showSuggestions" x-cloak>
+                    <template x-for="item in suggestions" :key="item.url">
+                        <li>
+                            <a class="sh-combobox-option" :href="item.url">
+                                <span class="sh-combobox-code" x-text="item.code"></span>
+                                <span class="sh-combobox-meta" x-text="item.meta"></span>
+                            </a>
+                        </li>
+                    </template>
+
+                    <li x-show="suggestions.length === 0" class="sh-combobox-empty">
+                        No course matches “<span x-text="query"></span>”.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="sh-filter-selects">
+                <div>
+                    <label class="sh-label" for="public-program">Program</label>
+                    <select class="sh-select" id="public-program" x-model="program">
+                        <option value="">All programs</option>
+                        @foreach($programs as $program)
+                            <option value="{{ $program }}">{{ $program }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <button class="sh-btn sh-btn-ghost sh-btn-sm" type="button"
+                        x-show="isFiltered" x-cloak @click="reset()">
+                    Reset filters
+                </button>
+            </div>
+        </div>
 
         @if($groups->isEmpty())
             <div class="sh-card">
@@ -42,10 +79,10 @@
                 </div>
             </div>
         @else
-            <div class="sh-stack" style="gap: var(--sh-space-3);">
+            <div class="sh-stack" style="gap: var(--sh-space-3);" x-show="visibleCount > 0">
                 <div class="sh-row" style="justify-content: space-between;">
                     <h2 class="sh-title-sm" style="font-size: 16px;">Catalogue</h2>
-                    <span class="sh-badge sh-badge-neutral">{{ $groups->count() }}</span>
+                    <span class="sh-badge sh-badge-neutral" x-text="visibleCount">{{ $groups->count() }}</span>
                 </div>
 
                 <div class="sh-table-wrap sh-table-bordered">
@@ -61,7 +98,13 @@
                         </thead>
                         @foreach($groups as $group)
                             @php($current = $group['current'])
-                            <tbody x-data="{ open: false }">
+                            @php($haystack = mb_strtolower(trim(
+                                $current->course_code.' '.$current->program_key.' '.$current->title.' '.($current->sourceTemplate?->course_subject ?? '')
+                            )))
+                            <tbody x-data="{ open: false }"
+                                   x-show="matchRow($el.dataset.search, $el.dataset.program)"
+                                   data-search="{{ $haystack }}"
+                                   data-program="{{ $current->program_key }}">
                                 <tr>
                                     <td>
                                         <strong style="font-size: 14px;">{{ $current->course_code }}</strong>
@@ -138,6 +181,18 @@
                             </tbody>
                         @endforeach
                     </table>
+                </div>
+            </div>
+
+            <div class="sh-card" x-show="visibleCount === 0" x-cloak>
+                <div class="sh-card-body">
+                    <div class="sh-empty">
+                        <div class="sh-empty-icon">
+                            <i data-lucide="search" aria-hidden="true"></i>
+                        </div>
+                        <div class="sh-empty-title">No published syllabus matches your filters.</div>
+                        <div>Try another course code, or reset the program filter.</div>
+                    </div>
                 </div>
             </div>
         @endif

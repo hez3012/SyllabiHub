@@ -593,7 +593,7 @@ a:hover { color: var(--brand-800); }
     min-width: 220px;
 }
 
-.sh-filter-search .sh-input { padding-left: 38px; }
+.sh-filter-search .sh-input { padding-left: 38px; padding-right: 36px; }
 
 .sh-filter-search > [data-lucide],
 .sh-filter-search > svg {
@@ -1562,6 +1562,8 @@ a:hover { color: var(--brand-800); }
 }
 
 .sh-combobox-hint {
+    display: inline-block;
+    margin-top: 6px;
     font-size: 11px;
     color: var(--sh-ink-400);
     background: var(--sh-surface-muted);

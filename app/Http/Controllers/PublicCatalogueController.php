@@ -57,6 +57,25 @@ final class PublicCatalogueController extends Controller
         return view('public.index', [
             'groups' => $groups,
             'term' => $term,
+            'programs' => $groups
+                ->map(fn (array $group): string => (string) $group['current']->program_key)
+                ->filter()
+                ->unique()
+                ->sort()
+                ->values()
+                ->all(),
+            'catalogue' => $groups->map(function (array $group): array {
+                $current = $group['current'];
+                $subject = $current->sourceTemplate?->course_subject ?: $current->title;
+
+                return [
+                    'code' => (string) $current->course_code,
+                    'meta' => trim(($current->program_key ?: '—').' · '.$subject, ' ·'),
+                    'program' => (string) $current->program_key,
+                    'url' => route('public.show', $current),
+                    'haystack' => mb_strtolower(trim($current->course_code.' '.$current->program_key.' '.$current->title.' '.$subject)),
+                ];
+            })->values()->all(),
         ]);
     }
 

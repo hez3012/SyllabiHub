@@ -109,6 +109,66 @@ window.workspaceEditor = (config) => ({    revisions: config.revisions ?? [],
 })
 
 /**
+ * Public catalogue: live search and program filter. Nothing is fetched — the
+ * published list is already on the page, so suggestions appear as you type and
+ * the table filters instantly without a search button.
+ */
+window.publicCatalogue = (items, initialQuery) => ({
+    items: items || [],
+    query: initialQuery || '',
+    program: '',
+
+    get trimmed() {
+        return this.query.trim().toLowerCase()
+    },
+
+    get showSuggestions() {
+        return this.trimmed.length >= 3
+    },
+
+    get suggestions() {
+        if (!this.showSuggestions) {
+            return []
+        }
+
+        return this.items.filter((item) => item.haystack.includes(this.trimmed)).slice(0, 6)
+    },
+
+    get isFiltered() {
+        return this.trimmed !== '' || this.program !== ''
+    },
+
+    get visibleCount() {
+        return this.items.filter((item) => this.matches(item.haystack, item.program)).length
+    },
+
+    matches(haystack, program) {
+        if (this.program !== '' && program !== this.program) {
+            return false
+        }
+
+        return this.trimmed === '' || (haystack || '').includes(this.trimmed)
+    },
+
+    matchRow(haystack, program) {
+        return this.matches(haystack, program)
+    },
+
+    openFirst() {
+        const first = this.suggestions[0]
+
+        if (first) {
+            window.location.href = first.url
+        }
+    },
+
+    reset() {
+        this.query = ''
+        this.program = ''
+    },
+})
+
+/**
  * Role switcher in the top bar. The roles are resolved on the server (from FRRS,
  * cached per session) so opening the dialog never waits on a round trip.
  */

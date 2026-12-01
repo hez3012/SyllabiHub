@@ -37,6 +37,11 @@
             async searchOfferings() {
                 const term = this.query.trim();
 
+                // Typing again means the user is looking for a different course.
+                if (term !== '' && this.chosen) {
+                    this.chosen = null;
+                }
+
                 if (term.length < 3) {
                     this.suggestions = [];
                     return;
@@ -58,8 +63,10 @@
             },
             chooseOffering(offering) {
                 this.chosen = offering;
-                this.query = offering.label;
                 this.suggestions = [];
+
+                // Keep the field empty so the choice shows once, in the card below.
+                this.query = '';
 
                 if (this.title.trim() === '') {
                     this.title = offering.course_code + ' Course Syllabus';
@@ -592,15 +599,15 @@
                                        @input.debounce.300ms="searchOfferings"
                                        @disabled(! $frrsOnline)
                                        autocomplete="off"
-                                       placeholder="Type at least 3 characters, e.g. INTE 403 or BSIT">
+                                       :placeholder="chosen ? 'Search to change the course' : 'Type at least 3 characters, e.g. INTE 403 or BSIT'">
 
                                 <button v-show="chosen" class="sh-combobox-clear" type="button"
                                         @click="clearOffering" aria-label="Clear selection">&times;</button>
-
-                                <span v-show="searching" class="sh-combobox-hint">Searching…</span>
                             </div>
 
-                            <ul class="sh-combobox-list" x-show="suggestions.length > 0" x-cloak>
+                            <span v-show="searching && ! chosen" class="sh-combobox-hint" x-cloak>Searching…</span>
+
+                            <ul class="sh-combobox-list" x-show="! chosen && suggestions.length > 0" x-cloak>
                                 <template x-for="offering in suggestions" :key="offering.key">
                                     <li>
                                         <button type="button" class="sh-combobox-option" @click="chooseOffering(offering)">
@@ -611,7 +618,7 @@
                                 </template>
                             </ul>
 
-                            <div class="sh-combobox-empty" x-show="query.trim().length >= 3 && ! searching && suggestions.length === 0" x-cloak>
+                            <div class="sh-combobox-empty" x-show="! chosen && query.trim().length >= 3 && ! searching && suggestions.length === 0" x-cloak>
                                 No FRRS course matches “<span x-text="query"></span>”.
                             </div>
                         </div>
@@ -620,6 +627,10 @@
                             <span class="sh-badge sh-badge-brand" x-text="chosen?.course_code"></span>
                             <span class="sh-muted" x-text="chosen?.program_key"></span>
                             <span class="sh-muted" x-text="chosen?.course_subject"></span>
+                            <button class="sh-combobox-clear" type="button" @click="clearOffering"
+                                    aria-label="Clear selection" style="position: static; margin-left: auto;">
+                                &times;
+                            </button>
                         </div>
 
                         <label class="sh-label" for="ws-title">Title</label>
