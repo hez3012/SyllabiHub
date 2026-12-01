@@ -136,7 +136,7 @@ class RoleSwitchTest extends TestCase
             ->assertDontSee('Switch role');
     }
 
-    public function test_a_faculty_session_never_shows_the_switch_control(): void
+    public function test_a_faculty_session_of_a_governance_account_keeps_the_switch(): void
     {
         $this->roles = [
             ['role_id' => 1, 'role_key' => 'faculty', 'label' => 'Faculty', 'active' => true],
@@ -145,11 +145,15 @@ class RoleSwitchTest extends TestCase
 
         $this->actingAsRole('faculty');
 
-        $this->get('/modules')->assertOk()->assertDontSee('Switch role');
+        $this->get('/modules')->assertOk()->assertSee('Switch role');
     }
 
-    public function test_a_faculty_session_cannot_switch_roles(): void
+    public function test_a_faculty_only_account_cannot_switch_roles(): void
     {
+        $this->roles = [
+            ['role_id' => 1, 'role_key' => 'faculty', 'label' => 'Faculty', 'active' => true],
+        ];
+
         $context = $this->actingAsRole('faculty');
 
         $this->post('/session/switch-role', ['role_id' => 3])

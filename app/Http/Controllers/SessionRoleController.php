@@ -22,8 +22,6 @@ final class SessionRoleController extends Controller
 {
     private const PROFILES = ['faculty', 'admin', 'director', 'superadmin'];
 
-    private const SWITCHABLE_FROM = ['admin', 'director', 'superadmin'];
-
     public function __construct(
         private readonly FrrsClient $frrs,
         private readonly RoleDirectory $directory,
@@ -33,9 +31,12 @@ final class SessionRoleController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless(in_array($actor['role_key'], self::SWITCHABLE_FROM, true), 403);
 
-        return response()->json(['data' => $this->directory->for($actor)]);
+        $roles = $this->directory->for($actor);
+
+        abort_unless($this->directory->canSwitch($roles), 403);
+
+        return response()->json(['data' => $roles]);
     }
 
     public function switch(Request $request): RedirectResponse
@@ -43,8 +44,10 @@ final class SessionRoleController extends Controller
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
 
-        if (! in_array($actor['role_key'], self::SWITCHABLE_FROM, true)) {
-            return back()->with('error', 'Role switching is available to the Admin, Director and Super Admin profiles.');
+        $roles = $this->directory->for($actor);
+
+        if (! $this->directory->canSwitch($roles)) {
+            return back()->with('error', 'This FRRS account has no other role to switch to.');
         }
 
         $data = $request->validate([

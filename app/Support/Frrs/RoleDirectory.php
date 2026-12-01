@@ -83,13 +83,27 @@ final class RoleDirectory
     }
 
     /**
-     * Roles that may offer the switch control: the governance profiles only.
+     * Roles that may offer the switch control.
+     *
+     * The rule is account level, not session level: an account that also holds a
+     * governance role keeps the control in faculty mode, while a faculty-only
+     * account never sees it.
      *
      * @param  list<array{role_key: string}>  $roles
      */
     public function canSwitch(array $roles): bool
     {
-        return count($roles) > 1;
+        if (count($roles) < 2) {
+            return false;
+        }
+
+        foreach ($roles as $role) {
+            if (in_array($role['role_key'], ['admin', 'director', 'superadmin'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

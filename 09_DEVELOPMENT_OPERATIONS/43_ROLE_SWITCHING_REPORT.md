@@ -64,8 +64,8 @@ so the user is not thrown back to the FRRS login.
 | Issue | Fix |
 |---|---|
 | The dialog stayed on **Loading your roles…** | The dialog fetched the roles on click; SyllabiHub called FRRS, and FRRS called **back** into SyllabiHub `/api/syllabihub/launch-access` for every role. With one local worker the two requests waited on each other. FRRS no longer calls back: SyllabiHub evaluates `launch.access` itself with its own permission evaluator. |
-| Roles were fetched on every open | The list is resolved **once** while rendering a governance page, cached in the session for five minutes, and rendered into the dialog. Opening it is instant and performs no request. |
-| The control appeared on a faculty session | It now renders only when the profile is **Admin, Director or Super Admin** (`DEC-179`), and both endpoints refuse a faculty profile. No FRRS call is made for faculty pages. |
+| Roles were fetched on every open | The list is resolved **once** while rendering a page, cached in the session for five minutes, and rendered into the dialog. Opening it is instant and performs no request. |
+| The control appeared on every faculty session | Initially gated by the current profile. **Corrected in `DEC-183`:** the gate is the **account**. A Director/Admin account keeps the control in Faculty mode; a faculty-only account never sees it, and both endpoints refuse it. |
 
 ## Evidence
 

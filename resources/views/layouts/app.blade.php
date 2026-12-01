@@ -3,15 +3,11 @@
     $actor = \App\Support\Http\ActorContext::fromRequest(request());
     $permissions = app(\App\Support\Rbac\PermissionEvaluator::class);
 
-    // The switch control belongs to the governance profiles only (DEC-178).
-    // Faculty sessions never show it, and no FRRS call is made for them.
-    $switchRoles = [];
-    $canSwitchRole = false;
-
-    if ($actor !== null && in_array($actor['role_key'], ['admin', 'director', 'superadmin'], true)) {
-        $switchRoles = app(\App\Support\Frrs\RoleDirectory::class)->for($actor);
-        $canSwitchRole = count($switchRoles) > 1;
-    }
+    // The switch is an account-level capability (DEC-183): an account that also
+    // holds a governance role keeps the control in faculty mode, while a
+    // faculty-only account has none.
+    $switchRoles = $actor !== null ? app(\App\Support\Frrs\RoleDirectory::class)->for($actor) : [];
+    $canSwitchRole = $actor !== null && app(\App\Support\Frrs\RoleDirectory::class)->canSwitch($switchRoles);
 
     $navModules = collect(\App\Support\Modules\ModuleRegistry::MODULES)->filter(
         fn (array $module): bool => $actor !== null
