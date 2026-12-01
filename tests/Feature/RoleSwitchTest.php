@@ -113,15 +113,49 @@ class RoleSwitchTest extends TestCase
         $this->assertSame('director', $context->fresh()->role_key);
     }
 
-    public function test_the_top_bar_offers_the_switch_control(): void
+    public function test_the_top_bar_offers_the_switch_control_to_a_governance_account(): void
     {
         $this->actingAsRole('admin');
 
         $this->get('/modules')
             ->assertOk()
             ->assertSee('Switch role')
-            ->assertSee('roleSwitcher', false)
             ->assertSee('Switch role</h2>', false);
+    }
+
+    public function test_a_faculty_only_account_has_no_switch_control(): void
+    {
+        $this->roles = [
+            ['role_id' => 1, 'role_key' => 'faculty', 'label' => 'Faculty', 'active' => true],
+        ];
+
+        $this->actingAsRole('faculty');
+
+        $this->get('/modules')
+            ->assertOk()
+            ->assertDontSee('Switch role');
+    }
+
+    public function test_a_faculty_session_never_shows_the_switch_control(): void
+    {
+        $this->roles = [
+            ['role_id' => 1, 'role_key' => 'faculty', 'label' => 'Faculty', 'active' => true],
+            ['role_id' => 3, 'role_key' => 'director', 'label' => 'Director', 'active' => false],
+        ];
+
+        $this->actingAsRole('faculty');
+
+        $this->get('/modules')->assertOk()->assertDontSee('Switch role');
+    }
+
+    public function test_a_faculty_session_cannot_switch_roles(): void
+    {
+        $context = $this->actingAsRole('faculty');
+
+        $this->post('/session/switch-role', ['role_id' => 3])
+            ->assertSessionHas('error');
+
+        $this->assertSame('faculty', $context->fresh()->role_key);
     }
 
     private function actingAsRole(string $role): AuthContext

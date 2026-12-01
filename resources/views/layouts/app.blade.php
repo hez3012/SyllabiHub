@@ -2,6 +2,17 @@
 @php
     $actor = \App\Support\Http\ActorContext::fromRequest(request());
     $permissions = app(\App\Support\Rbac\PermissionEvaluator::class);
+
+    // The switch control belongs to the governance profiles only (DEC-178).
+    // Faculty sessions never show it, and no FRRS call is made for them.
+    $switchRoles = [];
+    $canSwitchRole = false;
+
+    if ($actor !== null && in_array($actor['role_key'], ['admin', 'director', 'superadmin'], true)) {
+        $switchRoles = app(\App\Support\Frrs\RoleDirectory::class)->for($actor);
+        $canSwitchRole = count($switchRoles) > 1;
+    }
+
     $navModules = collect(\App\Support\Modules\ModuleRegistry::MODULES)->filter(
         fn (array $module): bool => $actor !== null
             && collect($module['keys'])->contains(fn (string $key): bool => $permissions->allows($actor, $key))
@@ -16,7 +27,7 @@
     <title>@yield('title', 'SyllabiHub')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body x-data="roleSwitcher(@js(route('session.roles')))">
+<body x-data="roleSwitcher(@js($switchRoles))">
     <div class="sh-shell">
         <aside class="sh-sidebar" aria-label="Primary navigation">
             <a class="sh-brand" href="{{ route('modules.index') }}">
@@ -55,7 +66,7 @@
                     <strong>@yield('heading', 'Workspace')</strong>
                 </div>
                 <div class="sh-row">
-                    @if($actor)
+                    @if($canSwitchRole)
                         <button class="sh-btn sh-btn-secondary sh-btn-sm" type="button" @click="load()">
                             <i data-lucide="refresh-cw" aria-hidden="true" style="width: 14px; height: 14px;"></i>
                             Switch role
@@ -77,7 +88,7 @@
     </div>
 
     {{-- Switch role: the list always comes from FRRS --}}
-    @if($actor)
+    @if($canSwitchRole)
         <div class="sh-modal-backdrop"
              x-show="open" x-cloak
              @keydown.escape.window="close()"
@@ -97,15 +108,6 @@
                 </div>
 
                 <div class="sh-modal-body sh-stack" style="gap: 10px;">
-                    <span class="sh-muted" style="font-size: 13px;" x-show="loading">Loading your roles…</span>
-
-                    <div class="sh-notice sh-notice-warning" style="margin: 0;" x-show="! loading && error" x-cloak>
-                        <div>
-                            <div class="sh-notice-title">Nothing to switch to</div>
-                            <div x-text="error"></div>
-                        </div>
-                    </div>
-
                     <template x-for="role in roles" :key="role.role_id">
                         <form method="POST" action="{{ route('session.switch-role') }}">
                             @csrf

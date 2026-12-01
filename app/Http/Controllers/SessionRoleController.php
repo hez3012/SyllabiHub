@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuthContext;
 use App\Support\Audit\AuditService;
 use App\Support\Frrs\FrrsClient;
+use App\Support\Frrs\RoleDirectory;
 use App\Support\Http\ActorContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,23 +22,20 @@ final class SessionRoleController extends Controller
 {
     private const PROFILES = ['faculty', 'admin', 'director', 'superadmin'];
 
-    public function __construct(private readonly FrrsClient $frrs) {}
+    private const SWITCHABLE_FROM = ['admin', 'director', 'superadmin'];
+
+    public function __construct(
+        private readonly FrrsClient $frrs,
+        private readonly RoleDirectory $directory,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
+        abort_unless(in_array($actor['role_key'], self::SWITCHABLE_FROM, true), 403);
 
-        try {
-            $roles = $this->frrs->roles($actor['context_id']);
-        } catch (\Throwable) {
-            return response()->json([
-                'data' => [],
-                'error' => 'FRRS could not list your roles right now.',
-            ], 502);
-        }
-
-        return response()->json(['data' => $roles]);
+        return response()->json(['data' => $this->directory->for($actor)]);
     }
 
     public function switch(Request $request): RedirectResponse
@@ -45,9 +43,24 @@ final class SessionRoleController extends Controller
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
 
+        if (! in_array($actor['role_key'], self::SWITCHABLE_FROM, true)) {
+            return back()->with('error', 'Role switching is available to the Admin, Director and Super Admin profiles.');
+        }
+
         $data = $request->validate([
             'role_id' => ['required', 'integer'],
         ]);
+
+        $available = collect($this->directory->for($actor))
+            ->firstWhere('role_id', (int) $data['role_id']);
+
+        if ($available === null) {
+            return back()->with('error', 'That role is not available for your FRRS account.');
+        }
+
+        if (! $this->directory->allowed($actor, $available['role_key'])) {
+            return back()->with('error', 'That role is not enabled for SyllabiHub.');
+        }
 
         try {
             $result = $this->frrs->switchRole($actor['context_id'], (int) $data['role_id']);
@@ -67,6 +80,8 @@ final class SessionRoleController extends Controller
 
         $previous = (string) $context->role_key;
         $context->update(['role_key' => $result['role_key']]);
+
+        $this->directory->forget();
 
         AuditService::record(
             'FRRS_ROLE_SWITCHED',

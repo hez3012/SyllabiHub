@@ -59,16 +59,24 @@ so the user is not thrown back to the FRRS login.
 | Top bar | **Switch role** next to the role chip; the modal marks the current role and disables it |
 | Permissions | Nothing is granted here: FRRS only lists roles, and the profile mapping plus the RBAC checklist still decide what the role can do |
 
+## Fixes after owner review (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| The dialog stayed on **Loading your roles…** | The dialog fetched the roles on click; SyllabiHub called FRRS, and FRRS called **back** into SyllabiHub `/api/syllabihub/launch-access` for every role. With one local worker the two requests waited on each other. FRRS no longer calls back: SyllabiHub evaluates `launch.access` itself with its own permission evaluator. |
+| Roles were fetched on every open | The list is resolved **once** while rendering a governance page, cached in the session for five minutes, and rendered into the dialog. Opening it is instant and performs no request. |
+| The control appeared on a faculty session | It now renders only when the profile is **Admin, Director or Super Admin** (`DEC-179`), and both endpoints refuse a faculty profile. No FRRS call is made for faculty pages. |
+
 ## Evidence
 
 | Check | Result |
 |---|---|
-| Live FRRS diagnostic (user 10, faculty + director) | roles list returned `director` and `faculty` with `faculty` active |
+| Live FRRS diagnostic (user 10, faculty + director) | roles list returned `director` and `faculty` with `faculty` active, **0.49 s** |
 | Switch to director | `sessions.payload.active_role_id = 3`, context `role_id = 3` |
 | Introspection after switch | `{active: true, role: "director"}` |
 | Foreign role (`admin`, not assigned) | `403 access_denied` |
-| SyllabiHub suite | **172 passed, 953 assertions** |
-| Role switch tests | `php artisan test --filter=RoleSwitchTest` **5 passed, 18 assertions** |
+| SyllabiHub suite | **175 passed, 958 assertions** |
+| Role switch tests | `php artisan test --filter=RoleSwitchTest` **8 passed, 23 assertions** |
 | Code style / build | Pint passed, `npm run build` built |
 
 ## Tests written
