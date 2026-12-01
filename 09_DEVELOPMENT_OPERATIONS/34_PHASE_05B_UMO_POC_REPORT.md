@@ -117,6 +117,29 @@ Fixed by building to `public/poc/umo-app/` and loading the iframe from there.
   13 × 8.5 in landscape `@page` rule and the repeating fixed frame.
 - DOCX failures now report the actual server response instead of a bare status.
 
+## Second run — fixes (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| DOCX export returned **422 `tag mismatch`** | Editor HTML is now parsed leniently with `DOMDocument` and re-serialised as XML before PHPWord sees it. Unclosed `<br>`, inline styles and custom attributes no longer break the export. Covered by a test. |
+| PDF export produced a broken browser print (wrong orientation, overlapping header, `Page of` blank) | Replaced browser printing with a **server-side mPDF** export: 13 × 8.5 in landscape, Calibri 14 header, Arial 8 footer with real `{PAGENO}` / `{nbpg}`. |
+| Workspace felt mounted inside the shell | The POC now uses a **full-screen layout** (`layouts.fullscreen`), so the page fills the browser tab while the URL stays visible. |
+| Log filled the bottom of the screen | Log entries now appear as **bottom-right toasts**, one per row, auto-dismissed after **5 seconds**, each with an × button. The full history opens in a **modal** from the Log button. |
+| No Word-like shortcuts | Added **Ctrl+S** (save/export), **Ctrl+?** (shortcut list), **Ctrl+Shift+L** (log). The list documents the editor's built-in bindings too (bold, italic, undo/redo, copy/paste, find, page break, headings, lists). |
+
+### Still not solved (and why)
+
+| Limitation | Cause |
+|---|---|
+| **Colours not imported** | Mammoth converts to semantic HTML and drops inline colour and styling by design |
+| **Page breaks not imported** | Mammoth has no page-break concept; the DOCX XML would have to be parsed separately |
+| **Images and signatures not imported** | Mammoth emits data-URI images that the editor does not render reliably |
+| **Header and footer per page in the canvas** | Umo's page mode does not expose Word-style page furniture; the frame is shown as a chrome band and applied on export |
+
+These are the reasons the approved strategy is **preset-first** (`DEC-153`): the
+structure, fonts and frame come from the PUP preset, and import is only a
+content assist.
+
 ## Verdict
 
 **NO-GO for Word import as the primary path.** The import drops merged cells,

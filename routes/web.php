@@ -79,5 +79,6 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::prefix('poc/umo')->group(function (): void {
         Route::get('/', [UmoPocController::class, 'page'])->name('poc.umo');
         Route::post('/docx', [UmoPocController::class, 'docx'])->name('poc.umo.docx');
+        Route::post('/pdf', [UmoPocController::class, 'pdf'])->name('poc.umo.pdf');
     });
 });

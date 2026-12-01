@@ -67,6 +67,39 @@ class UmoPocTest extends TestCase
             ->assertSessionHasErrors('html');
     }
 
+    public function test_the_poc_accepts_html_with_unclosed_tags_from_the_editor(): void
+    {
+        $this->actingAsRole('admin');
+
+        $html = '<h1>COURSE SYLLABUS</h1><p>Line one<br>Line two<br></p>'
+            .'<table><tr><td colspan="2">Merged</td></tr><tr><td>A</td><td>B</td></tr></table>'
+            .'<p><span style="color: #ff0000;">red</span></p>';
+
+        $this->post('/poc/umo/docx', ['html' => $html])
+            ->assertOk()
+            ->assertHeader(
+                'content-type',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            );
+    }
+
+    public function test_the_poc_generates_a_pdf(): void
+    {
+        $this->actingAsRole('admin');
+
+        $response = $this->post('/poc/umo/pdf', [
+            'html' => '<h1>Course Syllabus</h1><p>Body text</p><table><tr><td>A</td></tr></table>',
+        ]);
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+
+        $body = $response->streamedContent();
+
+        $this->assertStringStartsWith('%PDF', $body);
+        $this->assertGreaterThan(1000, strlen($body));
+    }
+
     private function actingAsRole(string $role): AuthContext
     {
         $identity = ExternalIdentity::create([
@@ -90,4 +123,3 @@ class UmoPocTest extends TestCase
         return $context;
     }
 }
-

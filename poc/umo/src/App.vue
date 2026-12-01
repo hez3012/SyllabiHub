@@ -13,15 +13,19 @@
                 </label>
 
                 <button class="poc-btn" type="button" :disabled="busy" @click="exportDocx">
-                    Export DOCX
+                    Export DOCX <kbd>Ctrl+S</kbd>
                 </button>
 
-                <button class="poc-btn" type="button" :disabled="busy" @click="exportHtml">
-                    Export HTML
+                <button class="poc-btn" type="button" :disabled="busy" @click="exportPdf">
+                    Export PDF
                 </button>
 
-                <button class="poc-btn" type="button" :disabled="busy" @click="printDoc">
-                    Print / PDF
+                <button class="poc-btn" type="button" @click="showShortcuts = true">
+                    Shortcuts <kbd>Ctrl+?</kbd>
+                </button>
+
+                <button class="poc-btn" type="button" @click="showLog = true">
+                    Log <span class="poc-count">{{ history.length }}</span>
                 </button>
             </div>
 
@@ -30,7 +34,7 @@
 
         <div class="poc-frame-head" aria-hidden="true">
             <span>PUP-TAGUIG · COURSE SYLLABUS</span>
-            <span class="poc-frame-note">institutional header (applied on export)</span>
+            <span class="poc-frame-note">institutional header · applied on export</span>
         </div>
 
         <main class="poc-editor">
@@ -43,32 +47,75 @@
         </main>
 
         <div class="poc-frame-foot" aria-hidden="true">
-            <span class="poc-frame-note">institutional footer (applied on export)</span>
+            <span class="poc-frame-note">institutional footer · applied on export</span>
             <span>Page X of Y</span>
         </div>
 
-        <aside v-if="log.length" class="poc-log">
-            <div class="poc-log-head">
-                <strong>Run log</strong>
-                <button class="poc-link" type="button" @click="log = []">clear</button>
+        <!-- Toasts: bottom-right, auto-dismiss after 5 seconds -->
+        <div class="poc-toasts" aria-live="polite">
+            <div v-for="notice in notices" :key="notice.id" class="poc-toast" :class="notice.tone">
+                <div class="poc-toast-body">
+                    <div class="poc-toast-text">{{ notice.text }}</div>
+                    <div class="poc-toast-time">{{ notice.at }}</div>
+                </div>
+                <button type="button" class="poc-toast-close" aria-label="Dismiss" @click="dismiss(notice.id)">×</button>
             </div>
-            <ul>
-                <li v-for="(entry, index) in log" :key="index">
-                    <span class="poc-time">{{ entry.at }}</span>
-                    <span>{{ entry.text }}</span>
-                </li>
-            </ul>
-        </aside>
+        </div>
 
-        <div class="poc-print-frame" aria-hidden="true">
-            <div class="poc-print-head">PUP-TAGUIG · COURSE SYLLABUS</div>
-            <div class="poc-print-foot">Page <span class="poc-page"></span> of <span class="poc-pages"></span></div>
+        <!-- Full log modal -->
+        <div v-if="showLog" class="poc-modal-backdrop" @click.self="showLog = false" @keydown.escape.window="showLog = false">
+            <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-log-title">
+                <div class="poc-modal-head">
+                    <h2 id="poc-log-title">Run log</h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="showLog = false">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <p v-if="history.length === 0" class="poc-muted">No entries yet.</p>
+                    <ul v-else class="poc-history">
+                        <li v-for="entry in history" :key="entry.id" :class="entry.tone">
+                            <span class="poc-time">{{ entry.at }}</span>
+                            <span>{{ entry.text }}</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn" @click="history = []">Clear log</button>
+                    <button type="button" class="poc-btn poc-btn-primary" @click="showLog = false">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shortcuts modal -->
+        <div v-if="showShortcuts" class="poc-modal-backdrop" @click.self="showShortcuts = false" @keydown.escape.window="showShortcuts = false">
+            <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-shortcuts-title">
+                <div class="poc-modal-head">
+                    <h2 id="poc-shortcuts-title">Keyboard shortcuts</h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="showShortcuts = false">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <table class="poc-shortcuts">
+                        <tbody>
+                            <tr v-for="row in shortcuts" :key="row.keys">
+                                <td><kbd>{{ row.keys }}</kbd></td>
+                                <td>{{ row.action }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="poc-muted" style="margin-top: 12px;">
+                        Items marked “editor” are provided by Umo itself. The rest are handled by
+                        SyllabiHub and will be wired to real save and export actions in Phase 5B.3.
+                    </p>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn poc-btn-primary" @click="showShortcuts = false">Close</button>
+                </div>
+            </div>
         </div>
     </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { UmoEditor } from '@umoteam/editor'
 import mammoth from 'mammoth/mammoth.browser.js'
 
@@ -76,12 +123,39 @@ const editor = ref(null)
 const busy = ref(false)
 const status = ref('Ready. Import a .docx to begin.')
 const statusTone = ref('tone-neutral')
-const log = ref([])
+
+const notices = ref([])
+const history = ref([])
+const showLog = ref(false)
+const showShortcuts = ref(false)
+
+let sequence = 0
 
 const csrfToken = (() => {
     const match = window.location.hash.match(/csrf=([^&]+)/)
     return match ? decodeURIComponent(match[1]) : ''
 })()
+
+const shortcuts = [
+    { keys: 'Ctrl + S', action: 'Save revision (this POC exports DOCX)' },
+    { keys: 'Ctrl + P', action: 'Print / save as PDF (editor)' },
+    { keys: 'Ctrl + B', action: 'Bold (editor)' },
+    { keys: 'Ctrl + I', action: 'Italic (editor)' },
+    { keys: 'Ctrl + U', action: 'Underline (editor)' },
+    { keys: 'Ctrl + Z', action: 'Undo (editor)' },
+    { keys: 'Ctrl + Y', action: 'Redo (editor)' },
+    { keys: 'Ctrl + Shift + Z', action: 'Redo (editor)' },
+    { keys: 'Ctrl + C / V / X', action: 'Copy, paste, cut (editor)' },
+    { keys: 'Ctrl + Shift + V', action: 'Paste without formatting (editor)' },
+    { keys: 'Ctrl + A', action: 'Select all (editor)' },
+    { keys: 'Ctrl + F', action: 'Find (editor)' },
+    { keys: 'Ctrl + K', action: 'Insert link (editor)' },
+    { keys: 'Ctrl + Enter', action: 'Insert page break (editor)' },
+    { keys: 'Ctrl + 1…6', action: 'Heading levels (editor)' },
+    { keys: 'Ctrl + Shift + 7', action: 'Numbered list (editor)' },
+    { keys: 'Ctrl + Shift + 8', action: 'Bulleted list (editor)' },
+    { keys: 'Ctrl + ?', action: 'This shortcut list' },
+]
 
 const options = ref({
     editorKey: 'syllabihub-poc',
@@ -106,9 +180,26 @@ const options = ref({
 const stamp = () => new Date().toLocaleTimeString()
 
 function note(text, tone = 'tone-neutral') {
+    const entry = { id: ++sequence, at: stamp(), text, tone }
+
+    history.value.unshift(entry)
+    if (history.value.length > 300) {
+        history.value.pop()
+    }
+
+    notices.value.unshift(entry)
+    if (notices.value.length > 4) {
+        notices.value.pop()
+    }
+
+    window.setTimeout(() => dismiss(entry.id), 5000)
+
     status.value = text
     statusTone.value = tone
-    log.value.unshift({ at: stamp(), text })
+}
+
+function dismiss(id) {
+    notices.value = notices.value.filter((notice) => notice.id !== id)
 }
 
 function editorHtml() {
@@ -157,7 +248,7 @@ async function onImport(event) {
         )
 
         messages.slice(0, 10).forEach((message) => {
-            log.value.push({ at: stamp(), text: `mammoth: ${message.message}` })
+            note(`mammoth: ${message.message}`, 'tone-warn')
         })
     } catch (error) {
         note(`Import failed: ${error.message}`, 'tone-bad')
@@ -167,7 +258,7 @@ async function onImport(event) {
     }
 }
 
-async function exportDocx() {
+async function download(kind) {
     busy.value = true
     const started = performance.now()
 
@@ -179,66 +270,79 @@ async function exportDocx() {
             return
         }
 
-        const response = await fetch('/poc/umo/docx', {
+        const response = await fetch(`/poc/umo/${kind}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
-                Accept: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                Accept: kind === 'pdf' ? 'application/pdf' : 'application/octet-stream',
             },
             body: JSON.stringify({ html, title: 'Course Syllabus', _token: csrfToken }),
         })
 
         if (!response.ok) {
             const detail = await response.text()
-            throw new Error(`server responded ${response.status} · ${detail.slice(0, 160)}`)
+            throw new Error(`server responded ${response.status} · ${detail.slice(0, 200)}`)
         }
 
         const blob = await response.blob()
 
-        if (blob.size < 1000) {
-            throw new Error('the response was not a DOCX file')
+        if (blob.size < 800) {
+            throw new Error('the response was not a document')
         }
 
         const url = URL.createObjectURL(blob)
         const link = document.createElement('a')
         link.href = url
-        link.download = 'umo-export.docx'
+        link.download = `umo-export.${kind}`
         link.click()
         URL.revokeObjectURL(url)
 
-        note(`DOCX generated in ${Math.round(performance.now() - started)} ms · ${(blob.size / 1024).toFixed(0)} KB.`, 'tone-ok')
+        note(
+            `${kind.toUpperCase()} generated in ${Math.round(performance.now() - started)} ms · ${(blob.size / 1024).toFixed(0)} KB.`,
+            'tone-ok'
+        )
     } catch (error) {
-        note(`DOCX export failed: ${error.message}`, 'tone-bad')
+        note(`${kind.toUpperCase()} export failed: ${error.message}`, 'tone-bad')
     } finally {
         busy.value = false
     }
 }
 
-function exportHtml() {
-    try {
-        const html = editorHtml()
-        const blob = new Blob([html], { type: 'text/html' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = 'umo-export.html'
-        link.click()
-        URL.revokeObjectURL(url)
+const exportDocx = () => download('docx')
+const exportPdf = () => download('pdf')
 
-        note(`HTML exported · ${html.length.toLocaleString()} characters.`, 'tone-ok')
-    } catch (error) {
-        note(`HTML export failed: ${error.message}`, 'tone-bad')
+function onKeydown(event) {
+    const mod = event.ctrlKey || event.metaKey
+    if (!mod) return
+
+    const key = event.key.toLowerCase()
+
+    if (key === 's') {
+        event.preventDefault()
+        exportDocx()
+        return
+    }
+
+    if (key === '?' || (event.shiftKey && key === '/')) {
+        event.preventDefault()
+        showShortcuts.value = true
+        return
+    }
+
+    if (key === 'l' && event.shiftKey) {
+        event.preventDefault()
+        showLog.value = true
     }
 }
 
-function printDoc() {
-    note('Opening the print dialog. Choose "Save as PDF" to keep a copy.', 'tone-warn')
-    window.setTimeout(() => window.print(), 300)
-}
-
 onMounted(() => {
-    note('Editor mounted. Use Import .docx, then edit and export.', 'tone-ok')
+    window.addEventListener('keydown', onKeydown, { capture: true })
+    note('Editor mounted. Ctrl+S exports, Ctrl+? lists shortcuts.', 'tone-ok')
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKeydown, { capture: true })
 })
 </script>
 
@@ -255,12 +359,7 @@ html, body { height: 100%; }
 *::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 8px; border: 2px solid #e5e7eb; }
 *::-webkit-scrollbar-thumb:hover { background: #6b7280; }
 
-.poc {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-}
+.poc { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 
 .poc-bar {
     display: flex;
@@ -279,6 +378,7 @@ html, body { height: 100%; }
 .poc-btn {
     display: inline-flex;
     align-items: center;
+    gap: 6px;
     height: 32px;
     padding: 0 12px;
     border: 1px solid #374151;
@@ -294,6 +394,35 @@ html, body { height: 100%; }
 .poc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .poc-btn-primary { background: #8b1116; border-color: #a3181f; }
 
+.poc-btn kbd,
+.poc-shortcuts kbd {
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 10px;
+    padding: 1px 5px;
+    border: 1px solid #4b5563;
+    border-radius: 4px;
+    background: #111827;
+    color: #d1d5db;
+}
+
+.poc-shortcuts kbd {
+    border-color: #d1d5db;
+    background: #f3f4f6;
+    color: #111827;
+    white-space: nowrap;
+}
+
+.poc-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #374151;
+    font-size: 10px;
+}
+
 .poc-status {
     margin-left: auto;
     font-size: 12px;
@@ -301,6 +430,10 @@ html, body { height: 100%; }
     border-radius: 999px;
     background: #1f2937;
     color: #d1d5db;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .tone-ok { color: #86efac; }
@@ -336,12 +469,7 @@ html, body { height: 100%; }
     color: #9ca3af;
 }
 
-.poc-editor {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    background: #e5e7eb;
-}
+.poc-editor { position: relative; flex: 1; min-height: 0; background: #e5e7eb; }
 
 .poc-scroll-help {
     position: absolute;
@@ -368,86 +496,120 @@ html, body { height: 100%; }
 
 .poc-scroll-help button:hover { background: #fff; border-color: #6b7280; }
 
-.poc-log {
-    max-height: 140px;
-    overflow: auto;
-    background: #0b1120;
-    color: #cbd5f5;
-    font-size: 12px;
-    padding: 8px 16px;
-    border-top: 1px solid #1f2937;
+/* Toasts: bottom-right, one row each, auto-dismiss after 5s */
+.poc-toasts {
+    position: fixed;
+    right: 18px;
+    bottom: 54px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
 }
 
-.poc-log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.poc-log ul { margin: 0; padding: 0; list-style: none; }
-.poc-log li { padding: 2px 0; }
-.poc-time { display: inline-block; min-width: 76px; color: #64748b; }
-.poc-link { border: 0; background: none; color: #93c5fd; cursor: pointer; font-size: 12px; }
-
-.poc-print-frame { display: none; }
-
-/* Approved typography (DEC-161): Verdana 11 body, Tahoma 11 outlines,
-   Tahoma 16 title, Calibri 14 header, Arial 8 footer. */
-.poc-editor .umo-editor,
-.poc-editor .umo-editor .ProseMirror {
-    font-family: Verdana, "DejaVu Sans", sans-serif;
-    font-size: 11pt;
+.poc-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    border-left: 4px solid #6b7280;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+    pointer-events: auto;
+    animation: poc-slide 180ms ease;
 }
 
-.poc-print-head {
-    font-family: Calibri, "Segoe UI", sans-serif;
-    font-size: 14pt;
+.poc-toast.tone-ok { border-left-color: #16a34a; }
+.poc-toast.tone-warn { border-left-color: #d97706; }
+.poc-toast.tone-bad { border-left-color: #dc2626; }
+
+.poc-toast-body { flex: 1; min-width: 0; }
+.poc-toast-text { font-size: 12px; color: #111827; overflow-wrap: anywhere; }
+.poc-toast-time { font-size: 10px; color: #9ca3af; margin-top: 2px; }
+
+.poc-toast-close {
+    border: 0;
+    background: transparent;
+    color: #6b7280;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
 }
 
-.poc-print-foot {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 8pt;
+@keyframes poc-slide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
-@media print {
-    @page {
-        size: 13in 8.5in landscape;
-        margin: 12mm 10mm;
-    }
-
-    .poc-bar,
-    .poc-log,
-    .poc-scroll-help,
-    .poc-frame-head,
-    .poc-frame-foot {
-        display: none !important;
-    }
-
-    .poc,
-    .poc-editor {
-        display: block !important;
-        height: auto !important;
-    }
-
-    .poc-print-frame { display: block; }
-
-    .poc-print-head {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        font-size: 14pt;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #111;
-        border-bottom: 0.5pt solid #999;
-        padding-bottom: 2mm;
-    }
-
-    .poc-print-foot {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        font-size: 8pt;
-        color: #333;
-        border-top: 0.5pt solid #999;
-        padding-top: 2mm;
-    }
+/* Modals */
+.poc-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 80;
 }
+
+.poc-modal {
+    width: 100%;
+    max-width: 640px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(16, 24, 40, 0.3);
+    overflow: hidden;
+}
+
+.poc-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.poc-modal-head h2 { margin: 0; font-size: 15px; color: #111827; }
+
+.poc-modal-close {
+    border: 0;
+    background: transparent;
+    font-size: 18px;
+    color: #6b7280;
+    cursor: pointer;
+}
+
+.poc-modal-body { padding: 14px 18px; overflow-y: auto; }
+
+.poc-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid #e5e7eb;
+    background: #f9fafb;
+}
+
+.poc-history { margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.poc-history li { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid #f3f4f6; }
+.poc-history li.tone-warn { color: #92400e; }
+.poc-history li.tone-bad { color: #991b1b; }
+.poc-history li.tone-ok { color: #166534; }
+
+.poc-time { min-width: 76px; color: #9ca3af; }
+
+.poc-shortcuts { width: 100%; border-collapse: collapse; font-size: 13px; }
+.poc-shortcuts td { padding: 6px 4px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+.poc-shortcuts td:first-child { width: 170px; }
+
+.poc-muted { color: #6b7280; font-size: 12px; }
 </style>

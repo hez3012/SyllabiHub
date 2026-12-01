@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Shared\Converter;
@@ -21,6 +23,12 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class UmoPocController extends Controller
 {
+    private const PAPER_WIDTH_INCH = 13;
+
+    private const PAPER_HEIGHT_INCH = 8.5;
+
+    private const MM_PER_INCH = 25.4;
+
     public function page(Request $request): View
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
@@ -34,32 +42,25 @@ final class UmoPocController extends Controller
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
 
-        $data = $request->validate([
-            'html' => ['required', 'string', 'max:4000000'],
-            'title' => ['nullable', 'string', 'max:200'],
-        ]);
+        $data = $this->validatedHtml($request);
 
         try {
             $phpWord = new PhpWord;
 
-            // Approved typography (DEC-161).
             $phpWord->setDefaultFontName('Verdana');
             $phpWord->setDefaultFontSize(11);
-
             $phpWord->getSettings()->setUpdateFields(true);
 
-            // PUP syllabus paper: 13 x 8.5 inches, landscape.
             $section = $phpWord->addSection([
                 'orientation' => 'landscape',
-                'pageSizeW' => Converter::inchToTwip(13),
-                'pageSizeH' => Converter::inchToTwip(8.5),
+                'pageSizeW' => Converter::inchToTwip(self::PAPER_WIDTH_INCH),
+                'pageSizeH' => Converter::inchToTwip(self::PAPER_HEIGHT_INCH),
                 'marginLeft' => Converter::inchToTwip(0.6),
                 'marginRight' => Converter::inchToTwip(0.6),
-                'marginTop' => Converter::inchToTwip(0.9),
+                'marginTop' => Converter::inchToTwip(1.0),
                 'marginBottom' => Converter::inchToTwip(0.9),
             ]);
 
-            // Fixed header (Calibri 14) and footer (Arial 8) — DEC-157.
             $section->addHeader()->addText('PUP-TAGUIG · COURSE SYLLABUS', [
                 'name' => 'Calibri',
                 'size' => 14,
@@ -72,7 +73,7 @@ final class UmoPocController extends Controller
                 ['alignment' => 'right'],
             );
 
-            Html::addHtml($section, $data['html'], false, false);
+            Html::addHtml($section, $this->cleanHtml($data['html']), false, false);
 
             $path = tempnam(sys_get_temp_dir(), 'umo-poc-').'.docx';
             IOFactory::createWriter($phpWord, 'Word2007')->save($path);
@@ -88,6 +89,111 @@ final class UmoPocController extends Controller
                 'error' => 'docx_generation_failed',
                 'message' => $exception->getMessage(),
             ], 422);
+        }
+    }
+
+    public function pdf(Request $request): BinaryFileResponse|JsonResponse
+    {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
+        $data = $this->validatedHtml($request);
+
+        try {
+            $mpdf = new Mpdf([
+                'mode' => 'utf-8',
+                'format' => [
+                    self::PAPER_HEIGHT_INCH * self::MM_PER_INCH,
+                    self::PAPER_WIDTH_INCH * self::MM_PER_INCH,
+                ],
+                'orientation' => 'L',
+                'margin_top' => 26,
+                'margin_bottom' => 20,
+                'margin_left' => 12,
+                'margin_right' => 12,
+                'default_font' => 'verdana',
+                'default_font_size' => 11,
+            ]);
+
+            $mpdf->SetHTMLHeader(
+                '<div style="font-family: calibri, sans-serif; font-size: 14pt; font-weight: bold;'
+                .' border-bottom: 0.5pt solid #999; padding-bottom: 3mm;">PUP-TAGUIG · COURSE SYLLABUS</div>'
+            );
+
+            $mpdf->SetHTMLFooter(
+                '<div style="font-family: arial, sans-serif; font-size: 8pt; color: #333;'
+                .' border-top: 0.5pt solid #999; padding-top: 2mm; text-align: right;">'
+                .'Page {PAGENO} of {nbpg}</div>'
+            );
+
+            $mpdf->WriteHTML(
+                '<style>body{font-family:verdana,sans-serif;font-size:11pt;}'
+                .'table{border-collapse:collapse;width:100%;}'
+                .'td,th{border:0.5pt solid #666;padding:2mm;vertical-align:top;font-size:10pt;}</style>'
+                .$this->cleanHtml($data['html'])
+            );
+
+            $path = tempnam(sys_get_temp_dir(), 'umo-poc-').'.pdf';
+            $mpdf->Output($path, Destination::FILE);
+
+            return response()
+                ->download($path, 'umo-export.pdf', [
+                    'Content-Type' => 'application/pdf',
+                    'X-Content-Type-Options' => 'nosniff',
+                ])
+                ->deleteFileAfterSend(true);
+        } catch (\Throwable $exception) {
+            return response()->json([
+                'error' => 'pdf_generation_failed',
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * @return array{html: string, title: string|null}
+     */
+    private function validatedHtml(Request $request): array
+    {
+        return $request->validate([
+            'html' => ['required', 'string', 'max:4000000'],
+            'title' => ['nullable', 'string', 'max:200'],
+        ]);
+    }
+
+    /**
+     * Normalise editor HTML into well-formed markup.
+     *
+     * Umo emits HTML5 constructs such as unclosed <br> and custom attributes
+     * that PHPWord's XML parser rejects. Parsing leniently and re-serialising as
+     * XML fixes the "tag mismatch" failures.
+     */
+    private function cleanHtml(string $html): string
+    {
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            $dom = new \DOMDocument('1.0', 'UTF-8');
+            $dom->loadHTML(
+                '<?xml encoding="UTF-8"><div id="umo-poc-root">'.$html.'</div>',
+                LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+            );
+
+            $root = $dom->getElementById('umo-poc-root');
+
+            if ($root === null) {
+                return $html;
+            }
+
+            $clean = '';
+
+            foreach ($root->childNodes as $child) {
+                $clean .= $dom->saveXML($child);
+            }
+
+            return $clean !== '' ? $clean : $html;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
         }
     }
 }
