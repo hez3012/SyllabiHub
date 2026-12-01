@@ -23,6 +23,9 @@
             showPreview: false,
             previewUrl: '',
             previewTitle: '',
+            showDelete: false,
+            deleteUrl: '',
+            deleteTitle: '',
             title: '',
             courseCode: '',
             programKey: '',
@@ -30,6 +33,11 @@
                 this.previewUrl = url;
                 this.previewTitle = title;
                 this.showPreview = true;
+            },
+            confirmDelete(url, title) {
+                this.deleteUrl = url;
+                this.deleteTitle = title;
+                this.showDelete = true;
             },
             get visibleCount() {
                 const term = this.q.trim().toLowerCase();
@@ -130,7 +138,7 @@
                         <tr>
                             <th scope="col" style="width: 132px;">Preview</th>
                             <th scope="col">Title</th>
-                            <th scope="col">Course, program and section</th>
+                            <th scope="col">Program and section</th>
                             <th scope="col">Status</th>
                             <th scope="col">Revisions</th>
                             <th scope="col">Updated</th>
@@ -157,12 +165,25 @@
                                     </button>
                                 </td>
                                 <td>
+                                    @php
+                                        $titleHasCode = $workspace->course_code
+                                            && str_contains(
+                                                mb_strtolower($workspace->title),
+                                                mb_strtolower($workspace->course_code)
+                                            );
+                                    @endphp
+
                                     <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
-                                    <span class="sh-cell-note">v{{ $workspace->currentRevision?->revision_no ?? 0 }}</span>
+                                    <span class="sh-cell-note">
+                                        @unless($titleHasCode)
+                                            {{ $workspace->course_code ?: 'No course code' }} ·
+                                        @endunless
+                                        v{{ $workspace->currentRevision?->revision_no ?? 0 }}
+                                    </span>
                                 </td>
                                 <td>
-                                    <div style="font-size: 13px;">{{ $workspace->course_code ?: '—' }}</div>
-                                    <span class="sh-cell-note">{{ $workspace->program_key ?: 'No program or section' }}</span>
+                                    <div style="font-size: 13px;">{{ $workspace->program_key ?: '—' }}</div>
+                                    <span class="sh-cell-note">{{ $workspace->program_key ? 'Program and section' : 'No program or section' }}</span>
                                 </td>
                                 <td>
                                     <span class="sh-badge {{ $statusBadge($workspace->status) }}">
@@ -198,6 +219,14 @@
                                                     </button>
                                                 </form>
                                             @endif
+
+                                            <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                                    data-url="{{ route('workspace.destroy', $workspace) }}"
+                                                    data-title="{{ $workspace->title }} · {{ $workspace->revisions_count }} revisions"
+                                                    @click="confirmDelete($el.dataset.url, $el.dataset.title)">
+                                                <i data-lucide="trash-2" aria-hidden="true"></i>
+                                                Delete
+                                            </button>
                                         @endif
                                     </div>
                                 </td>
@@ -235,6 +264,50 @@
 
                 <div class="sh-modal-foot">
                     <button class="sh-btn sh-btn-secondary" type="button" @click="showPreview = false">Close</button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Delete workspace confirmation --}}
+        <div class="sh-modal-backdrop" x-show="showDelete" x-cloak
+             @keydown.escape.window="showDelete = false" @click.self="showDelete = false"
+             role="dialog" aria-modal="true" aria-labelledby="delete-workspace-title">
+            <div class="sh-modal">
+                <div class="sh-modal-head">
+                    <div>
+                        <h2 class="sh-modal-title" id="delete-workspace-title">Delete this workspace?</h2>
+                        <div class="sh-modal-subtitle">This cannot be undone.</div>
+                    </div>
+
+                    <button class="sh-icon-btn" type="button" @click="showDelete = false" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                    <p style="margin: 0; font-size: 13px;">
+                        You are about to permanently delete
+                        <strong x-text="deleteTitle"></strong>.
+                    </p>
+
+                    <div class="sh-notice sh-notice-danger" style="margin: 0;">
+                        <div>
+                            <div class="sh-notice-title">Gone for good</div>
+                            <div>
+                                The workspace, every saved revision and its push history are removed.
+                                Archive it instead if you only want to hide it.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-secondary" type="button" @click="showDelete = false">Cancel</button>
+                    <form method="POST" :action="deleteUrl">
+                        @csrf
+                        @method('DELETE')
+                        <button class="sh-btn sh-btn-danger" type="submit">Delete permanently</button>
+                    </form>
                 </div>
             </div>
         </div>

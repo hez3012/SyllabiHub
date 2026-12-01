@@ -85,7 +85,7 @@ final class WorkspaceController extends Controller
         );
 
         return redirect()
-            ->route('workspace.show', $workspace)
+            ->route('workspace.editor', $workspace)
             ->with('status', 'Workspace created from the PUP template.');
     }
 
@@ -310,6 +310,34 @@ final class WorkspaceController extends Controller
         return redirect()
             ->route('workspace.editor', $workspace)
             ->with('status', 'Deleted '.$label.'.');
+    }
+
+    public function destroy(Request $request, SyllabusWorkspace $workspace): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        $title = $workspace->title;
+        $revisionCount = $workspace->revisions()->count();
+
+        DB::transaction(function () use ($workspace): void {
+            $workspace->delete();
+        });
+
+        AuditService::record(
+            'SYLLABUS_WORKSPACE_DELETED',
+            'Delete syllabus workspace',
+            $actor,
+            ['title' => $title, 'revisions' => $revisionCount],
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
+
+        return redirect()
+            ->route('workspace.index')
+            ->with('status', 'Deleted “'.$title.'” permanently.');
     }
 
     public function archive(Request $request, SyllabusWorkspace $workspace): RedirectResponse

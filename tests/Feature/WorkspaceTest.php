@@ -260,6 +260,44 @@ class WorkspaceTest extends TestCase
             ->assertSee('COURSE SYLLABUS');
     }
 
+    public function test_creating_a_workspace_goes_straight_to_the_editor(): void
+    {
+        $this->actingAsRole('admin');
+
+        $response = $this->post('/workspace', ['title' => 'Straight to editor']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $response->assertRedirect('/workspace/'.$workspace->id.'/editor');
+    }
+
+    public function test_deleting_a_workspace_removes_it_and_its_revisions(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Delete me']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->delete("/workspace/{$workspace->id}")->assertRedirect('/workspace');
+
+        $this->assertSame(0, SyllabusWorkspace::count());
+        $this->assertSame(0, SyllabusWorkspaceRevision::count());
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_WORKSPACE_DELETED']);
+    }
+
+    public function test_another_owner_cannot_delete_the_workspace(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Protected']);
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->actingAsRole('superadmin');
+
+        $this->delete("/workspace/{$workspace->id}")->assertNotFound();
+        $this->assertSame(1, SyllabusWorkspace::count());
+    }
+
     public function test_faculty_cannot_use_the_editor_endpoints(): void
     {
         $this->actingAsRole('admin');
