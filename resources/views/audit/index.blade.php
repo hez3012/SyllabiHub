@@ -91,7 +91,8 @@
                 </table>
             </div>
         @else
-            <form method="GET" action="{{ route('audit.index') }}" id="audit-form" class="sh-filter-bar" role="search">
+            <form method="GET" action="{{ route('audit.index') }}" id="audit-form" class="sh-filter-bar" role="search"
+                  style="max-width: 1080px;">
                 <div class="sh-filter-search" style="position: relative;">
                     <i data-lucide="search" aria-hidden="true"></i>
                     <label class="visually-hidden" for="audit-q">Search events</label>
@@ -111,33 +112,44 @@
                 </div>
 
                 <div class="sh-filter-selects">
-                    <label class="visually-hidden" for="audit-key">Event</label>
-                    <select class="sh-select" id="audit-key" name="event_key" onchange="this.form.submit()">
-                        <option value="">All events</option>
-                        @foreach($eventKeys as $option)
-                            <option value="{{ $option['key'] }}" @selected($filters['event_key'] === $option['key'])>
-                                {{ $option['label'] }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="sh-filter-field">
+                        <label class="sh-filter-caption" for="audit-key">Event</label>
+                        <select class="sh-select" id="audit-key" name="event_key" onchange="this.form.submit()">
+                            <option value="">All events</option>
+                            @foreach($eventKeys as $option)
+                                <option value="{{ $option['key'] }}" @selected($filters['event_key'] === $option['key'])>
+                                    {{ $option['label'] }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
 
-                    <label class="visually-hidden" for="audit-result">Result</label>
-                    <select class="sh-select" id="audit-result" name="result" onchange="this.form.submit()">
-                        <option value="">Any result</option>
-                        <option value="success" @selected($filters['result'] === 'success')>Succeeded</option>
-                        <option value="failure" @selected($filters['result'] === 'failure')>Failed</option>
-                    </select>
+                    <div class="sh-filter-field">
+                        <label class="sh-filter-caption" for="audit-result">Result</label>
+                        <select class="sh-select" id="audit-result" name="result" onchange="this.form.submit()">
+                            <option value="">Any result</option>
+                            <option value="success" @selected($filters['result'] === 'success')>Succeeded</option>
+                            <option value="failure" @selected($filters['result'] === 'failure')>Failed</option>
+                        </select>
+                    </div>
 
-                    <label class="visually-hidden" for="audit-from">From</label>
-                    <input class="sh-input" id="audit-from" type="date" name="from" value="{{ $filters['from'] }}"
-                           onchange="this.form.submit()">
+                    <div class="sh-filter-field">
+                        <label class="sh-filter-caption" for="audit-from">From date</label>
+                        <input class="sh-input" id="audit-from" type="date" name="from" value="{{ $filters['from'] }}"
+                               onchange="this.form.submit()">
+                    </div>
 
-                    <label class="visually-hidden" for="audit-to">To</label>
-                    <input class="sh-input" id="audit-to" type="date" name="to" value="{{ $filters['to'] }}"
-                           onchange="this.form.submit()">
+                    <div class="sh-filter-field">
+                        <label class="sh-filter-caption" for="audit-to">To date</label>
+                        <input class="sh-input" id="audit-to" type="date" name="to" value="{{ $filters['to'] }}"
+                               onchange="this.form.submit()">
+                    </div>
 
                     @if($filters['q'] !== '' || $filters['event_key'] !== '' || $filters['result'] !== '' || $filters['from'] !== '' || $filters['to'] !== '')
-                        <a class="sh-btn sh-btn-ghost sh-btn-sm" href="{{ route('audit.index') }}">Clear</a>
+                        <div class="sh-filter-field">
+                            <span class="sh-filter-caption">&nbsp;</span>
+                            <a class="sh-btn sh-btn-ghost sh-btn-sm" href="{{ route('audit.index') }}">Clear</a>
+                        </div>
                     @endif
                 </div>
             </form>

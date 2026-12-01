@@ -77,12 +77,13 @@
 
             <main class="sh-content">
                 @include('components.toast')
-                @include('components.maintenance-banner')
 
                 @yield('content')
             </main>
         </div>
     </div>
+
+    @include('components.public-notice-modal')
 
     {{-- Switch role: the list always comes from FRRS --}}
     @if($canSwitchRole)
