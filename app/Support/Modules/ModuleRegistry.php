@@ -16,9 +16,9 @@ final class ModuleRegistry
         'template_document' => [
             'label' => 'Templates and Documents',
             'description' => 'Template readiness, mapped templates, PDF preview and DOCX output.',
-            'phase' => 'Phase 5 and 8',
+            'phase' => 'Phase 5 · Phase 8',
             'keys' => ['templates.mapping.view', 'templates.readiness.view', 'templates.mapping.manage', 'template.package.create', 'documents.generate.pdf', 'documents.generate.docx'],
-            'status' => 'PLANNED',
+            'status' => 'ACTIVE',
         ],
         'submission_handoff' => [
             'label' => 'Submission Handoffs',

@@ -34,6 +34,12 @@ Use synthetic data for routine tests, demos, screenshots and fixtures. If instit
 
 Each defect should include ID, severity/priority, affected requirement/test, build/branch, environment, reproducible steps, expected/actual, evidence, data impact, security/privacy impact, owner, fix reference, retest and disposition. Security/privacy defects and public data leaks are release blockers.
 
+### Recorded defects
+
+| ID | Severity | Area | Environment | Finding | Impact | Disposition |
+|---|---|---|---|---|---|---|
+| `DEF-003` | Low (environment) | FRRS template retrieval | `local-dev` | The copied `frrs_staging_copy` rows for `INTE 202` and `FIMA 011` point at `storage/app/public/syllabi/...` files that are absent from this checkout. FRRS correctly returns 404; SyllabiHub correctly reports a failure and creates no package. | Full live template retrieval cannot be demoed until a template file exists on the local FRRS disk. No data corruption; no partial packages. | OPEN — owner action: re-upload a `.docx` template in FRRS (or copy the real files into `storage/app/public/syllabi/`), then retry retrieval. |
+
 ## Release readiness gates
 
 - Scope gate: all FoR requirements and exclusions mapped; no Capstone AI/full Dashboard included.

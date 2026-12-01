@@ -59,7 +59,7 @@ FRRS stores the course template as a single file field with no revision history.
 - `archived` does **not** mean unavailable. Archived versions remain in the course-syllabus mapping table and can be selected by a faculty member when creating a new workspace, with an explicit warning that the template is not the current official version.
 - New workspaces default to the official version. A continued draft keeps its bound version.
 - The official/current designation is a SyllabiHub presentation and lineage marker. It does not change the FRRS master-template authority.
-- Only a `.docx` snapshot can be prepared and marked Ready for Faculty Use. A `pdf`/`doc` source stays archived/not-ready until a `.docx` is supplied.
+- Only a `.docx` snapshot can be prepared and marked Ready for Faculty Use. A `pdf`/`doc` source is recorded as `unsupported_format`, cannot become Ready, and shows a clear "DOCX required" message until a `.docx` is supplied.
 
 **Program resolution.** `courses` has no program column; the program for a course comes from `section_courses.program_id`, reached through `schedules.section_course_id` for the active term. `section_courses.program_id` is `NOT NULL`. If a course has no active-term offering, or resolves to several programs without an explicit target, the Admin confirms the target program(s) during readiness and the package stays not-ready until resolved.
 

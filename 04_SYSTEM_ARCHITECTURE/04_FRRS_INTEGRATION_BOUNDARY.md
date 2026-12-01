@@ -47,7 +47,14 @@ related:
 6. Synchronize an optional official approved-version reference when FRRS supplies one; publication itself follows the recorded Director review decision.
 7. Retrieve the FRRS HAP course syllabus template file (`courses.syllabus_file_path`, status `template`) for read-only mapping into a SyllabiHub template snapshot.
 
-**Approved FRRS change set (`DEC-107`, `DEC-100`):** a template-specific Admin upload that accepts `.docx` only and preserves `syllabus_status = 'template'`, plus a read-only retrieval endpoint for the course template file. No schema change; existing non-DOCX template files remain readable but cannot become Ready for Faculty Use.
+**Approved FRRS change set (`DEC-141`):** two read-only GET routes and one visibility change, implemented additively with no schema change.
+
+| Endpoint | Purpose | Guards |
+|---|---|---|
+| `GET /api/syllabihub/course-templates` | Lists every `courses` row with a stored master template file, including resolved program mappings from `section_courses` | 503 when integration disabled, 401 on bad HTTP Basic, `throttle:60,1` |
+| `GET /api/syllabihub/course-templates/{course}/file` | Streams the stored master template file | Same guards, plus 404 for a missing row or missing file; no caller-supplied path |
+
+FRRS continues to own `finalized`/`draft` semantics, its `pdf`/`doc`/`docx` uploads and FLSS synchronisation. SyllabiHub records non-DOCX sources as `unsupported_format` and blocks readiness.
 
 
 ## Two distinct authenticated entry paths

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\FrrsHandoffController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\RbacController;
+use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('home'))->name('home');
@@ -19,6 +20,22 @@ Route::get('/auth/frrs/complete', [FrrsHandoffController::class, 'complete'])
 Route::middleware('frrs.context')->group(function (): void {
     Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
     Route::get('/modules/{module}', [ModuleController::class, 'show'])->name('modules.show');
+
+    Route::get('/templates', [TemplateController::class, 'index'])
+        ->middleware('frrs.permission:templates.readiness.manage')
+        ->name('templates.index');
+    Route::post('/templates/sync', [TemplateController::class, 'sync'])
+        ->middleware('frrs.permission:templates.mapping.manage')
+        ->name('templates.sync');
+    Route::post('/templates/{package}/readiness', [TemplateController::class, 'transition'])
+        ->middleware('frrs.permission:templates.readiness.manage')
+        ->name('templates.readiness');
+    Route::post('/templates/{package}/official', [TemplateController::class, 'setOfficial'])
+        ->middleware('frrs.permission:templates.mapping.manage')
+        ->name('templates.official');
+    Route::get('/templates/{package}/download', [TemplateController::class, 'download'])
+        ->middleware('frrs.permission:templates.mapping.view')
+        ->name('templates.download');
 
     Route::get('/rbac/checklists', [RbacController::class, 'checklists'])
         ->middleware('frrs.permission:rbac.profiles.view')

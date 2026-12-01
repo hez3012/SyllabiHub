@@ -70,6 +70,44 @@ final class FrrsClient
         return $payload;
     }
 
+    /**
+     * Read-only FRRS course master template listing (DEC-141).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function courseTemplates(): array
+    {
+        $response = $this->request()->get($this->baseUrl().'/api/syllabihub/course-templates');
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('FRRS template listing failed with status '.$response->status().'.');
+        }
+
+        $payload = $response->json();
+        $data = is_array($payload) ? ($payload['data'] ?? null) : null;
+
+        if (! is_array($data)) {
+            throw new \RuntimeException('FRRS template listing was not a JSON list.');
+        }
+
+        return array_values(array_filter($data, static fn ($item): bool => is_array($item)));
+    }
+
+    /**
+     * Download the stored FRRS master template bytes for one course.
+     */
+    public function courseTemplateFile(int $courseId): string
+    {
+        $response = $this->downloadRequest()
+            ->get($this->baseUrl().'/api/syllabihub/course-templates/'.$courseId.'/file');
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('FRRS template download failed with status '.$response->status().'.');
+        }
+
+        return $response->body();
+    }
+
     private function request(): PendingRequest
     {
         return Http::withBasicAuth(
@@ -77,6 +115,16 @@ final class FrrsClient
             (string) config('services.frrs.client_secret')
         )
             ->acceptJson()
+            ->timeout((int) config('services.frrs.timeout', 10));
+    }
+
+    private function downloadRequest(): PendingRequest
+    {
+        return Http::withBasicAuth(
+            (string) config('services.frrs.client_id'),
+            (string) config('services.frrs.client_secret')
+        )
+            ->withHeaders(['Accept' => '*/*'])
             ->timeout((int) config('services.frrs.timeout', 10));
     }
 }

@@ -126,3 +126,7 @@ local and do not establish production identity, institutional approval or retent
 | LOG-032 | DEC-132–DEC-135 | 2026-12-01 | Updated manuscripts received; decision-transmission items were initially recorded, then **superseded** after the owner identified the proposed process flow as incorrect. |
 | LOG-033 | DEC-134–DEC-136 | 2026-12-01 | Plan confirmed unchanged: Director review gates publication in SyllabiHub; FRRS remains the institutional record; no decision-transmission requirement. New manuscripts retained as reference pending owner correction. |
 | LOG-034 | DEC-137 | 2026-12-01 | Admin granted standing, module-scoped authority over individual account overrides; global defaults remain Super Admin-only and self-escalation remains forbidden. |
+| LOG-035 | DEC-138 | 2026-12-01 | The final UI phase was defined as a full high-fidelity design-system and UI-skeleton rebuild, not a cosmetic polish, with behaviour and tests preserved. |
+| LOG-036 | DEC-139 | 2026-12-01 | FRRS template upload semantics and accepted file types remain unchanged; SyllabiHub handles non-DOCX templates with an explicit unsupported-format state. |
+| LOG-037 | DEC-140 | 2026-12-01 | Phase 12 visual direction set: dark public landing, light institutional authenticated app, WCAG 2.2 AA for both. |
+| LOG-038 | DEC-141 | 2026-12-01 | Exact Phase 5 FRRS contract approved: two read-only GET routes, new template controller and one visibility change; no schema or upload behavior change. |

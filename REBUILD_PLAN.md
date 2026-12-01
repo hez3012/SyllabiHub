@@ -70,7 +70,7 @@ This plan rebuilds SyllabiHub from a clean application foundation while preservi
 | 9 | Handoff | FRRS receipt endpoint, attempts, retry, monitoring | No false receipt |
 | 10 | Review and publication | Director review, auto-publish, official/archived, public view | Public boundary demo |
 | 11 | Maintenance, audit, config | App-owned admin surfaces | QA review |
-| 12 | Security and release | Audits, a11y, performance, regression, docs | FoR release gate |
+| 12 | Security, high-fidelity UI/UX redesign and release | Audits, design-system and UI-skeleton rebuild, a11y, performance, regression, docs | FoR release gate |
 | 13 | Handover | Checklist, evidence, Capstone continuation | Owner acceptance |
 
 ---
@@ -227,6 +227,9 @@ Checkout `reference/ai-baseline`; drop only the new `syllabihub_fresh*` database
 
 ## Phase 4 — UI shell and public homepage
 
+> **Baseline, not final.** This phase builds the working shell and visual baseline.
+> The full high-fidelity UI skeleton and design-system rebuild happens in Phase 12.
+
 **Goal:** the familiar, high-quality interface.
 
 ### Tasks
@@ -251,14 +254,19 @@ Checkout `reference/ai-baseline`; drop only the new `syllabihub_fresh*` database
 
 **Goal:** HAP templates become versioned SyllabiHub template packages.
 
-### Stage 5.1 — FRRS template changes
+> **Status (`2026-12-01`): Stage 5.1 and 5.2 complete.** Report:
+> `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md`. Live template file
+> retrieval is blocked locally because the copied FRRS staging data references
+> files that are not present in this checkout (`DEF-003`); re-upload a `.docx`
+> template in FRRS to demo the full flow.
 
-- Template-specific upload: `.docx` only, preserves `syllabus_status = 'template'`.
-- Read-only retrieval endpoint for the template file and metadata.
-- Existing non-DOCX templates remain readable but not ready.
+### Stage 5.1 — FRRS read-only retrieval
+
+- Keep FRRS's existing `finalized`/`draft` semantics and accepted `pdf`/`doc`/`docx` uploads unchanged.
+- Add a read-only retrieval endpoint for the course template file and metadata.
+- SyllabiHub records `pdf`/`doc` templates as `unsupported_format`; readiness is blocked with a clear "DOCX required" message.
 
 ### Stage 5.2 — SyllabiHub template package
-
 - Retrieve and store a snapshot: source course, program, file name, hash, copied file.
 - Readiness lifecycle: Retrieved → Under Preparation → Under Validation → Ready for Faculty Use → Retired.
 - Exactly one `official` per `(course_code, program)`; new official archives the previous.
@@ -406,12 +414,66 @@ Checkout `reference/ai-baseline`; drop only the new `syllabihub_fresh*` database
 
 ---
 
-## Phase 12 — Security, performance and release
+## Phase 12 — Security, high-fidelity UI/UX redesign and release
 
-### Tasks
+### 12.0 Visual reference (PROPOSED)
+
+The owner supplied a dark, high-contrast SaaS landing reference: charcoal
+surfaces, large bold headline, bright pill CTA, floating product cards, rounded
+geometry and a soft glow.
+
+Proposed reconciliation with the folder standard: use the reference's
+composition and a dark public hero, keep institutional red/white as the brand in
+the authenticated app, and use the bright accent only as a secondary highlight or
+in the dark theme. The exact palette is confirmed before the redesign begins.
+
+### 12.1 High-fidelity UI/UX redesign
+
+This is **not a cosmetic polish pass**. It rebuilds the UI skeleton and design
+system into a finished, high-fidelity product while preserving every behaviour,
+route, permission and test.
+
+**Scope**
+
+- Design tokens: color, typography (self-hosted Poppins and Manrope), spacing,
+  radius, elevation, motion and focus rings.
+- UI skeleton: public layout, authentication layout, application shell
+  (sidebar, topbar, content width, page header, action bar, breadcrumbs),
+  and page templates for list, detail, form, settings, review and empty states.
+- Navigation patterns: role-aware primary navigation, section grouping,
+  active states, mobile drawer, keyboard navigation.
+- Component system: buttons, inputs, selects, tables, filters, pagination,
+  tabs, modals, drawers, toasts, alerts, timelines, steppers, cards and
+  status chips.
+- Density and rhythm: consistent 4px spacing scale, table density, form
+  spacing, content max-widths and responsive breakpoints.
+- Interaction: hover, focus, active, disabled, loading, skeleton and error
+  states; reduced-motion support.
+- Accessibility: WCAG 2.2 AA contrast, keyboard paths, visible focus,
+  semantic landmarks and screen-reader labels.
+- Responsive: 360, 768, 1024 and 1440 px with no broken actions.
+- Visual QA: screenshot set for every screen, consistency checklist and a
+  final owner review.
+
+**Guardrails**
+
+- No changes to behaviour, routes, permissions, data model or business rules.
+- Every existing automated test must still pass.
+- No backend refactor disguised as a redesign.
+- Screens are migrated incrementally; no screen ships with a missing state.
+- The public catalogue and every planned module get the same skeleton, even if
+  their data arrives in later phases.
+
+**Gate**
+
+- Every screen uses the new skeleton and component system.
+- All viewports and states pass review.
+- Accessibility checks pass.
+- Owner visual acceptance.
+
+### 12.2 Security, performance and release
 
 - `composer audit`, `npm audit`.
-- Full accessibility and responsive pass.
 - Performance budgets and query-count checks.
 - Full regression across all stages.
 - Traceability: requirements → tests → evidence.
@@ -422,6 +484,7 @@ Checkout `reference/ai-baseline`; drop only the new `syllabihub_fresh*` database
 
 - All FoR requirements have evidence or an approved exception.
 - No blocking security/privacy defect.
+- The high-fidelity UI redesign is accepted.
 - You accept the FoR scope.
 
 ---

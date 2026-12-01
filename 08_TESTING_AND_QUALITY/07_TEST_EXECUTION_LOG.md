@@ -29,7 +29,12 @@ Never write synthetic domain rows into a protected working database. Record the 
 
 | Test ID | Date | Tester | Commit | Environment | Command / steps | Expected | Actual | Result | Evidence path | Defect |
 |---|---|---|---|---|---|---|---|---|---|---|
-| _none yet_ | | | | | | | | | | |
+| TPL-01 | 2026-12-01 | OpenCode | `b487760` | `test-disposable` | `php artisan test --filter=TemplateRetrievalTest` | DOCX snapshot stored privately with transition and audit event | 15 passed, 66 assertions | PASS | `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md` | — |
+| TPL-02 | 2026-12-01 | OpenCode | `b487760` | `test-disposable` | `php artisan test --filter=TemplateRetrievalTest` | PDF/DOC source becomes `unsupported_format` and cannot advance | Blocked with "DOCX required" | PASS | same | — |
+| TPL-03 | 2026-12-01 | OpenCode | `b487760` | `test-disposable` | `php artisan test --filter=TemplateRetrievalTest` | One official per `(course_code, program)`; new official archives the previous | Unique index enforced; previous archived | PASS | same | — |
+| TPL-04 | 2026-12-01 | OpenCode | `b487760` | `local-dev` | `GET http://localhost:8000/api/syllabihub/course-templates` with HTTP Basic | 200 with metadata and program mappings; 401 without credentials | 200 for 2 courses; 401 unauthenticated and with wrong credentials | PASS | same | — |
+| TPL-05 | 2026-12-01 | OpenCode | `b487760` | `local-dev` | `GET .../course-templates/{id}/file` | Stream the stored file; 404 when absent | 200 with correct MIME and filename for a probe file; 404 for the two real rows | PASS | same | `DEF-003` |
+| TPL-06 | 2026-12-01 | OpenCode | `b487760` | `local-dev` | `TemplateRetrievalService::sync()` against the live FRRS | Report failures instead of creating partial packages | 2 failures reported, 0 packages created | PASS | same | `DEF-003` |
 
 ## Result vocabulary
 
