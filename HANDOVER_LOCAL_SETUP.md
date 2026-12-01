@@ -33,6 +33,8 @@ Both projects must run **at the same time**, on the **same host name**, on these
 | `frrs-public-build.zip` *(optional)* | `FRRS/public/build` (compiled frontend) | extract into `FRRS/public/` |
 | `syllabihub-public-build.zip` *(optional)* | `SyllabiHub/public/build` (compiled CSS/JS) | extract into `SyllabiHub/public/` |
 | `HANDOVER_LOCAL_SETUP.md` | This runbook | — |
+| `frrs-source.zip` | FRRS working code (branch `syllabihub-integration`), without `vendor/`, `node_modules/`, `.env`, storage, build | extract into the parent folder so `FRRS/` appears |
+| `syllabihub-source.zip` | SyllabiHub working code (branch `fresh-rebuild`), without `vendor/`, `node_modules/`, `.env`, storage, builds, reference docs | extract into the parent folder so `SyllabiHub/` appears |
 | `php.ini.reference` *(optional)* | Copy of the source machine's `C:\PHP\php.ini`, for comparison only | do **not** replace their `php.ini`; copy the lines in §2.1 |
 
 The two zips marked *optional* are only needed if the classmate cannot build the frontend. Otherwise `npm run build` recreates them.
@@ -41,6 +43,8 @@ Repos:
 
 - FRRS: `https://github.com/hez3012/FRRS.git` — branch **`syllabihub-integration`**
 - SyllabiHub: `https://github.com/hez3012/SyllabiHub.git` — branch **`fresh-rebuild`**
+
+> **If cloning fails:** the FRRS GitHub repository is a **private fork** owned by the FRRS owner, so it may not be cloneable from another account. The same may apply to the SyllabiHub repo. In that case use the provided **`frrs-source.zip`** and **`syllabihub-source.zip`** instead of `git clone` (see §4 and §5). They contain the exact working code, minus `vendor/`, `node_modules/`, `.env`, runtime storage and builds — all of which are provided separately or recreated by `composer install` / `npm ci`.
 
 ---
 
@@ -166,6 +170,19 @@ USE syllabihub_fresh;   TRUNCATE TABLE sessions;
 git clone https://github.com/hez3012/FRRS.git
 cd FRRS
 git checkout syllabihub-integration
+```
+
+**If the repository is not accessible** (private fork), restore the code instead:
+
+```bat
+:: from the folder that contains frrs-source.zip
+tar -xf frrs-source.zip
+cd FRRS
+```
+
+Then, in both cases:
+
+```bat
 composer install
 ```
 
@@ -207,6 +224,19 @@ php artisan serve --host=localhost --port=8000
 git clone https://github.com/hez3012/SyllabiHub.git
 cd SyllabiHub
 git checkout fresh-rebuild
+```
+
+**If the repository is not accessible**, restore the code instead:
+
+```bat
+:: from the folder that contains syllabihub-source.zip
+tar -xf syllabihub-source.zip
+cd SyllabiHub
+```
+
+Then, in both cases:
+
+```bat
 composer install
 ```
 
@@ -351,6 +381,7 @@ Exact reference counts from the source machine:
 - The two `.env` files and the two `.sql` dumps contain local credentials and personal test data. Send them privately (private archive / direct transfer), never through a public repo or group chat.
 - Never commit `.env`, `*.sql`, `storage/app/private/*`, `public/poc`, `public/build`, `vendor`, or `node_modules`.
 - These are **local staging** credentials only. If the same values were ever used elsewhere, rotate them.
+- The FRRS source code belongs to the FRRS owner. The `frrs-source.zip` is shared only for this approved academic handover — do not publish it or push it to a new public repository.
 - After the setup works, the classmate can change the local DB passwords and update only `DB_PASSWORD` in both `.env` files.
 
 ---
@@ -364,7 +395,7 @@ Exact reference counts from the source machine:
 > 1. Start MySQL. Create databases `frrs_staging_copy` and `syllabihub_fresh` with `utf8mb4_unicode_ci`.
 > 2. Create MySQL users `frrs_local_user` and `syllabihub_fresh` at hosts `127.0.0.1` and `localhost`, using the exact passwords in `FRRS.env` and `SyllabiHub.env`, granting each user access only to its own database.
 > 3. Import `frrs_staging_copy.sql` and `syllabihub_fresh.sql`.
-> 4. Clone `https://github.com/hez3012/FRRS.git` (branch `syllabihub-integration`) and `https://github.com/hez3012/SyllabiHub.git` (branch `fresh-rebuild`), run `composer install` in both.
+> 4. Get the code: clone `https://github.com/hez3012/FRRS.git` (branch `syllabihub-integration`) and `https://github.com/hez3012/SyllabiHub.git` (branch `fresh-rebuild`). If a repository is not accessible, extract `frrs-source.zip` / `syllabihub-source.zip` instead (each archive contains the `FRRS/` or `SyllabiHub/` folder). Run `composer install` in both.
 > 5. Place `FRRS.env` as `FRRS/.env` and `SyllabiHub.env` as `SyllabiHub/.env`. Do **not** regenerate `APP_KEY`. Never run `migrate:fresh`, `db:wipe` or seeders.
 > 6. Extract `frrs-storage.zip` into `FRRS/storage/`, `syllabihub-storage.zip` into `SyllabiHub/storage/`, and `syllabihub-poc.zip` into `SyllabiHub/public/`.
 > 7. In both projects run `php artisan storage:link`, `php artisan optimize:clear`, `php artisan migrate:status` (everything must be Ran).
