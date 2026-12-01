@@ -152,6 +152,37 @@ class WorkspaceTest extends TestCase
         );
     }
 
+    public function test_a_faculty_copy_and_its_template_share_one_row(): void
+    {
+        $template = $this->officialTemplate();
+
+        $this->actingAsRole('faculty');
+        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
+
+        $html = $this->get('/workspace')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<tbody x-data'));
+        $this->assertStringContainsString('1 more', $html);
+        $this->assertStringContainsString('Official template', $html);
+        $this->assertStringContainsString('My workspace', $html);
+    }
+
+    public function test_an_archived_copy_collapses_under_the_active_one(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('First copy');
+        $first = SyllabusWorkspace::firstOrFail();
+        $this->post("/workspace/{$first->id}/archive")->assertRedirect();
+
+        $this->createWorkspace('Second copy');
+
+        $html = $this->get('/workspace')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<tbody x-data'));
+        $this->assertStringContainsString('1 more', $html);
+        $this->assertStringContainsString('Archived', $html);
+    }
+
     public function test_the_workspace_list_shows_the_version_name_with_its_date(): void
     {
         $this->actingAsRole('admin');

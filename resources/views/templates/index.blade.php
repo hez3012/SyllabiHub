@@ -7,14 +7,13 @@
     $readyStatus = \App\Models\TemplatePackage::STATUS_READY;
     $unsupportedStatus = \App\Models\TemplatePackage::STATUS_UNSUPPORTED_FORMAT;
     $retiredStatus = \App\Models\TemplatePackage::STATUS_RETIRED;
-    $validatingStatus = \App\Models\TemplatePackage::STATUS_UNDER_VALIDATION;
-    $preparingStatus = \App\Models\TemplatePackage::STATUS_UNDER_PREPARATION;
+    $retrievedStatus = \App\Models\TemplatePackage::STATUS_RETRIEVED;
 
     $badge = fn (string $status): string => match ($status) {
         $readyStatus => 'sh-badge-success',
         $unsupportedStatus => 'sh-badge-danger',
         $retiredStatus => 'sh-badge-neutral',
-        $validatingStatus, $preparingStatus => 'sh-badge-warning',
+        $retrievedStatus => 'sh-badge-warning',
         default => 'sh-badge-info',
     };
 

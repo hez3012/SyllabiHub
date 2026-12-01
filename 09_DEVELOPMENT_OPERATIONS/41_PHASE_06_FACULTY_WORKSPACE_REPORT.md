@@ -69,13 +69,46 @@ cannot be pushed to FRRS — each flow has one destination.
   until another version is marked, that existing workspaces are untouched, and
   that nothing is deleted.
 
+### Readiness is now two states, not four (`DEC-173`)
+
+`Under Preparation` and `Under Validation` are gone. FRRS has already finalized
+the file, so the extra stages added no gate and produced the contradiction
+“Official but Under Validation”.
+
+| Before | After |
+|---|---|
+| Retrieved → Under Preparation → Under Validation → Ready → Retired | **Retrieved → Ready for Faculty Use → Retired** (`Unsupported Format` stays for PDFs) |
+| A version could be official while still “Under Validation” | Official requires **Ready**, so the two can no longer disagree |
+| Two clicks before faculty could use it | A retrieved `.docx` is Ready immediately; the only release decision is **official** |
+
+A source without a resolved program stays `Retrieved` and is blocked. Existing
+rows were migrated (`under_preparation` / `under_validation` → `ready`).
+
+### One row per course and program (`DEC-174`)
+
+The list no longer shows the template and the workspace as two rows for the same
+course and program.
+
+```
+ACCO 013 Course Syllabus   BSBA-MM   Sent to Director   v2 · ...   Open editor · With the Director · 1 more
+  ▸ Official template      BSBA-MM   Ready for Faculty Use          Download
+```
+
+- Primary row: the active workspace; if there is none, the official template
+  (with **Start my syllabus**).
+- Collapsed: the official template when a copy exists, and every archived copy
+  (with **Restore** / **Delete**).
+- One active copy per course and program is enforced, so a second copy requires
+  archiving the first.
+- The same grouping applies to the admin authoring list.
+
 ## Evidence
 
 | Check | Command | Result |
 |---|---|---|
-| Workspace tests | `php artisan test --filter=WorkspaceTest` | **42 passed, 158 assertions** |
-| Template tests | `php artisan test --filter=TemplateRetrievalTest` | **34 passed, 135 assertions** |
-| Full suite | `php artisan test` | **141 passed, 852 assertions** |
+| Workspace tests | `php artisan test --filter=WorkspaceTest` | **44 passed, 168 assertions** |
+| Template tests | `php artisan test --filter=TemplateRetrievalTest` | **36 passed, 133 assertions** |
+| Full suite | `php artisan test` | **145 passed, 860 assertions** |
 | Code style | `vendor\bin\pint` | passed |
 | Editor bundle | `npm run build:editor` | built |
 | Asset build | `npm run build` | built |
@@ -90,6 +123,9 @@ cannot be pushed to FRRS — each flow has one destination.
 5. Faculty can send a revision to the Director and the DOCX/PDF are stored.
 6. A submitted workspace is read-only: 423 on autosave and revision save, refused archive and delete, `readonly=1` in the editor URL.
 7. An authoring workspace cannot be sent to the Director.
+8. A faculty copy and its official template share one row; archived copies collapse under the active one.
+9. A retrieved `.docx` is Ready for Faculty Use; admin cannot mark a version Ready; super admin can.
+10. An official version can be reverted, a non-official one is rejected, faculty cannot revert.
 
 ## Known limitations
 

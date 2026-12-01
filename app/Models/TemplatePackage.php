@@ -20,10 +20,6 @@ class TemplatePackage extends Model
 
     public const STATUS_RETRIEVED = 'retrieved';
 
-    public const STATUS_UNDER_PREPARATION = 'under_preparation';
-
-    public const STATUS_UNDER_VALIDATION = 'under_validation';
-
     public const STATUS_READY = 'ready';
 
     public const STATUS_RETIRED = 'retired';
@@ -45,44 +41,37 @@ class TemplatePackage extends Model
     /** @var array<string, string> */
     public const STATUS_LABELS = [
         self::STATUS_RETRIEVED => 'Retrieved',
-        self::STATUS_UNDER_PREPARATION => 'Under Preparation',
-        self::STATUS_UNDER_VALIDATION => 'Under Validation',
         self::STATUS_READY => 'Ready for Faculty Use',
         self::STATUS_RETIRED => 'Retired',
         self::STATUS_UNSUPPORTED_FORMAT => 'Unsupported Format',
     ];
 
     /**
-     * Allowed lifecycle moves. Retirement is always available while a package
-     * is not already retired; nothing leaves `retired`.
+     * Allowed lifecycle moves. A finalized FRRS file is usable straight away, so
+     * retrieval marks it Ready; retirement is always available; nothing leaves
+     * `retired`.
      *
      * @var array<string, list<string>>
      */
     public const TRANSITIONS = [
-        self::STATUS_RETRIEVED => [self::STATUS_UNDER_PREPARATION, self::STATUS_RETIRED],
-        self::STATUS_UNDER_PREPARATION => [self::STATUS_UNDER_VALIDATION, self::STATUS_RETIRED],
-        self::STATUS_UNDER_VALIDATION => [self::STATUS_READY, self::STATUS_UNDER_PREPARATION, self::STATUS_RETIRED],
-        self::STATUS_READY => [self::STATUS_UNDER_VALIDATION, self::STATUS_RETIRED],
+        self::STATUS_RETRIEVED => [self::STATUS_READY, self::STATUS_RETIRED],
+        self::STATUS_READY => [self::STATUS_RETIRED],
         self::STATUS_UNSUPPORTED_FORMAT => [self::STATUS_RETIRED],
         self::STATUS_RETIRED => [],
     ];
 
     /** @var array<string, string> */
     public const TRANSITION_LABELS = [
-        self::STATUS_UNDER_PREPARATION => 'Start preparation',
-        self::STATUS_UNDER_VALIDATION => 'Send for validation',
         self::STATUS_READY => 'Mark Ready for Faculty Use',
         self::STATUS_RETIRED => 'Retire this version',
     ];
 
     /** @var array<string, string> */
     public const STATUS_MEANINGS = [
-        self::STATUS_RETRIEVED => 'Copied from FRRS. Nothing has been reviewed or changed here yet.',
-        self::STATUS_UNDER_PREPARATION => 'Someone is still editing or cleaning this file, so it is not ready to hand to faculty.',
-        self::STATUS_UNDER_VALIDATION => 'The file is being checked against the required sections before it is released.',
-        self::STATUS_READY => 'Checked and released: it may be marked official for faculty.',
+        self::STATUS_RETRIEVED => 'Copied from FRRS, but it is not offered to faculty yet.',
+        self::STATUS_READY => 'Usable and released here, so it may be marked official for faculty.',
         self::STATUS_RETIRED => 'No longer offered. Kept only as history.',
-        self::STATUS_UNSUPPORTED_FORMAT => 'Not a .docx source, so it cannot be prepared. Upload a .docx in FRRS.',
+        self::STATUS_UNSUPPORTED_FORMAT => 'Not a .docx source, so it cannot be used. Upload a .docx in FRRS.',
     ];
 
     protected $fillable = [
@@ -198,7 +187,7 @@ class TemplatePackage extends Model
         $target = (string) $this->retired_from_status;
 
         if ($target === '' || ! isset(self::STATUS_LABELS[$target]) || $target === self::STATUS_RETIRED) {
-            return self::STATUS_UNDER_VALIDATION;
+            return self::STATUS_RETRIEVED;
         }
 
         return $target;

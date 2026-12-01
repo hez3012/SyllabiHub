@@ -356,7 +356,11 @@ final class TemplateRetrievalService
                 continue;
             }
 
-            $status = $isDocx ? TemplatePackage::STATUS_RETRIEVED : TemplatePackage::STATUS_UNSUPPORTED_FORMAT;
+            $status = match (true) {
+                ! $isDocx => TemplatePackage::STATUS_UNSUPPORTED_FORMAT,
+                $programKey === TemplatePackage::PROGRAM_UNRESOLVED => TemplatePackage::STATUS_RETRIEVED,
+                default => TemplatePackage::STATUS_READY,
+            };
             $blockedReason = match (true) {
                 ! $isDocx => TemplatePackage::BLOCKED_NOT_DOCX,
                 $programKey === TemplatePackage::PROGRAM_UNRESOLVED => TemplatePackage::BLOCKED_NO_PROGRAM,

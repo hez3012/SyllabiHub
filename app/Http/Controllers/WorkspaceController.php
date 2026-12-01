@@ -17,6 +17,7 @@ use App\Support\Syllabus\SyllabusWorkspaceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -118,7 +119,7 @@ final class WorkspaceController extends Controller
 
         [$offerings, $frrsOnline] = $this->offerings();
 
-        $availableTemplates = $this->permissions->allows($actor, 'workspace.view')
+        $availableTemplates = (! $canAuthor && $this->permissions->allows($actor, 'workspace.view'))
             ? TemplatePackage::query()
                 ->official()
                 ->whereNull('source_removed_at')
@@ -129,15 +130,12 @@ final class WorkspaceController extends Controller
         return view('workspace.index', [
             'actor' => $actor,
             'workspaces' => $workspaces,
+            'groups' => $this->groupRows($workspaces, $availableTemplates, $filters['sort']),
             'filters' => $filters,
             'statusOptions' => SyllabusWorkspace::STATUS_LABELS,
             'offerings' => $offerings,
             'frrsOnline' => $frrsOnline,
             'availableTemplates' => $availableTemplates,
-            'startedTemplateIds' => $workspaces
-                ->whereNotNull('source_template_package_id')
-                ->pluck('source_template_package_id')
-                ->all(),
             'canAuthorView' => $this->permissions->allows($actor, 'syllabus_authoring.view'),
             'canCreate' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage')
@@ -177,6 +175,99 @@ final class WorkspaceController extends Controller
         }
 
         session([$stampKey => time()]);
+    }
+
+    /**
+     * One row per course and program. The active workspace is the row; otherwise
+     * the official template; otherwise the newest archived copy. Everything else
+     * collapses underneath, like the older versions on the Templates page.
+     *
+     * @param  Collection<int, SyllabusWorkspace>  $workspaces
+     * @param  Collection<int, TemplatePackage>  $templates
+     * @return list<array<string, mixed>>
+     */
+    private function groupRows($workspaces, $templates, string $sort): array
+    {
+        $groups = [];
+
+        $blank = static fn (string $courseCode, ?string $programKey): array => [
+            'key' => self::groupKey($courseCode, $programKey),
+            'course_code' => $courseCode,
+            'program_key' => $programKey,
+            'active' => null,
+            'primary_is_archived' => false,
+            'archived' => [],
+            'template' => null,
+            'updated_at' => 0,
+        ];
+
+        foreach ($workspaces as $workspace) {
+            $key = self::groupKey($workspace->course_code, $workspace->program_key);
+
+            $groups[$key] ??= $blank((string) $workspace->course_code, $workspace->program_key);
+
+            if ($workspace->status === SyllabusWorkspace::STATUS_ARCHIVED) {
+                $groups[$key]['archived'][] = $workspace;
+            } elseif ($groups[$key]['active'] === null) {
+                $groups[$key]['active'] = $workspace;
+            } else {
+                // One active copy per course and program is enforced, but never
+                // hide a workspace if an older record breaks that rule.
+                $groups[$key]['archived'][] = $workspace;
+            }
+
+            $groups[$key]['updated_at'] = max(
+                $groups[$key]['updated_at'],
+                $workspace->last_saved_at?->getTimestamp() ?? 0,
+            );
+        }
+
+        foreach ($templates as $template) {
+            $key = self::groupKey($template->course_code, $template->program_code);
+
+            $groups[$key] ??= $blank((string) $template->course_code, $template->program_code);
+
+            $groups[$key]['template'] = $template;
+            $groups[$key]['updated_at'] = max(
+                $groups[$key]['updated_at'],
+                ($template->official_since ?? $template->retrieved_at)?->getTimestamp() ?? 0,
+            );
+        }
+
+        foreach ($groups as &$group) {
+            if ($group['active'] === null && $group['template'] === null && $group['archived'] !== []) {
+                $group['active'] = array_shift($group['archived']);
+                $group['primary_is_archived'] = true;
+            }
+
+            $group['primary_kind'] = $group['active'] !== null ? 'workspace' : 'template';
+            $group['children'] = count($group['archived'])
+                + ($group['active'] !== null && $group['template'] !== null ? 1 : 0);
+
+            $group['search'] = mb_strtolower(trim(implode(' ', array_filter([
+                $group['course_code'],
+                $group['program_key'],
+                $group['active']?->title,
+                $group['template']?->course_subject,
+            ]))));
+        }
+
+        unset($group);
+
+        $groups = array_values($groups);
+
+        usort($groups, match ($sort) {
+            'updated_asc' => static fn (array $a, array $b): int => $a['updated_at'] <=> $b['updated_at'],
+            'title_asc' => static fn (array $a, array $b): int => strcmp((string) $a['course_code'], (string) $b['course_code']),
+            default => static fn (array $a, array $b): int => $b['updated_at'] <=> $a['updated_at'],
+        });
+
+        return $groups;
+    }
+
+    private static function groupKey(?string $courseCode, ?string $programKey): string
+    {
+        return mb_strtolower(trim((string) $courseCode)).'|'.mb_strtolower(trim((string) $programKey));
     }
 
     public function fromTemplate(Request $request): RedirectResponse

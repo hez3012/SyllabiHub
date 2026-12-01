@@ -50,7 +50,7 @@ class TemplateRetrievalTest extends TestCase
         $this->assertSame('INTE 202', $package->course_code);
         $this->assertSame('BSIT', $package->program_key);
         $this->assertSame('docx', $package->file_extension);
-        $this->assertSame(TemplatePackage::STATUS_RETRIEVED, $package->readiness_status);
+        $this->assertSame(TemplatePackage::STATUS_READY, $package->readiness_status);
         $this->assertNull($package->blocked_reason);
         $this->assertSame(hash('sha256', 'DOCX-BODY'), $package->checksum_sha256);
         $this->assertSame(9, $package->byte_size);
@@ -63,7 +63,7 @@ class TemplateRetrievalTest extends TestCase
 
         $this->assertDatabaseHas('template_package_transitions', [
             'template_package_id' => $package->id,
-            'to_status' => TemplatePackage::STATUS_RETRIEVED,
+            'to_status' => TemplatePackage::STATUS_READY,
         ]);
         $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_RETRIEVED']);
         $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_SYNC_COMPLETED']);
@@ -96,12 +96,12 @@ class TemplateRetrievalTest extends TestCase
             $this->source(['file_extension' => 'pdf', 'file_name' => 'FIMA011.pdf']),
         ], 'PDF-BODY');
 
-        $this->actingAsRole('admin');
+        $this->actingAsRole('superadmin');
         $this->post('/templates/sync');
 
         $package = TemplatePackage::firstOrFail();
 
-        $this->post("/templates/{$package->id}/readiness", ['status' => 'under_preparation'])
+        $this->post("/templates/{$package->id}/readiness", ['status' => 'ready'])
             ->assertSessionHasErrors('status');
 
         $this->assertSame(TemplatePackage::STATUS_UNSUPPORTED_FORMAT, $package->fresh()->readiness_status);
@@ -155,9 +155,7 @@ class TemplateRetrievalTest extends TestCase
         $this->assertSame(TemplatePackage::PROGRAM_UNRESOLVED, $package->program_key);
         $this->assertSame(TemplatePackage::BLOCKED_NO_PROGRAM, $package->blocked_reason);
         $this->assertFalse($package->supportsPreparation());
-
-        $this->post("/templates/{$package->id}/readiness", ['status' => 'under_preparation'])
-            ->assertSessionHasErrors('status');
+        $this->assertSame(TemplatePackage::STATUS_RETRIEVED, $package->readiness_status);
     }
 
     public function test_a_failed_download_is_reported_without_creating_a_package(): void
@@ -231,26 +229,28 @@ class TemplateRetrievalTest extends TestCase
         Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/file?syllabus_id=10'));
     }
 
-    public function test_admin_can_prepare_and_validate_but_not_publish(): void
+    public function test_a_retrieved_docx_is_ready_for_faculty_use(): void
     {
         $package = $this->retrievedPackage();
+
+        $this->assertSame(TemplatePackage::STATUS_READY, $package->readiness_status);
+    }
+
+    public function test_admin_cannot_mark_a_version_ready(): void
+    {
+        $package = $this->retrievedPackage();
+        $package->update(['readiness_status' => TemplatePackage::STATUS_RETRIEVED]);
 
         $this->actingAsRole('admin');
 
-        $this->post("/templates/{$package->id}/readiness", ['status' => 'under_preparation'])->assertRedirect();
-        $this->assertSame(TemplatePackage::STATUS_UNDER_PREPARATION, $package->fresh()->readiness_status);
-
-        $this->post("/templates/{$package->id}/readiness", ['status' => 'under_validation'])->assertRedirect();
-        $this->assertSame(TemplatePackage::STATUS_UNDER_VALIDATION, $package->fresh()->readiness_status);
-
         $this->post("/templates/{$package->id}/readiness", ['status' => 'ready'])->assertForbidden();
-        $this->assertSame(TemplatePackage::STATUS_UNDER_VALIDATION, $package->fresh()->readiness_status);
+        $this->assertSame(TemplatePackage::STATUS_RETRIEVED, $package->fresh()->readiness_status);
     }
 
-    public function test_super_admin_can_publish_a_ready_template(): void
+    public function test_super_admin_can_mark_a_retrieved_version_ready(): void
     {
         $package = $this->retrievedPackage();
-        $package->update(['readiness_status' => TemplatePackage::STATUS_UNDER_VALIDATION]);
+        $package->update(['readiness_status' => TemplatePackage::STATUS_RETRIEVED]);
 
         $this->actingAsRole('superadmin');
 
@@ -549,7 +549,7 @@ class TemplateRetrievalTest extends TestCase
         $package = $this->retrievedPackage();
         $package->update([
             'readiness_status' => TemplatePackage::STATUS_RETIRED,
-            'retired_from_status' => TemplatePackage::STATUS_UNDER_PREPARATION,
+            'retired_from_status' => TemplatePackage::STATUS_READY,
         ]);
 
         $this->actingAsRole('admin');
@@ -558,9 +558,24 @@ class TemplateRetrievalTest extends TestCase
 
         $fresh = $package->fresh();
 
-        $this->assertSame(TemplatePackage::STATUS_UNDER_PREPARATION, $fresh->readiness_status);
+        $this->assertSame(TemplatePackage::STATUS_RETRIEVED, $fresh->readiness_status);
         $this->assertNull($fresh->retired_from_status);
         $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_RESTORED']);
+    }
+
+    public function test_restoring_a_retired_version_as_super_admin_makes_it_ready(): void
+    {
+        $package = $this->retrievedPackage();
+        $package->update([
+            'readiness_status' => TemplatePackage::STATUS_RETIRED,
+            'retired_from_status' => TemplatePackage::STATUS_READY,
+        ]);
+
+        $this->actingAsRole('superadmin');
+
+        $this->post("/templates/{$package->id}/restore")->assertRedirect();
+
+        $this->assertSame(TemplatePackage::STATUS_READY, $package->fresh()->readiness_status);
     }
 
     public function test_an_active_version_cannot_be_restored(): void
@@ -571,7 +586,7 @@ class TemplateRetrievalTest extends TestCase
 
         $this->post("/templates/{$package->id}/restore")->assertSessionHas('error');
 
-        $this->assertSame(TemplatePackage::STATUS_RETRIEVED, $package->fresh()->readiness_status);
+        $this->assertFalse($package->fresh()->isRetired());
     }
 
     public function test_only_an_archived_version_can_be_permanently_deleted(): void
@@ -718,7 +733,7 @@ class TemplateRetrievalTest extends TestCase
             'stored_path' => 'templates/inte-202/'.str_repeat('c', 64).'.docx',
             'checksum_sha256' => str_repeat('c', 64),
             'byte_size' => 1024,
-            'readiness_status' => TemplatePackage::STATUS_RETRIEVED,
+            'readiness_status' => TemplatePackage::STATUS_READY,
             'retrieved_at' => now(),
             'retrieved_by_issuer' => 'http://localhost:8000',
             'retrieved_by_subject' => '1',

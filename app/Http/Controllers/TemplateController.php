@@ -322,6 +322,14 @@ final class TemplateController extends Controller
             return back()->withErrors(['official' => 'A retired template cannot be set as official.']);
         }
 
+        if ($package->blocked_reason !== null) {
+            return back()->withErrors(['official' => 'This file cannot be official: '.$package->blocked_reason.'.']);
+        }
+
+        if (! $package->isReady()) {
+            return back()->withErrors(['official' => 'Mark the version Ready for Faculty Use before making it official.']);
+        }
+
         if ($package->isOfficial()) {
             return back()->with('status', 'That template is already the official version.');
         }
@@ -431,8 +439,10 @@ final class TemplateController extends Controller
 
         $target = $package->restoreTarget();
 
+        // Restoring an old version must not silently re-publish it: an actor
+        // without the publish key gets it back as Retrieved.
         if ($target === TemplatePackage::STATUS_READY && ! $this->permissions->allows($actor, 'template.package.publish')) {
-            $target = TemplatePackage::STATUS_UNDER_VALIDATION;
+            $target = TemplatePackage::STATUS_RETRIEVED;
         }
 
         DB::transaction(function () use ($package, $actor, $target): void {

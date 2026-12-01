@@ -5,7 +5,8 @@
 
     $canSetOfficialNow = $showOfficialAction
         && $canSetOfficial
-        && ! $package->isRetired()
+        && $package->isReady()
+        && $package->blocked_reason === null
         && ! $package->isRemoved()
         && ! $package->isOfficial();
 

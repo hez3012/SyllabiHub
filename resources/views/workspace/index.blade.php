@@ -82,8 +82,8 @@
             },
             get visibleCount() {
                 const term = this.q.trim().toLowerCase();
-                const rows = Array.from(document.querySelectorAll('tr[data-workspace]'));
-                return term === '' ? rows.length : rows.filter((el) => (el.dataset.search || '').includes(term)).length;
+                const groups = Array.from(document.querySelectorAll('tbody[data-group]'));
+                return term === '' ? groups.length : groups.filter((el) => (el.dataset.search || '').includes(term)).length;
             }
          }"
          style="gap: var(--sh-space-6);">
@@ -113,8 +113,8 @@
 
         @php
             $facultyView = ! $canAuthorView;
-            $templateRows = $facultyView ? $availableTemplates : collect();
-            $rowCount = $workspaces->count() + $templateRows->count();
+            $rowCount = count($groups);
+            $officialCount = $groups ? collect($groups)->filter(fn ($group) => $group['template'] !== null)->count() : 0;
             $templateMeaning = fn ($template): string => \App\Models\TemplatePackage::STATUS_MEANINGS[$template->readiness_status] ?? '';
         @endphp
 
@@ -157,9 +157,9 @@
                 </span>
                 <span class="sh-muted">
                     {{ $workspaces->where('status', 'draft')->count() }} draft
-                    @if($templateRows->isNotEmpty())
-                        · {{ $templateRows->count() }} official
-                        {{ $templateRows->count() === 1 ? 'template' : 'templates' }}
+                    @if($officialCount > 0)
+                        · {{ $officialCount }} official
+                        {{ $officialCount === 1 ? 'template' : 'templates' }}
                     @endif
                 </span>
             </div>
@@ -205,169 +205,252 @@
                             <th scope="col" style="text-align: right;">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($templateRows as $template)
-                            <tr data-workspace
-                                data-search="{{ mb_strtolower($template->course_code.' '.$template->programLabel().' '.$template->course_subject) }}"
-                                x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
-                                <td>
-                                    <span class="sh-file-icon" style="width: 44px; height: 56px;" aria-hidden="true">
-                                        <i data-lucide="file-text" style="width: 18px; height: 18px;"></i>
-                                    </span>
-                                </td>
-                                <td>
-                                    <strong style="font-size: 14px;">{{ $template->course_code }}</strong>
-                                    <span class="sh-cell-note">
-                                        <span class="sh-badge sh-badge-brand" style="margin-right: 6px;">Official template</span>
-                                        {{ $template->course_subject }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div style="font-size: 13px;">{{ $template->programLabel() }}</div>
-                                    <span class="sh-cell-note">Course and program</span>
-                                </td>
-                                <td>
-                                    <span class="sh-badge {{ $template->isReady() ? 'sh-badge-success' : 'sh-badge-neutral' }}"
-                                          title="{{ $templateMeaning($template) }}">
-                                        {{ $template->statusLabel() }}
-                                    </span>
-                                    <span class="sh-cell-note" style="margin-top: 6px;">
-                                        {{ $templateMeaning($template) }}
-                                    </span>
-                                </td>
-                                <td class="sh-muted" style="font-size: 13px;">—</td>
-                                <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
-                                    {{ ($template->official_since ?? $template->retrieved_at)?->format('M d, Y · g:i A') ?? '—' }}
-                                </td>
-                                <td>
-                                    <div class="sh-action-group" style="justify-content: flex-end;">
-                                        <form method="POST" action="{{ route('workspace.from-template') }}">
-                                            @csrf
-                                            <input type="hidden" name="template_package_id" value="{{ $template->id }}">
-                                            <button class="sh-action-btn" type="submit">
-                                                @if(in_array($template->id, $startedTemplateIds, true))
-                                                    <i data-lucide="file-text" aria-hidden="true"></i>
-                                                    Open my copy
-                                                @else
+                    @foreach($groups as $group)
+                        @php
+                            $groupWorkspace = $group['active'];
+                            $groupTemplate = $group['template'];
+                        @endphp
+
+                        <tbody x-data="{ open: false }"
+                               data-group
+                               data-search="{{ $group['search'] }}"
+                               x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
+                            @if($group['primary_kind'] === 'template')
+                                <tr>
+                                    <td>
+                                        <span class="sh-file-icon" style="width: 44px; height: 56px;" aria-hidden="true">
+                                            <i data-lucide="file-text" style="width: 18px; height: 18px;"></i>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <strong style="font-size: 14px;">{{ $groupTemplate->course_code }}</strong>
+                                        <span class="sh-cell-note">
+                                            <span class="sh-badge sh-badge-brand" style="margin-right: 6px;">Official template</span>
+                                            {{ $groupTemplate->course_subject }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="font-size: 13px;">{{ $groupTemplate->programLabel() }}</div>
+                                        <span class="sh-cell-note">Course and program</span>
+                                    </td>
+                                    <td>
+                                        <span class="sh-badge {{ $groupTemplate->isReady() ? 'sh-badge-success' : 'sh-badge-neutral' }}"
+                                              title="{{ $templateMeaning($groupTemplate) }}">
+                                            {{ $groupTemplate->statusLabel() }}
+                                        </span>
+                                        <span class="sh-cell-note" style="margin-top: 6px;">
+                                            {{ $templateMeaning($groupTemplate) }}
+                                        </span>
+                                    </td>
+                                    <td class="sh-muted" style="font-size: 13px;">—</td>
+                                    <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
+                                        {{ ($groupTemplate->official_since ?? $groupTemplate->retrieved_at)?->format('M d, Y · g:i A') ?? '—' }}
+                                    </td>
+                                    <td>
+                                        <div class="sh-action-group" style="justify-content: flex-end;">
+                                            <form method="POST" action="{{ route('workspace.from-template') }}">
+                                                @csrf
+                                                <input type="hidden" name="template_package_id" value="{{ $groupTemplate->id }}">
+                                                <button class="sh-action-btn" type="submit">
                                                     <i data-lucide="plus" aria-hidden="true"></i>
                                                     Start my syllabus
-                                                @endif
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
+                                                </button>
+                                            </form>
 
-                        @foreach($workspaces as $workspace)
-                            <tr data-workspace
-                                data-search="{{ mb_strtolower($workspace->title.' '.$workspace->course_code.' '.$workspace->program_key) }}"
-                                x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
-                                <td>
-                                    <button class="sh-doc-thumb" type="button"
-                                            data-url="{{ route('workspace.preview', $workspace) }}"
-                                            data-title="{{ $workspace->title }}"
-                                            @click="openPreview($el.dataset.url, $el.dataset.title)"
-                                            aria-label="Preview {{ $workspace->title }}">
-                                        <iframe src="{{ route('workspace.preview', $workspace) }}"
-                                                sandbox
-                                                tabindex="-1"
-                                                aria-hidden="true"
-                                                loading="lazy"
-                                                title="{{ $workspace->title }} preview"></iframe>
-                                    </button>
-                                </td>
-                                <td>
-                                    @php
-                                        $titleHasCode = $workspace->course_code
-                                            && str_contains(
-                                                mb_strtolower($workspace->title),
-                                                mb_strtolower($workspace->course_code)
-                                            );
-                                    @endphp
-
-                                    <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
-                                    @if($facultyView || ! $titleHasCode)
-                                        <span class="sh-cell-note">
-                                            @if($facultyView)
-                                                <span class="sh-badge sh-badge-neutral" style="margin-right: 6px;">My workspace</span>
-                                            @endif
-                                            @unless($titleHasCode)
-                                                {{ $workspace->course_code ?: 'No course code' }}
-                                            @endunless
-                                        </span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <div style="font-size: 13px;">{{ $workspace->program_key ?: '—' }}</div>
-                                    <span class="sh-cell-note">{{ $workspace->program_key ? 'Program and section' : 'No program or section' }}</span>
-                                </td>
-                                <td>
-                                    <span class="sh-badge {{ $statusBadge($workspace->status) }}">
-                                        {{ $workspace->statusLabel() }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div style="font-size: 13px; white-space: nowrap;">
-                                        {{ $workspace->currentRevision?->title() ?? '—' }}
-                                    </div>
-                                    <span class="sh-cell-note">
-                                        {{ $workspace->revisions_count }}
-                                        {{ $workspace->revisions_count === 1 ? 'revision' : 'revisions' }}
-                                    </span>
-                                </td>
-                                <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
-                                    {{ $workspace->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
-                                </td>
-                                <td>
-                                    <div class="sh-action-group">
-                                        <a class="sh-action-btn" href="{{ route('workspace.editor', $workspace) }}">
-                                            <i data-lucide="file-text" aria-hidden="true"></i>
-                                            Open editor
-                                        </a>
-
-                                        @if($canManage)
-                                            @if($workspace->status === 'sent')
-                                                <span class="sh-cell-note" style="white-space: nowrap;">
-                                                    Locked in FRRS
-                                                </span>
-                                            @elseif($workspace->status === 'submitted')
-                                                <span class="sh-cell-note" style="white-space: nowrap;">
-                                                    With the Director
-                                                </span>
-                                            @else
-                                                @if($workspace->status === 'archived')
-                                                    <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
-                                                        @csrf
-                                                        <button class="sh-action-btn" type="submit">
-                                                            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                                                            Restore
-                                                        </button>
-                                                    </form>
-                                                @else
-                                                    <form method="POST" action="{{ route('workspace.archive', $workspace) }}">
-                                                        @csrf
-                                                        <button class="sh-action-btn" type="submit">
-                                                            <i data-lucide="archive" aria-hidden="true"></i>
-                                                            Archive
-                                                        </button>
-                                                    </form>
-                                                @endif
-
-                                                <button class="sh-action-btn sh-action-btn-danger" type="button"
-                                                        data-url="{{ route('workspace.destroy', $workspace) }}"
-                                                        data-title="{{ $workspace->title }} · {{ $workspace->revisions_count }} revisions"
-                                                        @click="confirmDelete($el.dataset.url, $el.dataset.title)">
-                                                    <i data-lucide="trash-2" aria-hidden="true"></i>
-                                                    Delete
+                                            @if($group['children'] > 0)
+                                                <button class="sh-action-btn" type="button"
+                                                        @click="open = !open" :aria-expanded="open">
+                                                    <i data-lucide="chevron-down" aria-hidden="true"></i>
+                                                    <span x-text="open ? 'Hide' : '{{ $group['children'] }} more'"></span>
                                                 </button>
                                             @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @else
+                                @php
+                                    $workspace = $groupWorkspace;
+                                    $titleHasCode = $workspace->course_code
+                                        && str_contains(
+                                            mb_strtolower($workspace->title),
+                                            mb_strtolower($workspace->course_code)
+                                        );
+                                @endphp
+
+                                <tr>
+                                    <td>
+                                        <button class="sh-doc-thumb" type="button"
+                                                data-url="{{ route('workspace.preview', $workspace) }}"
+                                                data-title="{{ $workspace->title }}"
+                                                @click="openPreview($el.dataset.url, $el.dataset.title)"
+                                                aria-label="Preview {{ $workspace->title }}">
+                                            <iframe src="{{ route('workspace.preview', $workspace) }}"
+                                                    sandbox
+                                                    tabindex="-1"
+                                                    aria-hidden="true"
+                                                    loading="lazy"
+                                                    title="{{ $workspace->title }} preview"></iframe>
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
+                                        @if($facultyView || ! $titleHasCode)
+                                            <span class="sh-cell-note">
+                                                @if($facultyView)
+                                                    <span class="sh-badge sh-badge-neutral" style="margin-right: 6px;">My workspace</span>
+                                                @endif
+                                                @unless($titleHasCode)
+                                                    {{ $workspace->course_code ?: 'No course code' }}
+                                                @endunless
+                                            </span>
                                         @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                                    </td>
+                                    <td>
+                                        <div style="font-size: 13px;">{{ $workspace->program_key ?: '—' }}</div>
+                                        <span class="sh-cell-note">{{ $workspace->program_key ? 'Program and section' : 'No program or section' }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="sh-badge {{ $statusBadge($workspace->status) }}">
+                                            {{ $workspace->statusLabel() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="font-size: 13px; white-space: nowrap;">
+                                            {{ $workspace->currentRevision?->title() ?? '—' }}
+                                        </div>
+                                        <span class="sh-cell-note">
+                                            {{ $workspace->revisions_count }}
+                                            {{ $workspace->revisions_count === 1 ? 'revision' : 'revisions' }}
+                                        </span>
+                                    </td>
+                                    <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
+                                        {{ $workspace->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
+                                    </td>
+                                    <td>
+                                        <div class="sh-action-group" style="justify-content: flex-end;">
+                                            <a class="sh-action-btn" href="{{ route('workspace.editor', $workspace) }}">
+                                                <i data-lucide="file-text" aria-hidden="true"></i>
+                                                Open editor
+                                            </a>
+
+                                            @if($canManage)
+                                                @if($workspace->status === 'sent')
+                                                    <span class="sh-cell-note" style="white-space: nowrap;">
+                                                        Locked in FRRS
+                                                    </span>
+                                                @elseif($workspace->status === 'submitted')
+                                                    <span class="sh-cell-note" style="white-space: nowrap;">
+                                                        With the Director
+                                                    </span>
+                                                @else
+                                                    @if($workspace->status === 'archived')
+                                                        <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
+                                                            @csrf
+                                                            <button class="sh-action-btn" type="submit">
+                                                                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                                                Restore
+                                                            </button>
+                                                        </form>
+                                                    @else
+                                                        <form method="POST" action="{{ route('workspace.archive', $workspace) }}">
+                                                            @csrf
+                                                            <button class="sh-action-btn" type="submit">
+                                                                <i data-lucide="archive" aria-hidden="true"></i>
+                                                                Archive
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                                            data-url="{{ route('workspace.destroy', $workspace) }}"
+                                                            data-title="{{ $workspace->title }} · {{ $workspace->revisions_count }} revisions"
+                                                            @click="confirmDelete($el.dataset.url, $el.dataset.title)">
+                                                        <i data-lucide="trash-2" aria-hidden="true"></i>
+                                                        Delete
+                                                    </button>
+                                                @endif
+                                            @endif
+
+                                            @if($group['children'] > 0)
+                                                <button class="sh-action-btn" type="button"
+                                                        @click="open = !open" :aria-expanded="open">
+                                                    <i data-lucide="chevron-down" aria-hidden="true"></i>
+                                                    <span x-text="open ? 'Hide' : '{{ $group['children'] }} more'"></span>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endif
+
+                            @if($group['children'] > 0)
+                                <tr x-show="open" x-cloak>
+                                    <td colspan="7" style="background: var(--sh-surface-soft);">
+                                        <table class="sh-table sh-table-compact sh-table-quiet">
+                                            <tbody>
+                                                @if($group['primary_kind'] === 'workspace' && $groupTemplate !== null)
+                                                    <tr>
+                                                        <td>
+                                                            <span class="sh-badge sh-badge-brand">Official template</span>
+                                                            <span class="sh-muted" style="margin-left: 6px;">
+                                                                {{ $groupTemplate->file_name }}
+                                                            </span>
+                                                        </td>
+                                                        <td>{{ $groupTemplate->statusLabel() }}</td>
+                                                        <td class="sh-muted" style="white-space: nowrap;">
+                                                            {{ ($groupTemplate->official_since ?? $groupTemplate->retrieved_at)?->format('M d, Y · g:i A') ?? '—' }}
+                                                        </td>
+                                                        <td style="text-align: right;">
+                                                            <a class="sh-action-btn" href="{{ route('templates.download', $groupTemplate) }}">
+                                                                <i data-lucide="download" aria-hidden="true"></i>
+                                                                Download
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                @endif
+
+                                                @foreach($group['archived'] as $archived)
+                                                    <tr>
+                                                        <td>
+                                                            <span class="sh-badge sh-badge-neutral">Archived</span>
+                                                            <span style="margin-left: 6px;">
+                                                                {{ $archived->currentRevision?->title() ?? $archived->title }}
+                                                            </span>
+                                                        </td>
+                                                        <td>{{ $archived->statusLabel() }}</td>
+                                                        <td class="sh-muted" style="white-space: nowrap;">
+                                                            {{ $archived->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
+                                                        </td>
+                                                        <td style="text-align: right;">
+                                                            @if($canManage)
+                                                                <div class="sh-action-group" style="justify-content: flex-end;">
+                                                                    <form method="POST" action="{{ route('workspace.restore', $archived) }}">
+                                                                        @csrf
+                                                                        <button class="sh-action-btn" type="submit">
+                                                                            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                                                            Restore
+                                                                        </button>
+                                                                    </form>
+
+                                                                    <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                                                            data-url="{{ route('workspace.destroy', $archived) }}"
+                                                                            data-title="{{ $archived->title }} · {{ $archived->revisions_count }} revisions"
+                                                                            @click="confirmDelete($el.dataset.url, $el.dataset.title)">
+                                                                        <i data-lucide="trash-2" aria-hidden="true"></i>
+                                                                        Delete
+                                                                    </button>
+                                                                </div>
+                                                            @endif
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    @endforeach
                 </table>
             </div>
 
