@@ -29,7 +29,7 @@
         <aside class="sh-sidebar" aria-label="Primary navigation">
             <a class="sh-brand" href="{{ route('modules.index') }}" aria-label="SyllabiHub home">
                 <span class="sh-brand-mark" aria-hidden="true">
-                    <img src="{{ asset('brand/syllabihub-icon.png') }}" alt="">
+                    <img src="{{ asset('brand/syllabihub-logo.png') }}" alt="">
                 </span>
                 <span>
                     <span class="sh-brand-name">SyllabiHub</span>

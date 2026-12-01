@@ -114,19 +114,22 @@ a:hover { color: var(--brand-800); }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 46px;
+    height: 46px;
     border-radius: 12px;
-    background: #ffffff;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    background: transparent;
     overflow: hidden;
     flex: none;
 }
 
+/* The brand mark was exported on black. Screen blending drops the black
+   background into the red surface and keeps the lit mark. */
 .sh-brand-mark img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transform: scale(1.45);
+    mix-blend-mode: screen;
 }
 
 .sh-brand-name {
@@ -813,10 +816,11 @@ a:hover { color: var(--brand-800); }
 .sh-public-header .sh-brand { color: var(--sh-ink-900); gap: 10px; }
 
 .sh-public-header .sh-brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    box-shadow: 0 6px 16px rgba(74, 6, 12, 0.18);
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(160deg, #66000e, #3a0006);
+    box-shadow: 0 8px 18px rgba(74, 6, 12, 0.28);
 }
 
 .sh-public-header .sh-brand-name { font-size: 16px; }

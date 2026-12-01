@@ -13,7 +13,7 @@
     <header class="sh-public-header">
         <a class="sh-brand" href="{{ url('/') }}" aria-label="SyllabiHub home">
             <span class="sh-brand-mark" aria-hidden="true">
-                <img src="{{ asset('brand/syllabihub-icon.png') }}" alt="">
+                <img src="{{ asset('brand/syllabihub-logo.png') }}" alt="">
             </span>
             <span>
                 <span class="sh-brand-name">SyllabiHub</span>
