@@ -20,9 +20,17 @@
          x-data="{
             q: '',
             showCreate: false,
+            showPreview: false,
+            previewUrl: '',
+            previewTitle: '',
             title: '',
             courseCode: '',
             programKey: '',
+            openPreview(url, title) {
+                this.previewUrl = url;
+                this.previewTitle = title;
+                this.showPreview = true;
+            },
             get visibleCount() {
                 const term = this.q.trim().toLowerCase();
                 const rows = Array.from(document.querySelectorAll('tr[data-workspace]'));
@@ -135,15 +143,18 @@
                                 data-search="{{ mb_strtolower($workspace->title.' '.$workspace->course_code.' '.$workspace->program_key) }}"
                                 x-show="q === '' || $el.dataset.search.includes(q.trim().toLowerCase())">
                                 <td>
-                                    <a class="sh-doc-thumb" href="{{ route('workspace.editor', $workspace) }}"
-                                       aria-label="Open {{ $workspace->title }}">
+                                    <button class="sh-doc-thumb" type="button"
+                                            data-url="{{ route('workspace.preview', $workspace) }}"
+                                            data-title="{{ $workspace->title }}"
+                                            @click="openPreview($el.dataset.url, $el.dataset.title)"
+                                            aria-label="Preview {{ $workspace->title }}">
                                         <iframe src="{{ route('workspace.preview', $workspace) }}"
                                                 sandbox
                                                 tabindex="-1"
                                                 aria-hidden="true"
                                                 loading="lazy"
                                                 title="{{ $workspace->title }} preview"></iframe>
-                                    </a>
+                                    </button>
                                 </td>
                                 <td>
                                     <strong style="font-size: 14px;">{{ $workspace->title }}</strong>
@@ -200,6 +211,33 @@
                 No workspace matches “<span x-text="q"></span>”.
             </div>
         @endif
+
+        {{-- Preview modal (view mode) --}}
+        <div class="sh-modal-backdrop" x-show="showPreview" x-cloak
+             @keydown.escape.window="showPreview = false" @click.self="showPreview = false"
+             role="dialog" aria-modal="true" aria-labelledby="preview-title">
+            <div class="sh-preview-modal">
+                <div class="sh-modal-head">
+                    <div style="min-width: 0;">
+                        <h2 class="sh-modal-title" id="preview-title" x-text="previewTitle"></h2>
+                        <div class="sh-modal-subtitle">Read-only preview · scroll to read</div>
+                    </div>
+
+                    <button class="sh-icon-btn" type="button" @click="showPreview = false" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-preview-body">
+                    <iframe :src="previewUrl" sandbox title="Document preview"
+                            x-show="showPreview"></iframe>
+                </div>
+
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-secondary" type="button" @click="showPreview = false">Close</button>
+                </div>
+            </div>
+        </div>
 
         {{-- Create modal --}}
         <div class="sh-modal-backdrop" x-show="showCreate" x-cloak @click.self="showCreate = false"
