@@ -65,6 +65,8 @@ permission that explicitly excludes live workspace body content.
 | Opening a returned syllabus gave no context | A **modal** opens on load with the Director's note and a *Start editing* button. The read-only "Waiting for the Director" notice no longer appears once the syllabus is returned. |
 | Revision Restore/Delete failed silently while sent | Those buttons are hidden whenever the workspace is read-only. Revision deletion is allowed only while the workspace is editable; a locked workspace (submitted, approved, archived) refuses it. |
 
+| Approval and public visibility were the same switch | **Publication is separate** (`DEC-180`): the Director can publish or remove an approved syllabus at any time, from the review screen. The decision, the official marker and the stored files stay; only `published_at` changes. |
+
 ## Evidence
 
 | Check | Command | Result |

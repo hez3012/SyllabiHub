@@ -198,6 +198,74 @@ class OversightTest extends TestCase
         ]);
     }
 
+    public function test_the_director_can_publish_a_private_approval(): void
+    {
+        $workspace = $this->submittedWorkspace();
+
+        $this->actingAsRole('director');
+        $this->post("/oversight/{$workspace->id}/approve", ['note' => 'Internal only.'])->assertRedirect();
+
+        $this->assertNull($workspace->fresh()->published_at);
+
+        $this->post("/oversight/{$workspace->id}/publication", ['publish' => '1'])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $workspace->refresh();
+
+        $this->assertTrue($workspace->isPublished());
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_PUBLISHED']);
+    }
+
+    public function test_the_director_can_unpublish_an_approved_syllabus(): void
+    {
+        $workspace = $this->submittedWorkspace();
+
+        $this->actingAsRole('director');
+        $this->post("/oversight/{$workspace->id}/approve", ['publish' => '1'])->assertRedirect();
+
+        $this->assertTrue($workspace->fresh()->isPublished());
+
+        $this->post("/oversight/{$workspace->id}/publication", ['publish' => '0'])
+            ->assertRedirect();
+
+        $workspace->refresh();
+
+        $this->assertFalse($workspace->isPublished());
+        $this->assertNull($workspace->published_at);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_UNPUBLISHED']);
+
+        // The decision itself is kept.
+        $this->assertSame(SyllabusWorkspace::STATUS_APPROVED, $workspace->status);
+    }
+
+    public function test_publication_is_refused_before_a_decision(): void
+    {
+        $workspace = $this->submittedWorkspace();
+
+        $this->actingAsRole('director');
+
+        $this->post("/oversight/{$workspace->id}/publication", ['publish' => '1'])
+            ->assertSessionHas('error');
+
+        $this->assertFalse($workspace->fresh()->isPublished());
+    }
+
+    public function test_an_unpublished_syllabus_disappears_from_the_catalogue(): void
+    {
+        $workspace = $this->submittedWorkspace();
+
+        $this->actingAsRole('director');
+        $this->post("/oversight/{$workspace->id}/approve", ['publish' => '1']);
+
+        $this->get('/public')->assertSee($workspace->course_code);
+
+        $this->post("/oversight/{$workspace->id}/publication", ['publish' => '0']);
+
+        $this->get('/public')->assertDontSee($workspace->course_code);
+        $this->get("/public/{$workspace->id}")->assertNotFound();
+    }
+
     public function test_the_submitted_pdf_is_served_to_the_director(): void
     {
         $workspace = $this->submittedWorkspace();

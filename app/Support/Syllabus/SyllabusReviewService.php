@@ -104,6 +104,50 @@ final class SyllabusReviewService
         return $workspace->refresh();
     }
 
+    /**
+     * Publish or unpublish an approved syllabus (DEC-180). The Director can flip
+     * this any time after the decision, without re-approving.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function setPublication(
+        SyllabusWorkspace $workspace,
+        array $actor,
+        bool $publish,
+    ): SyllabusWorkspace {
+        if (! in_array($workspace->status, [
+            SyllabusWorkspace::STATUS_APPROVED,
+            SyllabusWorkspace::STATUS_ARCHIVED,
+        ], true)) {
+            throw new \RuntimeException('Only an approved syllabus can be published or unpublished.');
+        }
+
+        if ($publish && $workspace->submitted_pdf_path === null) {
+            throw new \RuntimeException('This syllabus has no stored PDF, so it cannot be published.');
+        }
+
+        $workspace->update([
+            'published_at' => $publish ? ($workspace->published_at ?? now()) : null,
+            'withdrawn_at' => null,
+        ]);
+
+        AuditService::record(
+            $publish ? 'SYLLABUS_PUBLISHED' : 'SYLLABUS_UNPUBLISHED',
+            $publish
+                ? 'Publish an approved syllabus to the public catalogue'
+                : 'Remove an approved syllabus from the public catalogue',
+            $actor,
+            [
+                'course_code' => $workspace->course_code,
+                'program' => $workspace->program_key,
+            ],
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
+
+        return $workspace->refresh();
+    }
+
     private function assertSubmitted(SyllabusWorkspace $workspace): void
     {
         if ($workspace->status !== SyllabusWorkspace::STATUS_SUBMITTED) {

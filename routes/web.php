@@ -81,6 +81,9 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/oversight/{workspace}/return', [OversightController::class, 'returnToFaculty'])
         ->middleware('frrs.permission:oversight.review.decide')
         ->name('oversight.return');
+    Route::post('/oversight/{workspace}/publication', [OversightController::class, 'setPublication'])
+        ->middleware('frrs.permission:oversight.review.decide')
+        ->name('oversight.publication');
 
     Route::get('/templates', [TemplateController::class, 'index'])
         ->middleware('frrs.permission:templates.readiness.manage')
