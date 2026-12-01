@@ -50,6 +50,8 @@ credentials but no file.
 | The draft did not appear in the FRRS table | The FRRS table groups files by faculty, so a draft with `faculty_id = null` had no row. The push now resolves the **faculty scheduled** for that course, program and section and attaches the draft to them; the response echoes the faculty id. |
 | No way to choose which revision is sent | The confirmation modal lists every revision; `revision_id` is required and the DOCX is generated from that revision, not the live draft. |
 | After sending, the user stayed in SyllabiHub | A successful push now **redirects to the FRRS Course Syllabus Template screen**. |
+| “The revision id field is required” when sending | The revision `<select>` sat outside the `<form>`, so it was never submitted. The form now wraps the modal body, and a test asserts the action URL comes before the field. |
+| An already-pushed draft stayed invisible in FRRS | The one row created before faculty resolution was backfilled with the scheduled faculty, so the existing draft appears in the table. |
 | A sent workspace could still be archived or deleted | Both actions are blocked with a clear message while the status is **Sent to FRRS**; the UI hides them and shows “Locked in FRRS”. |
 | Deleting the draft in FRRS left the workspace stuck at Sent | The FRRS listing now returns every `course_syllabi` id. On retrieval, a push whose FRRS row has disappeared is marked **removed**, and its workspace returns to **Draft** (audited). |
 
