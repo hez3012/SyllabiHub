@@ -56,13 +56,25 @@ a:hover { color: var(--brand-800); }
    -------------------------------------------------------------------------- */
 
 .sh-shell {
-    display: grid;
-    grid-template-columns: var(--sh-sidebar-width) minmax(0, 1fr);
+    display: flex;
+    align-items: flex-start;
     min-height: 100vh;
 }
 
 .sh-shell > div {
+    flex: 1 1 auto;
     min-width: 0;
+}
+
+/* Safety net: paint the sidebar column on the shell itself, so a viewport that
+   is taller than the sticky sidebar can never show a light gap underneath it. */
+@media (min-width: 961px) {
+    .sh-shell {
+        background-image: var(--sh-sidebar-gradient);
+        background-repeat: no-repeat;
+        background-position: left top;
+        background-size: var(--sh-sidebar-width) 100%;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -1175,10 +1187,12 @@ a:hover { color: var(--brand-800); }
 
 @media (max-width: 960px) {
     .sh-shell {
-        grid-template-columns: 1fr;
+        flex-direction: column;
     }
 
     .sh-sidebar {
+        flex: 0 0 auto;
+        width: 100%;
         flex-direction: row;
         align-items: center;
         gap: 14px;
@@ -1481,13 +1495,15 @@ a:hover { color: var(--brand-800); }
    -------------------------------------------------------------------------- */
 
 .sh-shell {
-    align-items: start;
+    align-items: flex-start;
 }
 
 .sh-sidebar {
+    flex: 0 0 var(--sh-sidebar-width);
+    width: var(--sh-sidebar-width);
     position: sticky;
     top: 0;
-    align-self: start;
+    align-self: flex-start;
     height: 100vh;
     height: 100dvh;
     overflow: visible;
