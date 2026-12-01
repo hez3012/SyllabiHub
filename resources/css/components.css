@@ -1079,6 +1079,43 @@ a:hover {
     color: var(--sh-red-900);
 }
 
+/* A blue disclosure link that still toggles a collapsed table section. */
+.sh-collapse-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sh-info);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sh-collapse-link:hover {
+    text-decoration-thickness: 2px;
+}
+
+.sh-collapse-link:focus-visible {
+    outline: 2px solid var(--sh-info);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.sh-collapse-link svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.15s ease;
+}
+
+.sh-collapse-link[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+
 .sh-table-quiet thead th {
     background: transparent;
     border-bottom: 1px solid var(--sh-border);

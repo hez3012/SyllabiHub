@@ -162,7 +162,7 @@ class WorkspaceTest extends TestCase
         $html = $this->get('/workspace')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<tbody x-data'));
-        $this->assertStringContainsString('1 more', $html);
+        $this->assertStringContainsString('See official template', $html);
         $this->assertStringContainsString('Official template', $html);
         $this->assertStringContainsString('My workspace', $html);
     }
@@ -179,7 +179,7 @@ class WorkspaceTest extends TestCase
         $html = $this->get('/workspace')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<tbody x-data'));
-        $this->assertStringContainsString('1 more', $html);
+        $this->assertStringContainsString('See archived copies', $html);
         $this->assertStringContainsString('Archived', $html);
     }
 

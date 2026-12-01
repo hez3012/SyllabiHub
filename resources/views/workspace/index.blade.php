@@ -258,10 +258,15 @@
                                             </form>
 
                                             @if($group['children'] > 0)
-                                                <button class="sh-action-btn" type="button"
+                                                <button class="sh-collapse-link" type="button"
                                                         @click="open = !open" :aria-expanded="open">
                                                     <i data-lucide="chevron-down" aria-hidden="true"></i>
-                                                    <span x-text="open ? 'Hide' : '{{ $group['children'] }} more'"></span>
+                                                    <span x-show="!open">
+                                                        {{ $group['archived'] !== [] ? 'See archived copies' : 'See official template' }}
+                                                    </span>
+                                                    <span x-show="open" x-cloak>
+                                                        {{ $group['archived'] !== [] ? 'Hide archived copies' : 'Hide official template' }}
+                                                    </span>
                                                 </button>
                                             @endif
                                         </div>
@@ -372,10 +377,15 @@
                                             @endif
 
                                             @if($group['children'] > 0)
-                                                <button class="sh-action-btn" type="button"
+                                                <button class="sh-collapse-link" type="button"
                                                         @click="open = !open" :aria-expanded="open">
                                                     <i data-lucide="chevron-down" aria-hidden="true"></i>
-                                                    <span x-text="open ? 'Hide' : '{{ $group['children'] }} more'"></span>
+                                                    <span x-show="!open">
+                                                        {{ $group['archived'] !== [] ? 'See archived copies' : 'See official template' }}
+                                                    </span>
+                                                    <span x-show="open" x-cloak>
+                                                        {{ $group['archived'] !== [] ? 'Hide archived copies' : 'Hide official template' }}
+                                                    </span>
                                                 </button>
                                             @endif
                                         </div>

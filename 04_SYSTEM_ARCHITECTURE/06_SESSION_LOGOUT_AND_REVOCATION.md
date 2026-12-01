@@ -71,6 +71,7 @@ before activation succeeds; and an unrecoverable failure requires a fresh handof
 - SyllabiHub does **not** show a normal user Logout action.
 - The authenticated shell shows `Go back to FRRS`. This is navigation only; it must not end the FRRS session, end the SyllabiHub session, or revoke the linked authentication context.
 - FRRS remains the user's only normal login/logout authority.
+- **A normal FRRS logout returns the browser to the SyllabiHub homepage (`services.syllabihub.base_url`), for every role.** FRRS still completes its own logout, cookie clearing and back-channel revocation first, then redirects. When the SyllabiHub integration is not enabled, FRRS keeps its own landing page (`/`).
 - A normal direct login to FRRS lands on the FRRS dashboard unless a valid SyllabiHub-initiated pending login transaction is present. The FRRS `Enter to SyllabiHub` sidebar action deliberately starts a new handoff and enters the SyllabiHub workspace directly.
 - Public catalogue access remains independent and requires no FRRS/SyllabiHub authenticated session.
 
