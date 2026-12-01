@@ -43,8 +43,8 @@ final class ModuleRegistry
             'description' => 'Significant SyllabiHub events with restricted read access.',
             'phase' => 'Phase 11',
             'keys' => ['audit.view.own', 'audit.summary.view', 'audit.operational.view', 'audit.view'],
-            'status' => 'PLANNED',
-            'route' => null,
+            'status' => 'ACTIVE',
+            'route' => 'audit.index',
         ],
         'system_configuration' => [
             'label' => 'System Configuration',

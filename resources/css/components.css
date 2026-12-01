@@ -1863,3 +1863,19 @@ a:hover {
     outline-offset: 2px;
 }
 
+/* Read-only audit payload */
+.sh-audit-payload {
+    margin: 0;
+    padding: 12px 14px;
+    max-height: 420px;
+    overflow: auto;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-sm);
+    background: var(--sh-surface-soft);
+    color: var(--sh-ink-700);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+

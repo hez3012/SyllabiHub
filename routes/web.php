@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\FrrsHandoffController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OversightController;
@@ -61,6 +62,8 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/workspace/{workspace}/submit', [WorkspaceController::class, 'submit'])->name('workspace.submit');
     Route::get('/workspace-offerings', [WorkspaceController::class, 'offeringsSearch'])
         ->name('workspace.offerings');
+
+    Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
 
     Route::get('/oversight', [OversightController::class, 'index'])
         ->middleware('frrs.permission:oversight.review.decide')
