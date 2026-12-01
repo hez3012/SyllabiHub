@@ -33,6 +33,7 @@ Both projects must run **at the same time**, on the **same host name**, on these
 | `frrs-public-build.zip` *(optional)* | `FRRS/public/build` (compiled frontend) | extract into `FRRS/public/` |
 | `syllabihub-public-build.zip` *(optional)* | `SyllabiHub/public/build` (compiled CSS/JS) | extract into `SyllabiHub/public/` |
 | `HANDOVER_LOCAL_SETUP.md` | This runbook | — |
+| `php.ini.reference` *(optional)* | Copy of the source machine's `C:\PHP\php.ini`, for comparison only | do **not** replace their `php.ini`; copy the lines in §2.1 |
 
 The two zips marked *optional* are only needed if the classmate cannot build the frontend. Otherwise `npm run build` recreates them.
 
@@ -47,16 +48,63 @@ Repos:
 
 | Tool | Version | Notes |
 |---|---|---|
-| PHP | **8.3 or newer** | needed by SyllabiHub (Laravel 13); FRRS also runs on it. Must be on `PATH` (`php -v`) |
+| PHP | **8.3 or newer** (source machine runs **8.5.12**) | needed by SyllabiHub (Laravel 13); FRRS also runs on it. Must be on `PATH` (`php -v`) |
 | Composer | 2.x | `composer -V` |
 | Node.js | **22 LTS** (or 20.19+) | Vite 7 requires it. `node -v`, `npm -v` |
 | MySQL | 8.x standalone | must be running before anything else |
 | Git | any recent | to clone both repos |
 
-Required PHP extensions (enable in `php.ini` if missing):
-`openssl`, `pdo_mysql`, `mbstring`, `fileinfo`, `tokenizer`, `xml`, `ctype`, `json`, `dom`, `simplexml`, `curl`, `zip`, `gd`, `bcmath`.
+### 2.1 PHP configuration (`php.ini`)
 
-Check with: `php -m`
+The source machine uses a **standalone PHP 8.5.12** with `C:\PHP\php.ini` (the classmate's path will differ — find it with `php --ini`).
+
+Required `php.ini` lines (uncomment/add, then restart every `php artisan serve` terminal):
+
+```ini
+extension_dir = "C:\PHP\ext"      ; must point at the real ext folder
+
+extension=curl
+extension=fileinfo
+extension=gd
+extension=intl
+extension=mbstring
+extension=openssl
+extension=pdo_mysql
+extension=zip
+```
+
+Tuned values used on the source machine:
+
+```ini
+memory_limit          = 256M
+upload_max_filesize   = 100M
+post_max_size         = 105M
+max_input_time        = 60
+max_execution_time    = 30
+error_reporting       = E_ALL
+display_errors        = On
+variables_order       = "GPCS"
+file_uploads          = On
+allow_url_fopen       = On
+default_socket_timeout = 60
+date.timezone         = Asia/Manila
+```
+
+Notes:
+
+- `pdo_sqlite` is **intentionally not enabled**. It is only needed by the FRRS automated test suite; both applications run without it.
+- OPcache is enabled for the web server, disabled for CLI (`opcache.enable_cli=0`). This is optional.
+- After editing `php.ini`, close and restart both `php artisan serve` terminals.
+- Verify:
+
+```bat
+php -v
+php -m
+php -r "echo ini_get('upload_max_filesize').' / '.ini_get('post_max_size').' / '.ini_get('date.timezone');"
+```
+
+Expected modules include: `curl`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_mysql`, `zip`.
+`bcmath`, `dom`, `xml`, `tokenizer`, `json` and `ctype` are built into the standard Windows PHP build; if your build lacks any of them, enable them in `php.ini` too.
 
 > Windows note: if `php`, `composer`, `mysql` are not on `PATH`, use their full paths (e.g. `C:\php\php.exe`) in every command below.
 
@@ -289,6 +337,8 @@ Exact reference counts from the source machine:
 | Pages unstyled | `public/build` missing. Run `npm run build`. |
 | PDF/DOCX 404 in public catalogue | `php artisan storage:link` not run, or `storage/app/private/syllabus-published/` not restored. |
 | `SQLSTATE[HY000] [2054]` auth plugin error | MySQL 8 default auth. Run `ALTER USER 'frrs_local_user'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '<password>';` (or `mysql_native_password` for older clients). |
+| `could not find driver` / missing `ext-*` | A PHP extension is off. `php -m`, enable it in `php.ini` (§2.1), then restart both `php artisan serve` terminals. |
+| Large upload rejected (`The file failed to upload`) | Raise `upload_max_filesize` / `post_max_size` in `php.ini` and restart PHP. |
 | `Target class […] does not exist` | `composer dump-autoload`. |
 | Port already in use | `netstat -ano | findstr :8000` (or `:8001`), stop the conflicting process. Do not change the ports — the integration is hard-wired to 8000/8001. |
 | Wrong times in activity logs | SyllabiHub: `APP_TIMEZONE=Asia/Manila`. |
@@ -310,6 +360,7 @@ Exact reference counts from the source machine:
 > You are setting up two Laravel applications on this Windows machine from a provided handover folder: **FRRS** (port 8000) and **SyllabiHub** (port 8001). Standalone PHP, Composer, Node.js, npm, MySQL and Git are already installed; they may not be on `PATH`.
 >
 > Steps:
+> 0. Confirm `php -v` is 8.3 or newer and `php -m` lists `curl`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_mysql`, `zip`. Enable any missing one in `php.ini`, and set `upload_max_filesize=100M`, `post_max_size=105M`, `max_input_time=60`, `date.timezone=Asia/Manila` (full block in §2.1). Restart PHP after edits.
 > 1. Start MySQL. Create databases `frrs_staging_copy` and `syllabihub_fresh` with `utf8mb4_unicode_ci`.
 > 2. Create MySQL users `frrs_local_user` and `syllabihub_fresh` at hosts `127.0.0.1` and `localhost`, using the exact passwords in `FRRS.env` and `SyllabiHub.env`, granting each user access only to its own database.
 > 3. Import `frrs_staging_copy.sql` and `syllabihub_fresh.sql`.
@@ -344,6 +395,9 @@ Compress-Archive -Path SyllabiHub\public\poc         -DestinationPath syllabihub
 # 4. Optional compiled frontends
 Compress-Archive -Path FRRS\public\build             -DestinationPath frrs-public-build.zip -Force
 Compress-Archive -Path SyllabiHub\public\build       -DestinationPath syllabihub-public-build.zip -Force
+
+# 5. PHP configuration reference (compare only — do not replace their file)
+Copy-Item C:\PHP\php.ini php.ini.reference
 ```
 
 Do **not** include `vendor`, `node_modules`, `storage/logs`, `storage/framework`, or any `.sql` inside the Git repositories.
