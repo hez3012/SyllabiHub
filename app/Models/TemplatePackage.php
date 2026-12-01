@@ -67,6 +67,24 @@ class TemplatePackage extends Model
         self::STATUS_RETIRED => [],
     ];
 
+    /** @var array<string, string> */
+    public const TRANSITION_LABELS = [
+        self::STATUS_UNDER_PREPARATION => 'Start preparation',
+        self::STATUS_UNDER_VALIDATION => 'Send for validation',
+        self::STATUS_READY => 'Mark Ready for Faculty Use',
+        self::STATUS_RETIRED => 'Retire this version',
+    ];
+
+    /** @var array<string, string> */
+    public const STATUS_MEANINGS = [
+        self::STATUS_RETRIEVED => 'Snapshot copied from FRRS. Nothing has been prepared yet.',
+        self::STATUS_UNDER_PREPARATION => 'Placeholders and marked regions are being mapped for the editor (Phase 8).',
+        self::STATUS_UNDER_VALIDATION => 'Placeholders and required sections are being checked before release.',
+        self::STATUS_READY => 'Eligible as the default template for new faculty workspaces.',
+        self::STATUS_RETIRED => 'No longer offered. Kept only as history.',
+        self::STATUS_UNSUPPORTED_FORMAT => 'Not a .docx source, so it cannot be prepared. Upload a .docx in FRRS.',
+    ];
+
     protected $fillable = [
         'source_course_id',
         'course_code',
@@ -86,6 +104,7 @@ class TemplatePackage extends Model
         'blocked_reason',
         'official_slot',
         'official_since',
+        'source_removed_at',
         'source_updated_at',
         'retrieved_at',
         'retrieved_by_issuer',
@@ -97,6 +116,7 @@ class TemplatePackage extends Model
         'source_updated_at' => 'datetime',
         'retrieved_at' => 'datetime',
         'official_since' => 'datetime',
+        'source_removed_at' => 'datetime',
         'byte_size' => 'integer',
     ];
 
@@ -123,6 +143,16 @@ class TemplatePackage extends Model
     public function isRetired(): bool
     {
         return $this->readiness_status === self::STATUS_RETIRED;
+    }
+
+    public function isRemoved(): bool
+    {
+        return $this->source_removed_at !== null;
+    }
+
+    public function isActive(): bool
+    {
+        return ! $this->isRemoved() && ! $this->isRetired();
     }
 
     public function isReady(): bool

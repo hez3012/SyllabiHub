@@ -172,7 +172,11 @@ final class FrrsHandoffController extends Controller
 
     public function back(): RedirectResponse
     {
-        return redirect()->away($this->frrs->baseUrl());
+        // Return to the FRRS workspace, not the public landing page. FRRS keeps
+        // its own session, so the user stays signed in there.
+        $path = '/'.ltrim((string) config('services.frrs.return_path', '/dashboard'), '/');
+
+        return redirect()->away($this->frrs->baseUrl().$path);
     }
 
     /**

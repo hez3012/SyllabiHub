@@ -44,10 +44,14 @@ final class TemplateController extends Controller
             ->orderByDesc('retrieved_at')
             ->get();
 
+        $active = $packages->whereNull('source_removed_at');
+
         return view('templates.index', [
             'actor' => $actor,
-            'official' => $packages->where('official_slot', TemplatePackage::OFFICIAL_SLOT)->values(),
-            'archived' => $packages->whereNull('official_slot')->values(),
+            'official' => $active->where('official_slot', TemplatePackage::OFFICIAL_SLOT)->values(),
+            'archived' => $active->whereNull('official_slot')->values(),
+            'removed' => $packages->whereNotNull('source_removed_at')->values(),
+            'retrievalReport' => session('retrieval_report', []),
             'canSync' => $this->permissions->allows($actor, 'templates.mapping.manage'),
             'canManageReadiness' => $this->permissions->allows($actor, 'templates.readiness.manage'),
             'canPublish' => $this->permissions->allows($actor, 'template.package.publish'),
@@ -77,37 +81,37 @@ final class TemplateController extends Controller
                 'frrs_unavailable',
             );
 
-            return back()->withErrors([
-                'sync' => 'FRRS template retrieval failed: '.$exception->getMessage(),
-            ]);
-        }
-
-        $message = sprintf(
-            'Retrieved %d new, %d already up to date, %d unsupported format, %d source files missing in FRRS, %d program unresolved, %d failed.',
-            $summary['created'],
-            $summary['unchanged'],
-            $summary['unsupported'],
-            $summary['missing'],
-            $summary['unresolved'],
-            $summary['failed'],
-        );
-
-        if ($summary['errors'] !== []) {
             return back()->with(
                 'error',
-                $message.' '.implode(' ', array_slice($summary['errors'], 0, 3))
+                'FRRS could not be reached or refused the request: '.$exception->getMessage()
             );
         }
 
+        $message = sprintf(
+            'New %d · Restored %d · Up to date %d · Needs DOCX %d · Unavailable in FRRS %d · Removed %d · Failed %d',
+            $summary['created'],
+            $summary['restored'],
+            $summary['unchanged'],
+            $summary['unsupported'],
+            $summary['missing'],
+            $summary['removed'],
+            $summary['failed'],
+        );
+
         if ($summary['failed'] > 0) {
-            return back()->with('error', $message);
+            return back()
+                ->with('retrieval_report', $summary['rows'])
+                ->with('error', $message.'. Some files could not be downloaded.');
         }
 
-        if ($summary['missing'] > 0 || $summary['unsupported'] > 0) {
-            return back()->with('warning', $message);
-        }
+        // Nothing new, nothing removed, only unavailable sources.
+        $noChange = $summary['created'] === 0
+            && $summary['removed'] === 0
+            && $summary['unsupported'] === 0;
 
-        return back()->with('status', $message);
+        return back()
+            ->with('retrieval_report', $summary['rows'])
+            ->with($noChange ? 'warning' : 'status', $message);
     }
 
     public function transition(Request $request, TemplatePackage $package): RedirectResponse

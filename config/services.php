@@ -43,6 +43,7 @@ return [
         'client_secret' => env('FRRS_CLIENT_SECRET'),
         'revocation_secret' => env('FRRS_REVOCATION_SECRET'),
         'redirect' => env('FRRS_REDIRECT', 'http://localhost:8001/auth/frrs/callback'),
+        'return_path' => env('FRRS_RETURN_PATH', '/dashboard'),
         'introspection_ttl' => (int) env('FRRS_INTROSPECTION_TTL', 0),
         'timeout' => (int) env('FRRS_HTTP_TIMEOUT', 10),
     ],

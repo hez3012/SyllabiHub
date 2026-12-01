@@ -51,7 +51,7 @@ related:
 
 | Endpoint | Purpose | Guards |
 |---|---|---|
-| `GET /api/syllabihub/course-templates` | Lists retrievable template sources, one entry per course and program, with `source` (`course_level` or `faculty_finalized`), `syllabus_id` and `file_available` | 503 when integration disabled, 401 on bad HTTP Basic, `throttle:60,1` |
+| `GET /api/syllabihub/course-templates` | Lists retrievable template sources, one entry per course and program, with `source` (`course_level` or `faculty_finalized`), `syllabus_id`, `file_available` and `draft_count` | 503 when integration disabled, 401 on bad HTTP Basic, `throttle:60,1` |
 | `GET /api/syllabihub/course-templates/{course}/file` | Streams the stored file; optional `syllabus_id` selects a finalized `course_syllabi` row belonging to that course | Same guards, plus 404 for a missing row, a non-finalized row, or a missing file; no caller-supplied path |
 
 Source precedence: the course-level file (`courses.syllabus_file_path`) first, then the latest `finalized` `course_syllabi` file per program. `draft` files are never exposed. FRRS continues to own `finalized`/`draft` semantics, its `pdf`/`doc`/`docx` uploads and FLSS synchronisation.

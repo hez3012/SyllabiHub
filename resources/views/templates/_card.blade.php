@@ -1,12 +1,18 @@
 @php
     $isDocx = $package->file_extension === 'docx';
+    $isRemoved = $package->isRemoved();
 @endphp
 
 <article class="sh-package-card">
     <div class="sh-package-card-head">
-        <span class="sh-badge {{ $badge($package->readiness_status) }}">
-            {{ $package->statusLabel() }}
-        </span>
+        @if($isRemoved)
+            <span class="sh-badge sh-badge-danger">Source removed</span>
+        @else
+            <span class="sh-badge {{ $badge($package->readiness_status) }}">
+                {{ $package->statusLabel() }}
+            </span>
+        @endif
+
         <span class="sh-badge {{ $isDocx ? 'sh-badge-neutral' : 'sh-badge-danger' }}">
             {{ strtoupper($package->file_extension) }}
         </span>
@@ -39,13 +45,22 @@
         </div>
     </div>
 
-    @if($package->blocked_reason === \App\Models\TemplatePackage::BLOCKED_NOT_DOCX)
+    @if($isRemoved)
+        <div class="sh-muted" style="font-size: 12px; margin: 0;">
+            Deleted in FRRS on {{ $package->source_removed_at?->format('M d, Y') }}. It is no longer
+            official or pending.
+        </div>
+    @elseif($package->blocked_reason === \App\Models\TemplatePackage::BLOCKED_NOT_DOCX)
         <div class="sh-error" style="font-size: 12px; margin: 0;">
             DOCX required — this source cannot be prepared or published.
         </div>
     @elseif($package->blocked_reason === \App\Models\TemplatePackage::BLOCKED_NO_PROGRAM)
         <div class="sh-muted" style="font-size: 12px; margin: 0;">
             Program unresolved in FRRS. Readiness is blocked until the course is mapped to a program.
+        </div>
+    @else
+        <div class="sh-muted" style="font-size: 12px; margin: 0;">
+            {{ \App\Models\TemplatePackage::STATUS_MEANINGS[$package->readiness_status] ?? '' }}
         </div>
     @endif
 
@@ -55,28 +70,30 @@
             Download snapshot
         </a>
 
-        @if($showOfficialAction && $canSetOfficial && ! $package->isRetired())
-            <form method="POST" action="{{ route('templates.official', $package) }}">
-                @csrf
-                <button class="sh-btn sh-btn-secondary sh-btn-sm" type="submit">
-                    <i data-lucide="check" aria-hidden="true" style="width: 14px; height: 14px;"></i>
-                    Set as official
-                </button>
-            </form>
+        @if(! $isRemoved)
+            @if($showOfficialAction && $canSetOfficial && ! $package->isRetired())
+                <form method="POST" action="{{ route('templates.official', $package) }}">
+                    @csrf
+                    <button class="sh-btn sh-btn-secondary sh-btn-sm" type="submit">
+                        <i data-lucide="check" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                        Set as official
+                    </button>
+                </form>
+            @endif
+
+            @foreach($package->availableTransitions() as $target)
+                @continue(! $canMoveTo($package, $target))
+                @continue($target !== \App\Models\TemplatePackage::STATUS_RETIRED && ! $package->supportsPreparation())
+
+                <form method="POST" action="{{ route('templates.readiness', $package) }}">
+                    @csrf
+                    <input type="hidden" name="status" value="{{ $target }}">
+                    <button class="sh-btn sh-btn-ghost sh-btn-sm" type="submit">
+                        <i data-lucide="arrow-right" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                        {{ \App\Models\TemplatePackage::TRANSITION_LABELS[$target] ?? ('Move to '.$target) }}
+                    </button>
+                </form>
+            @endforeach
         @endif
-
-        @foreach($package->availableTransitions() as $target)
-            @continue(! $canMoveTo($package, $target))
-            @continue($target !== \App\Models\TemplatePackage::STATUS_RETIRED && ! $package->supportsPreparation())
-
-            <form method="POST" action="{{ route('templates.readiness', $package) }}">
-                @csrf
-                <input type="hidden" name="status" value="{{ $target }}">
-                <button class="sh-btn sh-btn-ghost sh-btn-sm" type="submit">
-                    <i data-lucide="arrow-right" aria-hidden="true" style="width: 14px; height: 14px;"></i>
-                    Move to {{ \App\Models\TemplatePackage::STATUS_LABELS[$target] }}
-                </button>
-            </form>
-        @endforeach
     </div>
 </article>

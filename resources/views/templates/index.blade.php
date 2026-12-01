@@ -19,6 +19,14 @@
         default => 'sh-badge-info',
     };
 
+    $outcomeBadge = fn (string $outcome): string => match ($outcome) {
+        'created', 'restored' => 'sh-badge-success',
+        'unchanged', 'draft' => 'sh-badge-neutral',
+        'unsupported', 'failed' => 'sh-badge-danger',
+        'missing', 'unresolved', 'removed' => 'sh-badge-warning',
+        default => 'sh-badge-info',
+    };
+
     $all = $official->concat($archived);
     $pairs = $all->groupBy(fn ($package): string => $package->course_code.'|'.$package->program_key);
     $missingOfficial = $pairs->filter(
@@ -66,10 +74,40 @@
                 <div>
                     A course-level template file is used first. When a course has none, SyllabiHub falls
                     back to the latest <strong>Finalized</strong> syllabus file for each program. Draft
-                    files are never retrieved. Only a <strong>.docx</strong> source can move forward.
+                    files are never retrieved. Deleting a file in FRRS removes it from the active lists
+                    here on the next retrieval.
                 </div>
             </div>
         </div>
+
+        @if(! empty($retrievalReport))
+            <section class="sh-card">
+                <div class="sh-card-head">
+                    <h2 class="sh-title-sm" style="font-size: 15px;">Last retrieval</h2>
+                    <span class="sh-badge sh-badge-neutral">{{ count($retrievalReport) }}</span>
+                </div>
+                <div class="sh-card-body">
+                    <div class="sh-status-list">
+                        @foreach($retrievalReport as $row)
+                            <div class="sh-status-row">
+                                <div style="min-width: 0;">
+                                    <div style="font-weight: 600; font-size: 13px;">
+                                        {{ $row['course_code'] }}
+                                        <span class="sh-muted" style="font-weight: 400;">· {{ $row['program'] }}</span>
+                                    </div>
+                                    <div class="sh-muted" style="font-size: 12px; margin-top: 2px;">
+                                        {{ $row['message'] }}
+                                    </div>
+                                </div>
+                                <span class="sh-badge {{ $outcomeBadge($row['outcome']) }}">
+                                    {{ ucfirst($row['outcome']) }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
 
         @if($missingOfficial->isNotEmpty())
             <div class="sh-notice sh-notice-warning">
@@ -83,6 +121,34 @@
                 </div>
             </div>
         @endif
+
+        <section class="sh-card">
+            <div class="sh-card-head">
+                <h2 class="sh-title-sm" style="font-size: 15px;">What the statuses mean</h2>
+            </div>
+            <div class="sh-card-body">
+                <div class="sh-status-list">
+                    @foreach(\App\Models\TemplatePackage::STATUS_MEANINGS as $status => $meaning)
+                        <div class="sh-status-row">
+                            <span class="sh-badge {{ $badge($status) }}">
+                                {{ \App\Models\TemplatePackage::STATUS_LABELS[$status] }}
+                            </span>
+                            <span class="sh-muted" style="font-size: 12px; text-align: right; max-width: 62%;">
+                                {{ $meaning }}
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="sh-divider" style="margin: 12px 0;"></div>
+
+                <p class="sh-muted" style="font-size: 13px; margin: 0;">
+                    <strong>Ready for Faculty Use</strong> and <strong>Official</strong> are two different things.
+                    Readiness says how prepared a template is. <strong>Official</strong> picks which version
+                    faculty get by default. Only one version per course and program can be official.
+                </p>
+            </div>
+        </section>
 
         <section class="sh-stack" style="gap: var(--sh-space-4);">
             <div class="sh-row" style="justify-content: space-between;">
@@ -145,5 +211,29 @@
                 </div>
             @endif
         </section>
+
+        @if($removed->isNotEmpty())
+            <details class="sh-card">
+                <summary style="cursor: pointer; padding: var(--sh-space-4) var(--sh-space-5); display: flex; align-items: center; justify-content: space-between;">
+                    <span class="sh-title-sm" style="font-size: 15px;">
+                        Removed at source
+                        <span class="sh-muted" style="font-weight: 400;">— the file no longer exists in FRRS</span>
+                    </span>
+                    <span class="sh-badge sh-badge-warning">{{ $removed->count() }}</span>
+                </summary>
+
+                <div style="padding: var(--sh-space-4) var(--sh-space-5) var(--sh-space-5);">
+                    <p class="sh-muted" style="font-size: 13px; margin: 0 0 12px;">
+                        These snapshots lost their FRRS source and are no longer official or pending.
+                        They stay here as history, following the archive-first rule.
+                    </p>
+                    <div class="sh-card-grid">
+                        @foreach($removed as $package)
+                            @include('templates._card', ['package' => $package, 'showOfficialAction' => false])
+                        @endforeach
+                    </div>
+                </div>
+            </details>
+        @endif
     </div>
 @endsection

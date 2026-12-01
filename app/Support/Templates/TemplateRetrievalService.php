@@ -6,6 +6,7 @@ use App\Models\TemplatePackage;
 use App\Models\TemplatePackageTransition;
 use App\Support\Audit\AuditService;
 use App\Support\Frrs\FrrsClient;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -13,7 +14,11 @@ use Illuminate\Support\Str;
  * Retrieves FRRS course master templates into versioned SyllabiHub snapshots.
  *
  * FRRS stays authoritative for the source template. SyllabiHub only stores a
- * private copy plus its own readiness lifecycle (BR-067, DEC-099, DEC-141).
+ * private copy plus its own readiness lifecycle (BR-067, DEC-099, DEC-142).
+ *
+ * A sync also reconciles removals: when FRRS no longer holds an available
+ * source for a course and program, the stored snapshot is marked as removed
+ * and loses any official marker (DEC-143).
  */
 final class TemplateRetrievalService
 {
@@ -25,21 +30,39 @@ final class TemplateRetrievalService
 
     /**
      * @param  array{issuer: string, subject: string, role_key: string}  $actor
-     * @return array{created: int, unchanged: int, unsupported: int, missing: int, failed: int, unresolved: int, errors: list<string>}
+     * @return array{
+     *     created: int,
+     *     unchanged: int,
+     *     unsupported: int,
+     *     missing: int,
+     *     removed: int,
+     *     failed: int,
+     *     unresolved: int,
+     *     errors: list<string>,
+     *     rows: list<array{course_code: string, program: string, outcome: string, message: string}>
+     * }
      */
     public function sync(array $actor): array
     {
         $summary = [
             'created' => 0,
             'unchanged' => 0,
+            'restored' => 0,
             'unsupported' => 0,
             'missing' => 0,
+            'removed' => 0,
             'failed' => 0,
             'unresolved' => 0,
             'errors' => [],
+            'rows' => [],
         ];
 
+        /** @var array<string, bool> $live */
+        $live = [];
+
         foreach ($this->frrs->courseTemplates() as $source) {
+            $this->recordLiveSource($source, $live);
+
             try {
                 $this->retrieve($source, $actor, $summary);
             } catch (\Throwable $exception) {
@@ -49,8 +72,16 @@ final class TemplateRetrievalService
                     (string) ($source['course_code'] ?? 'unknown course'),
                     $exception->getMessage()
                 );
+                $summary['rows'][] = [
+                    'course_code' => (string) ($source['course_code'] ?? 'Unknown course'),
+                    'program' => $this->programLabel($source),
+                    'outcome' => 'failed',
+                    'message' => $exception->getMessage(),
+                ];
             }
         }
+
+        $summary['removed'] = $this->reconcileRemovedSources($actor, $live, $summary['rows']);
 
         AuditService::record(
             'TEMPLATE_SYNC_COMPLETED',
@@ -59,8 +90,10 @@ final class TemplateRetrievalService
             [
                 'created' => $summary['created'],
                 'unchanged' => $summary['unchanged'],
+                'restored' => $summary['restored'],
                 'unsupported' => $summary['unsupported'],
                 'missing' => $summary['missing'],
+                'removed' => $summary['removed'],
                 'failed' => $summary['failed'],
                 'unresolved' => $summary['unresolved'],
             ],
@@ -69,6 +102,115 @@ final class TemplateRetrievalService
         );
 
         return $summary;
+    }
+
+    /**
+     * Marks every stored snapshot whose course and program no longer has an
+     * available source in FRRS.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     * @param  array<string, bool>  $live
+     * @param  list<array{course_code: string, program: string, outcome: string, message: string}>  $rows
+     */
+    private function reconcileRemovedSources(array $actor, array $live, array &$rows): int
+    {
+        $removed = 0;
+        $reported = [];
+
+        $packages = TemplatePackage::query()
+            ->whereNull('source_removed_at')
+            ->where('readiness_status', '!=', TemplatePackage::STATUS_RETIRED)
+            ->get();
+
+        foreach ($packages as $package) {
+            $key = $package->course_code.'|'.$package->program_key;
+
+            if (($live[$key] ?? false) === true) {
+                continue;
+            }
+
+            $wasOfficial = $package->isOfficial();
+
+            DB::transaction(function () use ($package, $actor, $wasOfficial): void {
+                $package->update([
+                    'official_slot' => null,
+                    'official_since' => null,
+                    'source_removed_at' => now(),
+                ]);
+
+                TemplatePackageTransition::create([
+                    'template_package_id' => $package->id,
+                    'from_status' => $package->readiness_status,
+                    'to_status' => $package->readiness_status,
+                    'actor_issuer' => $actor['issuer'],
+                    'actor_subject' => $actor['subject'],
+                    'actor_role' => $actor['role_key'],
+                    'note' => $wasOfficial
+                        ? 'Source removed in FRRS. The official marker was cleared.'
+                        : 'Source removed in FRRS.',
+                ]);
+            });
+
+            $removed++;
+
+            if (! isset($reported[$key])) {
+                $reported[$key] = true;
+                $rows[] = [
+                    'course_code' => $package->course_code,
+                    'program' => $package->programLabel(),
+                    'outcome' => 'removed',
+                    'message' => 'No available source in FRRS anymore. Removed from the active lists.',
+                ];
+            }
+
+            AuditService::record(
+                'TEMPLATE_SOURCE_REMOVED',
+                'Mark template package as removed at source',
+                $actor,
+                [
+                    'course_code' => $package->course_code,
+                    'program' => $package->program_key,
+                    'was_official' => $wasOfficial,
+                ],
+                resourceType: 'template_package',
+                resourceRef: (string) $package->id,
+            );
+        }
+
+        return $removed;
+    }
+
+    /**
+     * @param  array<string, mixed>  $source
+     * @param  array<string, bool>  $live
+     */
+    private function recordLiveSource(array $source, array &$live): void
+    {
+        $courseCode = trim((string) ($source['course_code'] ?? ''));
+
+        if ($courseCode === '') {
+            return;
+        }
+
+        $available = ($source['file_available'] ?? true) !== false;
+
+        $programs = array_values(array_filter(
+            (array) ($source['programs'] ?? []),
+            static fn ($program): bool => is_array($program)
+        ));
+
+        if ($programs === []) {
+            $key = $courseCode.'|'.TemplatePackage::PROGRAM_UNRESOLVED;
+            $live[$key] = ($live[$key] ?? false) || $available;
+
+            return;
+        }
+
+        foreach ($programs as $program) {
+            $programCode = trim((string) ($program['program_code'] ?? ''));
+            $key = $courseCode.'|'.($programCode !== '' ? $programCode : TemplatePackage::PROGRAM_UNRESOLVED);
+            $live[$key] = ($live[$key] ?? false) || $available;
+        }
     }
 
     /**
@@ -85,8 +227,26 @@ final class TemplateRetrievalService
             throw new \RuntimeException('FRRS returned a course without id or code.');
         }
 
+        $draftCount = (int) ($source['draft_count'] ?? 0);
+
+        if ($draftCount > 0) {
+            $summary['rows'][] = [
+                'course_code' => $courseCode,
+                'program' => 'All programs',
+                'outcome' => 'draft',
+                'message' => $draftCount.' draft '.($draftCount === 1 ? 'file was' : 'files were')
+                    .' skipped — only Finalized files are used as templates.',
+            ];
+        }
+
         if (($source['file_available'] ?? true) === false) {
             $summary['missing']++;
+            $summary['rows'][] = [
+                'course_code' => $courseCode,
+                'program' => $this->programLabel($source),
+                'outcome' => 'missing',
+                'message' => 'FRRS has a record, but the file is not on the FRRS disk.',
+            ];
 
             return;
         }
@@ -135,13 +295,43 @@ final class TemplateRetrievalService
             $programCode = trim((string) ($program['program_code'] ?? ''));
             $programKey = $programCode !== '' ? $programCode : TemplatePackage::PROGRAM_UNRESOLVED;
 
-            $alreadyStored = TemplatePackage::query()
+            $existing = TemplatePackage::query()
                 ->forPair($courseCode, $programKey)
                 ->where('checksum_sha256', $checksum)
-                ->exists();
+                ->first();
 
-            if ($alreadyStored) {
+            if ($existing !== null && $existing->source_removed_at === null) {
                 $summary['unchanged']++;
+                $summary['rows'][] = [
+                    'course_code' => $courseCode,
+                    'program' => $programCode !== '' ? $programCode : 'Program unresolved',
+                    'outcome' => 'unchanged',
+                    'message' => 'Already stored and up to date.',
+                ];
+
+                continue;
+            }
+
+            if ($existing !== null) {
+                $existing->update(['source_removed_at' => null]);
+
+                TemplatePackageTransition::create([
+                    'template_package_id' => $existing->id,
+                    'from_status' => $existing->readiness_status,
+                    'to_status' => $existing->readiness_status,
+                    'actor_issuer' => $actor['issuer'],
+                    'actor_subject' => $actor['subject'],
+                    'actor_role' => $actor['role_key'],
+                    'note' => 'Source available in FRRS again. Restored to the active lists.',
+                ]);
+
+                $summary['restored']++;
+                $summary['rows'][] = [
+                    'course_code' => $courseCode,
+                    'program' => $programCode !== '' ? $programCode : 'Program unresolved',
+                    'outcome' => 'restored',
+                    'message' => 'The FRRS source is available again. Restored to the active lists.',
+                ];
 
                 continue;
             }
@@ -191,8 +381,27 @@ final class TemplateRetrievalService
 
             if (! $isDocx) {
                 $summary['unsupported']++;
+                $summary['rows'][] = [
+                    'course_code' => $courseCode,
+                    'program' => $programCode !== '' ? $programCode : 'Program unresolved',
+                    'outcome' => 'unsupported',
+                    'message' => 'Stored, but only .docx can be prepared. Upload a .docx in FRRS.',
+                ];
             } elseif ($blockedReason === TemplatePackage::BLOCKED_NO_PROGRAM) {
                 $summary['unresolved']++;
+                $summary['rows'][] = [
+                    'course_code' => $courseCode,
+                    'program' => 'Program unresolved',
+                    'outcome' => 'unresolved',
+                    'message' => 'The course has no program mapping in FRRS.',
+                ];
+            } else {
+                $summary['rows'][] = [
+                    'course_code' => $courseCode,
+                    'program' => $programCode,
+                    'outcome' => 'created',
+                    'message' => 'New snapshot stored.',
+                ];
             }
 
             AuditService::record(
@@ -209,6 +418,30 @@ final class TemplateRetrievalService
                 resourceRef: (string) $package->id,
             );
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $source
+     */
+    private function programLabel(array $source): string
+    {
+        $programs = array_values(array_filter(
+            (array) ($source['programs'] ?? []),
+            static fn ($program): bool => is_array($program)
+        ));
+
+        if ($programs === []) {
+            return 'Program unresolved';
+        }
+
+        $codes = [];
+
+        foreach ($programs as $program) {
+            $code = trim((string) ($program['program_code'] ?? ''));
+            $codes[] = $code !== '' ? $code : 'Program unresolved';
+        }
+
+        return implode(', ', array_unique($codes));
     }
 
     private function store(string $courseCode, int $courseId, string $checksum, string $extension, string $bytes): string

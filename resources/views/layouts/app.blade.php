@@ -55,10 +55,6 @@
                     <span class="sh-role-chip">
                         {{ $actor ? ucfirst($actor['role_key']).' (via FRRS)' : 'Role context pending' }}
                     </span>
-                    <a class="sh-btn sh-btn-ghost sh-btn-sm"
-                       href="{{ rtrim((string) config('services.frrs.base_url'), '/') }}/access-control">
-                        Switch role in FRRS
-                    </a>
                 </div>
             </header>
 

@@ -337,6 +337,97 @@ class TemplateRetrievalTest extends TestCase
             ->assertSee('Course templates');
     }
 
+    public function test_a_deleted_frrs_source_removes_the_snapshot_from_the_active_lists(): void
+    {
+        $state = ['sources' => [$this->source()]];
+        $this->fakeFrrsDynamic(function () use (&$state): array {
+            return $state['sources'];
+        }, 'DOCX-BODY');
+
+        $this->actingAsRole('admin');
+        $this->post('/templates/sync');
+
+        $package = TemplatePackage::firstOrFail();
+        $package->update(['official_slot' => TemplatePackage::OFFICIAL_SLOT, 'official_since' => now()]);
+
+        // FRRS now returns nothing: the course or file was deleted.
+        $state['sources'] = [];
+
+        $this->post('/templates/sync')->assertRedirect();
+
+        $package->refresh();
+
+        $this->assertTrue($package->isRemoved());
+        $this->assertFalse($package->isOfficial());
+        $this->assertNull($package->official_slot);
+        $this->assertSame(0, TemplatePackage::official()->count());
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'TEMPLATE_SOURCE_REMOVED']);
+    }
+
+    public function test_a_source_that_became_unavailable_is_treated_as_removed(): void
+    {
+        $state = ['sources' => [$this->source()]];
+        $this->fakeFrrsDynamic(function () use (&$state): array {
+            return $state['sources'];
+        }, 'DOCX-BODY');
+
+        $this->actingAsRole('admin');
+        $this->post('/templates/sync');
+
+        $this->assertSame(1, TemplatePackage::count());
+
+        $state['sources'] = [$this->source(['file_available' => false])];
+        $this->post('/templates/sync');
+
+        $this->assertTrue(TemplatePackage::firstOrFail()->isRemoved());
+        $this->assertSame(1, TemplatePackage::count(), 'The snapshot is kept as history.');
+    }
+
+    public function test_a_removed_snapshot_returns_when_frrs_holds_the_file_again(): void
+    {
+        $state = ['sources' => [$this->source()]];
+        $this->fakeFrrsDynamic(function () use (&$state): array {
+            return $state['sources'];
+        }, 'DOCX-BODY');
+
+        $this->actingAsRole('admin');
+        $this->post('/templates/sync');
+
+        $state['sources'] = [$this->source(['file_available' => false])];
+        $this->post('/templates/sync');
+        $this->assertTrue(TemplatePackage::firstOrFail()->isRemoved());
+
+        $state['sources'] = [$this->source()];
+        $this->post('/templates/sync');
+
+        $this->assertSame(0, TemplatePackage::whereNotNull('source_removed_at')->count());
+        $this->assertSame(1, TemplatePackage::count(), 'The same checksum is restored, not duplicated.');
+    }
+
+    public function test_the_retrieval_report_lists_each_course_outcome(): void
+    {
+        $this->fakeFrrs([
+            $this->source(),
+            $this->source([
+                'course_id' => 78,
+                'course_code' => 'FIMA 011',
+                'file_available' => false,
+            ]),
+        ], 'DOCX-BODY');
+
+        $this->actingAsRole('admin');
+
+        $this->post('/templates/sync')
+            ->assertRedirect()
+            ->assertSessionHas('retrieval_report');
+
+        $report = collect(session('retrieval_report'));
+
+        $this->assertSame(2, $report->count());
+        $this->assertSame('created', $report->firstWhere('course_code', 'INTE 202')['outcome']);
+        $this->assertSame('missing', $report->firstWhere('course_code', 'FIMA 011')['outcome']);
+    }
+
     /**
      * The no-session redirect is covered by `PublicShellTest` because this class
      * disables the FRRS context middleware.
@@ -345,10 +436,25 @@ class TemplateRetrievalTest extends TestCase
      */
     private function fakeFrrs(array $sources, string $bytes): void
     {
+        $this->fakeFrrsDynamic(fn (): array => $sources, $bytes);
+    }
+
+    /**
+     * A fake whose source list can change between syncs in the same test.
+     *
+     * `Http::fake()` merges stubs, so a later call cannot replace an earlier
+     * one. A mutable closure keeps a single stub in charge.
+     *
+     * @param  callable(): list<array<string, mixed>>  $sources
+     */
+    private function fakeFrrsDynamic(callable $sources, string $bytes): void
+    {
         Http::fake(function (Request $request) use ($sources, $bytes) {
+            $list = $sources();
+
             if (preg_match('#/course-templates/(\d+)/file(\?.*)?$#', $request->url(), $matches)) {
                 $courseId = (int) $matches[1];
-                $source = collect($sources)->firstWhere('course_id', $courseId);
+                $source = collect($list)->firstWhere('course_id', $courseId);
 
                 return $source === null
                     ? Http::response(['error' => 'template_file_missing'], 404)
@@ -356,7 +462,7 @@ class TemplateRetrievalTest extends TestCase
             }
 
             if (str_ends_with($request->url(), '/course-templates')) {
-                return Http::response(['data' => array_values($sources)], 200);
+                return Http::response(['data' => array_values($list)], 200);
             }
 
             return Http::response(['error' => 'unexpected'], 500);

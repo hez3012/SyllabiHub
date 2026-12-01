@@ -65,3 +65,4 @@ Homestead.yaml
 # Runtime storage: never commit uploaded or generated documents
 /storage/app/private/*
 /storage/app/public/*
+/storage/framework/testing/*

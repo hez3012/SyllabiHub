@@ -196,6 +196,66 @@ Verified by rendering the page against the real development data: the
 `ACCO 013` card renders with the full file name, `Uploaded Dec 01, 2026`,
 `819.0 KB`, `BSBA-MM`, and a **Set as official** action.
 
+## Revision 4 — deletion reconciliation, clearer reporting, navigation (`2026-12-01`)
+
+Owner review of the working demo raised four issues.
+
+### Source deletion (`DEC-143`)
+
+Each sync now reconciles removals. A snapshot is marked `source_removed_at` and
+loses the official marker when FRRS no longer holds an available source for its
+course and program — whether the row was deleted or only the file was deleted.
+
+| Before | After |
+|---|---|
+| Deleted in FRRS, still official here | Removed from the official and pending lists, official marker cleared, moved to a collapsed "Removed at source" section |
+| Snapshot silently vanished | Kept as history (archive-first, `DEC-085`); restored automatically if the same checksum returns |
+
+Live verification: deleting the FRRS docx removed both stored `ACCO 013` snapshots
+and cleared the official slot (`active=0 removed=2 official=0`).
+
+### Retrieval reporting (`DEC-144`)
+
+The numeric summary was replaced with a per-course report rendered on the page:
+
+| Outcome | Meaning |
+|---|---|
+| Created | New snapshot stored |
+| Restored | The same checksum is available again |
+| Up to date | Already stored |
+| Draft | Skipped by design — only Finalized files are used |
+| Needs DOCX | Stored, but not a `.docx` source |
+| Missing | FRRS has a row, but the file is not on the FRRS disk |
+| Removed | Source gone from FRRS |
+| Failed | Download error |
+
+FRRS now also returns `draft_count` so a skipped draft upload is explained
+instead of looking like a silent failure.
+
+### Status meaning
+
+The page now explains every lifecycle state and states plainly that
+**Ready for Faculty Use** (preparation) and **Official** (which version faculty
+get by default) are two different things. Action labels became intent-based:
+Start preparation, Send for validation, Mark Ready for Faculty Use, Retire this
+version.
+
+### Navigation (`DEC-145`)
+
+- `Go back to FRRS` now targets the FRRS workspace (`/dashboard`) instead of the
+  public landing page, so the FRRS session stays signed in.
+- `Switch role in FRRS` was removed from the SyllabiHub shell.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `php artisan test` | **74 passed, 551 assertions** |
+| `vendor\bin\pint --test` | passed |
+| `npm run build` | passed |
+| Live reconciliation | 2 snapshots removed, official cleared |
+| Page render with real data | "Last retrieval", "Removed at source", "What the statuses mean" all present |
+
 ## Known limitations
 
 - Template mapping (placeholders/regions), PDF preview and DOCX generation are

@@ -38,6 +38,9 @@ Never write synthetic domain rows into a protected working database. Record the 
 | TPL-07 | 2026-12-01 | OpenCode | `951b98c` | `local-dev` | `GET .../course-templates/57/file?syllabus_id=10` | Stream the finalized file; refuse a draft | 200, correct MIME, 838,638 bytes; `syllabus_id=11` (draft) → 404 | PASS | `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md` | — |
 | TPL-08 | 2026-12-01 | OpenCode | `951b98c` | `local-dev` | `TemplateRetrievalService::sync()` after `DEC-142` | Retrieve the finalized fallback and skip missing sources | 1 package created (`ACCO 013`, 819 KB docx), 5 missing skipped, 0 failed | PASS | same | `DEF-003` |
 | TPL-09 | 2026-12-01 | OpenCode | `951b98c` | `test-disposable` | `php artisan test --filter=TemplateRetrievalTest` | File card shows the full file name and upload date; toast markup renders | 17 passed, 75 assertions | PASS | same | — |
+| TPL-10 | 2026-12-01 | OpenCode | `10dc154` | `test-disposable` | `php artisan test` | Deletion reconciliation, restore, and per-course report behaviour | 74 passed, 551 assertions | PASS | `09_DEVELOPMENT_OPERATIONS/30_PHASE_05_TEMPLATES_REPORT.md` | — |
+| TPL-11 | 2026-12-01 | OpenCode | `10dc154` | `local-dev` | `TemplateRetrievalService::sync()` after deleting the FRRS docx | Snapshots with no available source are removed and lose the official marker | active=0, removed=2, official=0; audit `TEMPLATE_SOURCE_REMOVED` written | PASS | same | — |
+| TPL-12 | 2026-12-01 | OpenCode | `10dc154` | `local-dev` | `GET /api/syllabihub/course-templates` | Drafts are counted but never exposed | `draft_count` present (BUMA 018 = 1); no draft entry in `data` | PASS | same | — |
 
 ## Result vocabulary
 
