@@ -120,7 +120,8 @@
 
             <div class="sh-modal-foot">
                 <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
-                <form method="POST" :action="revision ? revision.restoreUrl : '#'">
+                <form method="POST"
+                      :action="revision ? '{{ url('/workspace/'.$workspace->id.'/revisions') }}/' + revision.id + '/restore' : '#'">
                     @csrf
                     <button class="sh-btn sh-btn-primary" type="submit">Restore revision</button>
                 </form>
@@ -167,7 +168,8 @@
 
             <div class="sh-modal-foot">
                 <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
-                <form method="POST" :action="revision ? revision.deleteUrl : '#'">
+                <form method="POST"
+                      :action="revision ? '{{ url('/workspace/'.$workspace->id.'/revisions') }}/' + revision.id : '#'">
                     @csrf
                     @method('DELETE')
                     <button class="sh-btn sh-btn-danger" type="submit">Delete revision</button>
