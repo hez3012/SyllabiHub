@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
+use App\Models\TemplatePackage;
 use App\Support\Audit\AuditService;
 use App\Support\Documents\SyllabusDocxBuilder;
 use App\Support\Documents\SyllabusPdfRenderer;
@@ -32,11 +33,59 @@ final class WorkspaceController extends Controller
         private readonly FrrsClient $frrs,
     ) {}
 
+    private function isFacultyWorkspace(?SyllabusWorkspace $workspace): bool
+    {
+        return $workspace !== null && $workspace->kind === SyllabusWorkspace::KIND_FACULTY;
+    }
+
+    /**
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    private function authoriseView(array $actor, ?SyllabusWorkspace $workspace): void
+    {
+        $key = $this->isFacultyWorkspace($workspace) ? 'workspace.view' : 'syllabus_authoring.view';
+
+        abort_unless($this->permissions->allows($actor, $key), 403);
+    }
+
+    /**
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    private function authoriseManage(array $actor, ?SyllabusWorkspace $workspace): void
+    {
+        $key = $this->isFacultyWorkspace($workspace) ? 'workspace.view' : 'syllabus_authoring.manage';
+
+        abort_unless($this->permissions->allows($actor, $key), 403);
+    }
+
+    /**
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    private function canManage(array $actor, ?SyllabusWorkspace $workspace): bool
+    {
+        $key = $this->isFacultyWorkspace($workspace) ? 'workspace.view' : 'syllabus_authoring.manage';
+
+        return $this->permissions->allows($actor, $key);
+    }
+
+    /**
+     * The message to show when a workspace may not be edited (null when it may).
+     */
+    private function lockedMessage(SyllabusWorkspace $workspace): ?string
+    {
+        return $workspace->isAwaitingReview()
+            ? 'This syllabus was sent to the Director and is read-only until it is reviewed.'
+            : null;
+    }
+
     public function index(Request $request): View
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        $canAuthor = $this->permissions->allows($actor, 'syllabus_authoring.view');
+        $canFaculty = $this->permissions->allows($actor, 'workspace.view');
+
+        abort_unless($canAuthor || $canFaculty, 403);
 
         $filters = [
             'q' => trim((string) $request->query('q', '')),
@@ -68,6 +117,14 @@ final class WorkspaceController extends Controller
 
         [$offerings, $frrsOnline] = $this->offerings();
 
+        $availableTemplates = $this->permissions->allows($actor, 'workspace.view')
+            ? TemplatePackage::query()
+                ->official()
+                ->whereNull('source_removed_at')
+                ->orderBy('course_code')
+                ->get()
+            : collect();
+
         return view('workspace.index', [
             'actor' => $actor,
             'workspaces' => $workspaces,
@@ -75,7 +132,10 @@ final class WorkspaceController extends Controller
             'statusOptions' => SyllabusWorkspace::STATUS_LABELS,
             'offerings' => $offerings,
             'frrsOnline' => $frrsOnline,
-            'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
+            'availableTemplates' => $availableTemplates,
+            'canCreate' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
+            'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage')
+                || $this->permissions->allows($actor, 'workspace.view'),
         ]);
     }
 
@@ -111,6 +171,82 @@ final class WorkspaceController extends Controller
         }
 
         session([$stampKey => time()]);
+    }
+
+    public function fromTemplate(Request $request): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'workspace.view'), 403);
+
+        $data = $request->validate([
+            'template_package_id' => ['required', 'integer'],
+        ]);
+
+        $template = TemplatePackage::query()
+            ->official()
+            ->whereKey($data['template_package_id'])
+            ->first();
+
+        abort_if($template === null, 404);
+
+        $existing = SyllabusWorkspace::query()
+            ->ownedBy($actor)
+            ->where('source_template_package_id', $template->id)
+            ->whereNotIn('status', [SyllabusWorkspace::STATUS_ARCHIVED])
+            ->latest('id')
+            ->first();
+
+        if ($existing !== null) {
+            return redirect()
+                ->route('workspace.editor', $existing)
+                ->with('status', 'You already have a workspace for this template.');
+        }
+
+        try {
+            $workspace = $this->service->createFromTemplate(
+                $actor,
+                $template,
+                $template->course_code.' Course Syllabus',
+            );
+        } catch (\Throwable $exception) {
+            return back()->with('error', 'Could not start from that template: '.$exception->getMessage());
+        }
+
+        return redirect()
+            ->route('workspace.editor', $workspace)
+            ->with('status', 'Workspace started from the official template.');
+    }
+
+    public function submit(Request $request, SyllabusWorkspace $workspace): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        $this->authoriseManage($actor, $workspace);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        abort_unless($this->isFacultyWorkspace($workspace), 403, 'Only faculty workspaces are sent to the Director.');
+
+        if ($message = $this->lockedMessage($workspace)) {
+            return back()->with('error', $message);
+        }
+
+        $data = $request->validate([
+            'revision_id' => ['required', 'integer'],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $revision = $workspace->revisions()->whereKey($data['revision_id'])->first();
+
+        if ($revision === null) {
+            return back()->with('error', 'That revision does not belong to this workspace.');
+        }
+
+        $this->service->submitToDirector($workspace, $revision, $actor, $data['note'] ?? null);
+
+        return redirect()
+            ->route('workspace.editor', $workspace)
+            ->with('status', 'Sent to the Director for approval.');
     }
 
     public function offeringsSearch(Request $request): JsonResponse
@@ -213,7 +349,7 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        $this->authoriseView($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $workspace->load(['revisions', 'currentRevision', 'preset', 'pushes']);
@@ -221,7 +357,7 @@ final class WorkspaceController extends Controller
         return view('workspace.show', [
             'actor' => $actor,
             'workspace' => $workspace,
-            'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
+            'canManage' => $this->canManage($actor, $workspace ?? null),
         ]);
     }
 
@@ -229,7 +365,7 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        $this->authoriseView($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $workspace->load(['currentRevision', 'revisions', 'preset']);
@@ -252,8 +388,10 @@ final class WorkspaceController extends Controller
             'workspace' => $workspace,
             'csrfToken' => csrf_token(),
             'editorConfig' => $editorConfig,
-            'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
+            'canManage' => $this->canManage($actor, $workspace ?? null),
             'canPush' => $this->permissions->allows($actor, 'syllabus_authoring.push'),
+            'canSubmit' => $this->isFacultyWorkspace($workspace) && ! $workspace->isAwaitingReview(),
+            'readOnly' => $workspace->isAwaitingReview(),
             'isBound' => (bool) ($workspace->frrs_course_id && $workspace->frrs_program_id),
         ]);
     }
@@ -264,6 +402,7 @@ final class WorkspaceController extends Controller
         abort_unless($actor, 403);
         abort_unless($this->permissions->allows($actor, 'syllabus_authoring.push'), 403);
         abort_unless($this->owned($workspace, $actor), 404);
+        abort_if($this->isFacultyWorkspace($workspace), 403, 'Faculty workspaces go to the Director, not FRRS.');
 
         if (! $workspace->frrs_course_id || ! $workspace->frrs_program_id || ! $workspace->course_code) {
             return back()->with('error', 'This workspace is not bound to an FRRS course and program.');
@@ -390,7 +529,7 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.export'), 403);
+        $this->authoriseView($actor, $workspace);
         abort_unless($this->owned($workspace, $actor), 404);
     }
 
@@ -405,7 +544,7 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        $this->authoriseView($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $workspace->load('currentRevision');
@@ -419,7 +558,7 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        $this->authoriseView($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $workspace->load('currentRevision');
@@ -442,12 +581,16 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        $this->authoriseManage($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $data = $request->validate([
             'content' => ['required', 'string', 'max:4000000'],
         ]);
+
+        if ($message = $this->lockedMessage($workspace)) {
+            return response()->json(['saved' => false, 'message' => $message], 423);
+        }
 
         $changed = $this->service->saveDraft($workspace, $data['content']);
 
@@ -462,13 +605,17 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        $this->authoriseManage($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $data = $request->validate([
             'content' => ['required', 'string', 'max:4000000'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if ($message = $this->lockedMessage($workspace)) {
+            return response()->json(['saved' => false, 'message' => $message], 423);
+        }
 
         $revision = $this->service->saveRevision(
             $workspace,
@@ -488,7 +635,7 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.view'), 403);
+        $this->authoriseView($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         $revisions = $workspace->revisions()
@@ -515,9 +662,13 @@ final class WorkspaceController extends Controller
     ): RedirectResponse {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        $this->authoriseManage($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
         abort_unless($revision->workspace_id === $workspace->id, 404);
+
+        if ($message = $this->lockedMessage($workspace)) {
+            return back()->with('error', $message);
+        }
 
         $this->service->restoreRevision($workspace, $revision, $actor);
 
@@ -533,12 +684,16 @@ final class WorkspaceController extends Controller
     ): RedirectResponse {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        $this->authoriseManage($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
         abort_unless($revision->workspace_id === $workspace->id, 404);
 
         if ($workspace->revisions()->count() <= 1) {
             return back()->with('error', 'A workspace needs at least one revision.');
+        }
+
+        if ($message = $this->lockedMessage($workspace)) {
+            return back()->with('error', $message);
         }
 
         if ($workspace->pushes()->where('revision_id', $revision->id)->exists()) {
@@ -581,11 +736,15 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        $this->authoriseManage($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         if ($workspace->status === SyllabusWorkspace::STATUS_SENT) {
             return back()->with('error', 'This workspace was sent to FRRS and cannot be deleted here.');
+        }
+
+        if ($workspace->status === SyllabusWorkspace::STATUS_SUBMITTED) {
+            return back()->with('error', 'This syllabus is with the Director and cannot be deleted.');
         }
 
         $title = $workspace->title;
@@ -606,7 +765,7 @@ final class WorkspaceController extends Controller
 
         return redirect()
             ->route('workspace.index')
-            ->with('status', 'Deleted “'.$title.'” permanently.');
+            ->with('status', 'Deleted “'.$title.'” permanently.');
     }
 
     public function archive(Request $request, SyllabusWorkspace $workspace): RedirectResponse
@@ -623,11 +782,15 @@ final class WorkspaceController extends Controller
     {
         $actor = ActorContext::fromRequest($request);
         abort_unless($actor, 403);
-        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        $this->authoriseManage($actor, $workspace ?? null);
         abort_unless($this->owned($workspace, $actor), 404);
 
         if ($workspace->status === SyllabusWorkspace::STATUS_SENT) {
             return back()->with('error', 'This workspace was sent to FRRS. Manage it in FRRS.');
+        }
+
+        if ($workspace->status === SyllabusWorkspace::STATUS_SUBMITTED) {
+            return back()->with('error', 'This syllabus is with the Director and cannot be changed.');
         }
 
         $workspace->update(['status' => $status]);

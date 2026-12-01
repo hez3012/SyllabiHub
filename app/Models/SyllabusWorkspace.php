@@ -20,18 +20,33 @@ class SyllabusWorkspace extends Model
 
     public const STATUS_ARCHIVED = 'archived';
 
+    public const STATUS_SUBMITTED = 'submitted';
+
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    public const KIND_AUTHORING = 'authoring';
+
+    public const KIND_FACULTY = 'faculty';
+
     /** @var array<string, string> */
     public const STATUS_LABELS = [
         self::STATUS_DRAFT => 'Draft',
         self::STATUS_IN_REVIEW => 'In review',
         self::STATUS_SENT => 'Sent to FRRS',
         self::STATUS_ARCHIVED => 'Archived',
+        self::STATUS_SUBMITTED => 'Sent to Director',
+        self::STATUS_APPROVED => 'Approved',
+        self::STATUS_REJECTED => 'Returned',
     ];
 
     protected $fillable = [
         'title',
         'course_code',
         'program_key',
+        'kind',
+        'source_template_package_id',
         'frrs_course_id',
         'frrs_program_id',
         'frrs_section_id',
@@ -40,6 +55,11 @@ class SyllabusWorkspace extends Model
         'current_revision_id',
         'draft_content',
         'draft_saved_at',
+        'submitted_at',
+        'submitted_revision_id',
+        'submission_note',
+        'submitted_docx_path',
+        'submitted_pdf_path',
         'owner_issuer',
         'owner_subject',
         'owner_role',
@@ -49,6 +69,7 @@ class SyllabusWorkspace extends Model
     protected $casts = [
         'last_saved_at' => 'datetime',
         'draft_saved_at' => 'datetime',
+        'submitted_at' => 'datetime',
     ];
 
     /**
@@ -68,6 +89,11 @@ class SyllabusWorkspace extends Model
         return $this->belongsTo(SyllabusPreset::class, 'preset_id');
     }
 
+    public function sourceTemplate(): BelongsTo
+    {
+        return $this->belongsTo(TemplatePackage::class, 'source_template_package_id');
+    }
+
     public function revisions(): HasMany
     {
         return $this->hasMany(SyllabusWorkspaceRevision::class, 'workspace_id')->orderByDesc('revision_no');
@@ -78,9 +104,22 @@ class SyllabusWorkspace extends Model
         return $this->belongsTo(SyllabusWorkspaceRevision::class, 'current_revision_id');
     }
 
+    public function submittedRevision(): BelongsTo
+    {
+        return $this->belongsTo(SyllabusWorkspaceRevision::class, 'submitted_revision_id');
+    }
+
     public function pushes(): HasMany
     {
         return $this->hasMany(SyllabusPush::class, 'workspace_id')->latest('id');
+    }
+
+    /**
+     * True while the Director is reviewing; such a workspace is frozen.
+     */
+    public function isAwaitingReview(): bool
+    {
+        return $this->status === self::STATUS_SUBMITTED;
     }
 
     public function scopeOwnedBy(Builder $query, array $actor): Builder

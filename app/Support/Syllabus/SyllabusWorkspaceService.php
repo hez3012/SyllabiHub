@@ -5,9 +5,15 @@ namespace App\Support\Syllabus;
 use App\Models\SyllabusPreset;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
+use App\Models\TemplatePackage;
 use App\Support\Audit\AuditService;
+use App\Support\Documents\DocxToHtml;
 use App\Support\Documents\PupSyllabusTemplate;
+use App\Support\Documents\SyllabusDocxBuilder;
+use App\Support\Documents\SyllabusPdfRenderer;
+use App\Support\Templates\TemplateRetrievalService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Creates authoring workspaces and their immutable revisions (DEC-151).
@@ -56,6 +62,127 @@ final class SyllabusWorkspaceService
 
             return $workspace->refresh();
         });
+    }
+
+    /**
+     * Create a faculty workspace from an official template snapshot (DEC-164,
+     * DEC-165). The content is copied, so later template changes never rebase it.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function createFromTemplate(
+        array $actor,
+        TemplatePackage $template,
+        string $title,
+    ): SyllabusWorkspace {
+        $disk = Storage::disk(TemplateRetrievalService::DISK);
+
+        if (! $disk->exists($template->stored_path)) {
+            throw new \RuntimeException('The template snapshot file is missing.');
+        }
+
+        $html = (new DocxToHtml)->convert($disk->path($template->stored_path));
+
+        if (trim(strip_tags($html)) === '') {
+            throw new \RuntimeException('The template could not be converted for editing.');
+        }
+
+        return DB::transaction(function () use ($actor, $template, $title, $html): SyllabusWorkspace {
+            $workspace = SyllabusWorkspace::create([
+                'title' => $title,
+                'course_code' => $template->course_code,
+                'program_key' => $template->program_code ?? TemplatePackage::PROGRAM_UNRESOLVED,
+                'kind' => SyllabusWorkspace::KIND_FACULTY,
+                'source_template_package_id' => $template->id,
+                'status' => SyllabusWorkspace::STATUS_DRAFT,
+                'owner_issuer' => $actor['issuer'],
+                'owner_subject' => $actor['subject'],
+                'owner_role' => $actor['role_key'],
+                'last_saved_at' => now(),
+            ]);
+
+            $revision = $this->appendRevision(
+                $workspace,
+                $html,
+                $actor,
+                'Started from the official template.',
+            );
+
+            $workspace->update(['current_revision_id' => $revision->id]);
+
+            AuditService::record(
+                'SYLLABUS_WORKSPACE_CREATED',
+                'Start a faculty workspace from an official template',
+                $actor,
+                ['title' => $title, 'template_package_id' => $template->id],
+                resourceType: 'syllabus_workspace',
+                resourceRef: (string) $workspace->id,
+            );
+
+            return $workspace->refresh();
+        });
+    }
+
+    /**
+     * Send a revision to the Director (DEC-165). The revision and its generated
+     * DOCX/PDF are frozen so a later edit cannot change what is reviewed.
+     *
+     * @param  array{issuer: string, subject: string, role_key: string}  $actor
+     */
+    public function submitToDirector(
+        SyllabusWorkspace $workspace,
+        SyllabusWorkspaceRevision $revision,
+        array $actor,
+        ?string $note = null,
+    ): SyllabusWorkspace {
+        $header = $workspace->preset?->headerText() ?? 'PUP-TAGUIG - COURSE SYLLABUS';
+        $content = (string) $revision->content;
+
+        $directory = 'syllabus-submissions/'.$workspace->id;
+        $stem = now()->format('YmdHis').'-'.$revision->revision_no;
+
+        $docx = (new SyllabusDocxBuilder)->build($content, $header);
+        $pdf = (new SyllabusPdfRenderer)->render($content, $header);
+
+        $docxPath = $directory.'/'.$stem.'.docx';
+        $pdfPath = $directory.'/'.$stem.'.pdf';
+
+        try {
+            Storage::disk(TemplateRetrievalService::DISK)->put($docxPath, file_get_contents($docx));
+            Storage::disk(TemplateRetrievalService::DISK)->put($pdfPath, file_get_contents($pdf));
+        } finally {
+            foreach ([$docx, $pdf] as $temporary) {
+                if (is_file($temporary)) {
+                    unlink($temporary);
+                }
+            }
+        }
+
+        $workspace->update([
+            'status' => SyllabusWorkspace::STATUS_SUBMITTED,
+            'submitted_at' => now(),
+            'submitted_revision_id' => $revision->id,
+            'submission_note' => $note,
+            'submitted_docx_path' => $docxPath,
+            'submitted_pdf_path' => $pdfPath,
+            'last_saved_at' => now(),
+        ]);
+
+        AuditService::record(
+            'SYLLABUS_SENT_TO_DIRECTOR',
+            'Send syllabus revision to the Director for approval',
+            $actor,
+            [
+                'revision' => $revision->revision_no,
+                'note' => $note,
+                'docx' => $docxPath,
+                'pdf' => $pdfPath,
+            ],
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
+
+        return $workspace->refresh();
     }
 
     /**

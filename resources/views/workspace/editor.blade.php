@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $editorUrl = asset('poc/umo-app/index.html').'#'.http_build_query([
+        $editorQuery = [
             'workspace' => $workspace->id,
             'csrf' => $csrfToken,
             'content' => route('workspace.content', $workspace),
@@ -12,7 +12,13 @@
             'revision' => route('workspace.revisions.store', $workspace),
             'docx' => route('workspace.export.docx', $workspace),
             'pdf' => route('workspace.export.pdf', $workspace),
-        ]);
+        ];
+
+        if ($readOnly) {
+            $editorQuery['readonly'] = 1;
+        }
+
+        $editorUrl = asset('poc/umo-app/index.html').'#'.http_build_query($editorQuery);
     @endphp
 
     <div class="sh-editor" x-data='workspaceEditor(@json($editorConfig))'>
@@ -44,9 +50,29 @@
                 </div>
 
                 <div class="sh-row" style="justify-content: space-between; font-size: 12px;">
-                    <span class="sh-muted">Autosave every 3s</span>
+                    <span class="sh-muted">{{ $readOnly ? 'Read-only' : 'Autosave every 3s' }}</span>
                     <span class="sh-muted" x-text="saveState"></span>
                 </div>
+
+                @if($readOnly)
+                    <div class="sh-notice sh-notice-info" style="margin: 0;">
+                        <div>
+                            <div class="sh-notice-title">Waiting for the Director</div>
+                            <div>
+                                Sent {{ $workspace->submitted_at?->diffForHumans() ?? 'for review' }}.
+                                Editing resumes only if the Director returns it.
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($canSubmit)
+                    <button class="sh-btn sh-btn-secondary sh-btn-sm" type="button"
+                            @click="$dispatch('open-submit')">
+                        <i data-lucide="send" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                        Send to Director
+                    </button>
+                @endif
 
                 @if($canPush)
                     <button class="sh-btn sh-btn-secondary sh-btn-sm" type="button"
@@ -255,6 +281,79 @@
                 <div class="sh-modal-foot">
                     <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
                     <button class="sh-btn sh-btn-primary" type="submit">Send as draft</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Send to Director confirmation --}}
+    <div class="sh-modal-backdrop"
+         x-data="{ open: false }"
+         @open-submit.window="open = true"
+         x-show="open" x-cloak
+         @keydown.escape.window="open = false"
+         @click.self="open = false"
+         role="dialog" aria-modal="true" aria-labelledby="submit-title">
+        <div class="sh-modal">
+            <form method="POST" action="{{ route('workspace.submit', $workspace) }}">
+                @csrf
+
+                <div class="sh-modal-head">
+                    <div>
+                        <h2 class="sh-modal-title" id="submit-title">Send to the Director?</h2>
+                        <div class="sh-modal-subtitle">
+                            The Director reviews this revision and either approves or returns it.
+                        </div>
+                    </div>
+                    <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                    <div class="sh-status-list">
+                        <div class="sh-status-row">
+                            <span>Course</span>
+                            <span class="sh-muted">{{ $workspace->course_code }}</span>
+                        </div>
+                        <div class="sh-status-row">
+                            <span>Program</span>
+                            <span class="sh-muted">{{ $workspace->program_key }}</span>
+                        </div>
+                    </div>
+
+                    <div class="sh-stack" style="gap: 6px;">
+                        <label class="sh-label" for="submit-revision">Revision to send</label>
+                        <select class="sh-select" id="submit-revision" name="revision_id" required>
+                            @foreach($workspace->revisions as $revision)
+                                <option value="{{ $revision->id }}" @selected($workspace->current_revision_id === $revision->id)>
+                                    {{ $revision->label() }} · {{ $revision->note ?: 'Saved' }}
+                                    · {{ $revision->created_at?->format('M d, Y · g:i A') }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="sh-stack" style="gap: 6px;">
+                        <label class="sh-label" for="submit-note">Note to the Director (optional)</label>
+                        <textarea class="sh-textarea" id="submit-note" name="note" rows="3" maxlength="2000"
+                                  placeholder="Anything the Director should know about this syllabus."></textarea>
+                    </div>
+
+                    <div class="sh-notice sh-notice-info" style="margin: 0;">
+                        <div>
+                            <div class="sh-notice-title">What happens next</div>
+                            <div>
+                                A DOCX and PDF of the chosen revision are stored with the submission.
+                                <strong>Editing pauses</strong> until the Director approves or returns it.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
+                    <button class="sh-btn sh-btn-primary" type="submit">Send to Director</button>
                 </div>
             </form>
         </div>

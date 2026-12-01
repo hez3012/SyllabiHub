@@ -39,6 +39,7 @@
             "@php artisan key:generate",
             "@php artisan migrate --force",
             "npm install",
+            "npm run build:editor",
             "npm run build"
         ],
         "dev": [

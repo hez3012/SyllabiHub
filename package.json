@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:editor": "npm --prefix poc/umo ci && npm --prefix poc/umo run build",
         "dev": "vite"
     },
     "devDependencies": {

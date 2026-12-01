@@ -255,7 +255,7 @@ final class TemplateRetrievalService
                 'program' => 'All programs',
                 'outcome' => 'draft',
                 'message' => $draftCount.' draft '.($draftCount === 1 ? 'file was' : 'files were')
-                    .' skipped Ã¢â‚¬â€ only Finalized files are used as templates.',
+                    .' skipped — only Finalized files are used as templates.',
             ];
         }
 

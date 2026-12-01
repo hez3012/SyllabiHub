@@ -23,59 +23,35 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
     Route::get('/modules/{module}', [ModuleController::class, 'show'])->name('modules.show');
 
-    Route::get('/workspace', [WorkspaceController::class, 'index'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
-        ->name('workspace.index');
-    Route::post('/workspace', [WorkspaceController::class, 'store'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
-        ->name('workspace.store');
-    Route::get('/workspace/{workspace}', [WorkspaceController::class, 'show'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
-        ->name('workspace.show');
-    Route::get('/workspace/{workspace}/editor', [WorkspaceController::class, 'editor'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
-        ->name('workspace.editor');
-    Route::get('/workspace/{workspace}/preview', [WorkspaceController::class, 'preview'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
-        ->name('workspace.preview');
+    Route::get('/workspace', [WorkspaceController::class, 'index'])->name('workspace.index');
+    Route::post('/workspace', [WorkspaceController::class, 'store'])->name('workspace.store');
+    Route::post('/workspace/from-template', [WorkspaceController::class, 'fromTemplate'])
+        ->name('workspace.from-template');
+    Route::get('/workspace/{workspace}', [WorkspaceController::class, 'show'])->name('workspace.show');
+    Route::get('/workspace/{workspace}/editor', [WorkspaceController::class, 'editor'])->name('workspace.editor');
+    Route::get('/workspace/{workspace}/preview', [WorkspaceController::class, 'preview'])->name('workspace.preview');
     Route::get('/workspace/{workspace}/export/docx', [WorkspaceController::class, 'exportDocx'])
-        ->middleware('frrs.permission:syllabus_authoring.export')
         ->name('workspace.export.docx');
     Route::get('/workspace/{workspace}/export/pdf', [WorkspaceController::class, 'exportPdf'])
-        ->middleware('frrs.permission:syllabus_authoring.export')
         ->name('workspace.export.pdf');
-    Route::get('/workspace/{workspace}/content', [WorkspaceController::class, 'content'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
-        ->name('workspace.content');
+    Route::get('/workspace/{workspace}/content', [WorkspaceController::class, 'content'])->name('workspace.content');
     Route::post('/workspace/{workspace}/draft', [WorkspaceController::class, 'saveDraft'])
-        ->middleware(['frrs.permission:syllabus_authoring.manage', 'throttle:120,1'])
+        ->middleware('throttle:120,1')
         ->name('workspace.draft');
     Route::post('/workspace/{workspace}/revisions', [WorkspaceController::class, 'storeRevision'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.revisions.store');
     Route::get('/workspace/{workspace}/revisions', [WorkspaceController::class, 'revisions'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.revisions');
     Route::post('/workspace/{workspace}/revisions/{revision}/restore', [WorkspaceController::class, 'restoreRevision'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.revisions.restore');
     Route::delete('/workspace/{workspace}/revisions/{revision}', [WorkspaceController::class, 'destroyRevision'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.revisions.destroy');
-    Route::post('/workspace/{workspace}/archive', [WorkspaceController::class, 'archive'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
-        ->name('workspace.archive');
-    Route::post('/workspace/{workspace}/restore', [WorkspaceController::class, 'restore'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
-        ->name('workspace.restore');
-    Route::delete('/workspace/{workspace}', [WorkspaceController::class, 'destroy'])
-        ->middleware('frrs.permission:syllabus_authoring.manage')
-        ->name('workspace.destroy');
-    Route::post('/workspace/{workspace}/push', [WorkspaceController::class, 'push'])
-        ->middleware('frrs.permission:syllabus_authoring.push')
-        ->name('workspace.push');
+    Route::post('/workspace/{workspace}/archive', [WorkspaceController::class, 'archive'])->name('workspace.archive');
+    Route::post('/workspace/{workspace}/restore', [WorkspaceController::class, 'restore'])->name('workspace.restore');
+    Route::delete('/workspace/{workspace}', [WorkspaceController::class, 'destroy'])->name('workspace.destroy');
+    Route::post('/workspace/{workspace}/push', [WorkspaceController::class, 'push'])->name('workspace.push');
+    Route::post('/workspace/{workspace}/submit', [WorkspaceController::class, 'submit'])->name('workspace.submit');
     Route::get('/workspace-offerings', [WorkspaceController::class, 'offeringsSearch'])
-        ->middleware('frrs.permission:syllabus_authoring.view')
         ->name('workspace.offerings');
 
     Route::get('/templates', [TemplateController::class, 'index'])
@@ -131,7 +107,7 @@ Route::middleware('frrs.context')->group(function (): void {
         ->middleware('frrs.permission:rbac.permissions.audit.view')
         ->name('rbac.history');
 
-    // Stage 5B.0 — Umo proof of concept. Local environment only.
+    // Stage 5B.0 — Umo proof of concept. Local environment only.
     Route::prefix('poc/umo')->group(function (): void {
         Route::get('/', [UmoPocController::class, 'page'])->name('poc.umo');
         Route::post('/docx', [UmoPocController::class, 'docx'])->name('poc.umo.docx');

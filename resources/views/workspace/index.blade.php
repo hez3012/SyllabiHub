@@ -7,7 +7,10 @@
     $statusBadge = fn (string $status): string => match ($status) {
         'draft' => 'sh-badge-info',
         'in_review' => 'sh-badge-warning',
+        'submitted' => 'sh-badge-warning',
         'sent' => 'sh-badge-success',
+        'approved' => 'sh-badge-success',
+        'rejected' => 'sh-badge-danger',
         'archived' => 'sh-badge-neutral',
         default => 'sh-badge-neutral',
     };
@@ -95,13 +98,54 @@
                 </p>
             </div>
 
-            @if($canManage)
+            @if($canCreate)
                 <button class="sh-btn sh-btn-primary" type="button" @click="showCreate = true">
                     <i data-lucide="plus" aria-hidden="true" style="width: 16px; height: 16px;"></i>
                     New template
                 </button>
             @endif
         </div>
+
+        @if($availableTemplates->isNotEmpty())
+            <section class="sh-stack" style="gap: var(--sh-space-3);">
+                <div class="sh-row" style="justify-content: space-between;">
+                    <h2 class="sh-title-sm" style="font-size: 16px;">Official templates</h2>
+                    <span class="sh-badge sh-badge-neutral">{{ $availableTemplates->count() }}</span>
+                </div>
+
+                <p class="sh-muted" style="font-size: 13px; margin: 0;">
+                    Start your own copy of an official template. The official file stays untouched.
+                </p>
+
+                <div class="sh-card-grid">
+                    @foreach($availableTemplates as $template)
+                        <article class="sh-card">
+                            <div class="sh-card-body sh-stack" style="gap: 8px;">
+                                <div class="sh-row" style="justify-content: space-between;">
+                                    <span class="sh-badge sh-badge-brand">Official</span>
+                                    <span class="sh-badge {{ $template->isReady() ? 'sh-badge-success' : 'sh-badge-neutral' }}">
+                                        {{ $template->statusLabel() }}
+                                    </span>
+                                </div>
+
+                                <strong style="font-size: 14px;">{{ $template->course_code }}</strong>
+                                <span class="sh-muted" style="font-size: 12px;">
+                                    {{ $template->programLabel() }} · {{ $template->course_subject }}
+                                </span>
+
+                                <form method="POST" action="{{ route('workspace.from-template') }}" style="margin-top: 6px;">
+                                    @csrf
+                                    <input type="hidden" name="template_package_id" value="{{ $template->id }}">
+                                    <button class="sh-btn sh-btn-primary sh-btn-sm" type="submit">
+                                        Start from this template
+                                    </button>
+                                </form>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         @if($workspaces->isNotEmpty())
             <form method="GET" action="{{ route('workspace.index') }}" class="sh-filter-bar" role="search">
@@ -244,6 +288,10 @@
                                                 <span class="sh-cell-note" style="white-space: nowrap;">
                                                     Locked in FRRS
                                                 </span>
+                                            @elseif($workspace->status === 'submitted')
+                                                <span class="sh-cell-note" style="white-space: nowrap;">
+                                                    With the Director
+                                                </span>
                                             @else
                                                 @if($workspace->status === 'archived')
                                                     <form method="POST" action="{{ route('workspace.restore', $workspace) }}">
@@ -281,7 +329,7 @@
             </div>
 
             <div class="sh-search-empty" x-show="visibleCount === 0" x-cloak>
-                No workspace matches “<span x-text="q"></span>”.
+                No workspace matches “<span x-text="q"></span>”.
             </div>
         @endif
 
@@ -401,7 +449,7 @@
                                        placeholder="Type at least 3 characters, e.g. INTE 403 or BSIT">
 
                                 <button v-show="chosen" class="sh-combobox-clear" type="button"
-                                        @click="clearOffering" aria-label="Clear selection">×</button>
+                                        @click="clearOffering" aria-label="Clear selection">&times;</button>
 
                                 <span v-show="searching" class="sh-combobox-hint">Searching…</span>
                             </div>
@@ -418,7 +466,7 @@
                             </ul>
 
                             <div class="sh-combobox-empty" x-show="query.trim().length >= 3 && ! searching && suggestions.length === 0" x-cloak>
-                                No FRRS course matches “<span x-text="query"></span>”.
+                                No FRRS course matches “<span x-text="query"></span>”.
                             </div>
                         </div>
 

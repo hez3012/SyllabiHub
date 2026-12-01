@@ -7,7 +7,7 @@
             </div>
 
             <nav class="poc-groups" aria-label="Workspace actions">
-                <div v-if="workspaceMode" class="poc-group">
+                <div v-if="workspaceMode && !readOnly" class="poc-group">
                     <button class="poc-tool poc-tool-primary" type="button" :disabled="busy" @click="manualSave">
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.save"/></svg>
                         <span>Save revision</span>
@@ -18,6 +18,23 @@
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.import"/></svg>
                         <span>Import Word</span>
                     </label>
+
+                    <button class="poc-tool" type="button" @click="exportWorkspace('docx')">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.docx"/></svg>
+                        <span>Export DOCX</span>
+                    </button>
+
+                    <button class="poc-tool" type="button" @click="exportWorkspace('pdf')">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.pdf"/></svg>
+                        <span>Export PDF</span>
+                    </button>
+                </div>
+
+                <div v-if="workspaceMode && readOnly" class="poc-group">
+                    <span class="poc-locked">
+                        <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.lock"/></svg>
+                        <span>Read-only · sent to the Director</span>
+                    </span>
 
                     <button class="poc-tool" type="button" @click="exportWorkspace('docx')">
                         <svg class="poc-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="iconPaths.docx"/></svg>
@@ -88,9 +105,13 @@
             <div class="poc-status" :class="statusTone">{{ status }}</div>
         </header>
 
-        <div class="poc-frame-head" title="Double-click to edit the header" @dblclick="openHeaderEditor">
+        <div class="poc-frame-head"
+             :title="readOnly ? 'Institutional header' : 'Double-click to edit the header'"
+             @dblclick="readOnly ? null : openHeaderEditor()">
             <span>{{ headerText }}</span>
-            <span class="poc-frame-note">header · double-click to edit · applied on export</span>
+            <span class="poc-frame-note">
+                {{ readOnly ? 'header · locked' : 'header · double-click to edit · applied on export' }}
+            </span>
         </div>
 
         <main class="poc-editor">
@@ -368,6 +389,8 @@ const csrfToken = (() => {
 // Workspace mode: the same editor bundle is embedded inside a real workspace.
 const hash = new URLSearchParams(window.location.hash.slice(1))
 const workspaceMode = hash.has('workspace')
+// A submitted syllabus is locked: the same editor is shown, but read-only.
+const readOnly = hash.has('readonly')
 const workspaceContentUrl = hash.get('content')
 const workspaceDraftUrl = hash.get('draft')
 const workspaceRevisionUrl = hash.get('revision')
@@ -383,6 +406,7 @@ const iconPaths = {
     drafts: 'M4 7a8 8 0 1 1 8 8H4l3-3',
     log: 'M4 6h16M4 12h16M4 18h10',
     help: 'M12 17h.01M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2.5-3 4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    lock: 'M7 11V7a5 5 0 0 1 10 0v4M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z',
 }
 
 const shortcuts = [
@@ -414,6 +438,7 @@ const options = ref({
     locale: 'en-US',
     height: '100%',
     theme: 'light',
+    readonly: readOnly,
     page: {
         layouts: ['page'],
         defaultOrientation: 'landscape',
@@ -969,7 +994,11 @@ function onKeydown(event) {
         event.preventDefault()
 
         if (workspaceMode) {
-            manualSave()
+            if (readOnly) {
+                note('This syllabus was sent to the Director and is read-only.', 'tone-warn')
+            } else {
+                manualSave()
+            }
         } else {
             saveSnapshot('manual')
         }
@@ -1000,7 +1029,10 @@ onMounted(() => {
     window.addEventListener('scroll', updatePageInfo, true)
     window.addEventListener('message', onParentMessage)
     window.setInterval(updatePageInfo, 1500)
-    window.setInterval(autosaveTick, 3000)
+
+    if (!readOnly) {
+        window.setInterval(autosaveTick, 3000)
+    }
 
     if (workspaceMode) {
         loadWorkspace()
@@ -1066,6 +1098,20 @@ html, body { height: 100%; }
 .poc-group + .poc-group {
     padding-left: 16px;
     border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.poc-locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: rgba(251, 191, 36, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fcd34d;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .poc-tool {

@@ -366,23 +366,34 @@ validate type and size, reject arbitrary paths, be audited, and never request
 
 **Goal:** a Google Docs-like workspace with reliable drafts and revisions.
 
-### Tasks
+### Delivered
 
-- Drive-like document list: title, course/term, last edited, status, owner.
-- Storage locator: workspace → document → revision → artifacts; drafts never disappear.
-- Create workspace from template; duplicate prevention.
-- Editor shell: title bar, toolbar, page canvas, save state.
-- Autosave and manual save with acknowledged-save semantics.
-- Checkpoints, compare, restore-as-new-revision.
-- Keyword/filter search within authorized scope.
-- Archive/delete (archive-first), with confirmation.
-- Ownership/scope checks on every action and download.
+- Authoring workspaces for HAP Administrators, bound to a real FRRS course,
+  program and section (`DEC-167`).
+- Faculty workspaces started from the official template as an independent copy
+  (`DEC-164`); no download step.
+- Editor shell with autosave, immutable revisions, restore-as-new-revision and
+  assisted Word import.
+- DOCX and PDF export from a saved revision; FRRS draft push with revision
+  selection (`DEC-168`).
+- Archive/delete guards while a workspace is sent to FRRS or with the Director.
+- Send to Director with frozen DOCX/PDF artefacts and a read-only workspace
+  (`DEC-165`).
+
+See `09_DEVELOPMENT_OPERATIONS/33_PHASE_05B_AUTHORING_PLAN.md` through
+`09_DEVELOPMENT_OPERATIONS/41_PHASE_06_FACULTY_WORKSPACE_REPORT.md`.
+
+### Remaining
+
+- Director review, approval, official publishing and archiving of the previous
+  official version (Phase 10).
 
 ### Gate
 
 - Authoring demo: create, edit, save, revision, restore, delete, recover.
 - No cross-faculty access.
 - Drafts never disappear from the owner's view.
+- Faculty flow: official template → edit → send to Director → locked.
 
 ---
 
