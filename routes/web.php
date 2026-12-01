@@ -71,6 +71,9 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::delete('/workspace/{workspace}', [WorkspaceController::class, 'destroy'])
         ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.destroy');
+    Route::post('/workspace/{workspace}/push', [WorkspaceController::class, 'push'])
+        ->middleware('frrs.permission:syllabus_authoring.push')
+        ->name('workspace.push');
 
     Route::get('/templates', [TemplateController::class, 'index'])
         ->middleware('frrs.permission:templates.readiness.manage')

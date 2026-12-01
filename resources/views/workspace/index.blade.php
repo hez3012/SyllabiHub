@@ -27,8 +27,26 @@
             deleteUrl: '',
             deleteTitle: '',
             title: '',
+            offeringKey: '',
             courseCode: '',
             programKey: '',
+            frrsCourseId: '',
+            frrsProgramId: '',
+            frrsSectionId: '',
+            syncOffering(el) {
+                const option = el.selectedOptions[0];
+                const hasValue = option && option.value;
+
+                this.courseCode = hasValue ? (option.dataset.courseCode || '') : '';
+                this.programKey = hasValue ? (option.dataset.programKey || '') : '';
+                this.frrsCourseId = hasValue ? (option.dataset.courseId || '') : '';
+                this.frrsProgramId = hasValue ? (option.dataset.programId || '') : '';
+                this.frrsSectionId = hasValue ? (option.dataset.sectionId || '') : '';
+
+                if (hasValue && this.title.trim() === '') {
+                    this.title = this.courseCode + ' Course Syllabus';
+                }
+            },
             openPreview(url, title) {
                 this.previewUrl = url;
                 this.previewTitle = title;
@@ -333,22 +351,49 @@
                     </div>
 
                     <div class="sh-modal-body sh-stack" style="gap: 14px;">
+                        @if(! $frrsOnline)
+                            <div class="sh-notice sh-notice-danger" style="margin: 0;">
+                                <div>
+                                    <div class="sh-notice-title">FRRS is unavailable</div>
+                                    <div>
+                                        The course list could not be loaded, so a template cannot be
+                                        created right now. Check that FRRS is running and try again.
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        <label class="sh-label" for="ws-offering">Course, program and section</label>
+                        <select class="sh-select" id="ws-offering" x-model="offeringKey" @change="syncOffering($el)"
+                                @disabled(! $frrsOnline)>
+                            <option value="">Choose from FRRS…</option>
+                            @foreach($offerings as $offering)
+                                <option value="{{ $offering['key'] }}"
+                                        data-course-id="{{ $offering['course_id'] }}"
+                                        data-course-code="{{ $offering['course_code'] }}"
+                                        data-program-id="{{ $offering['program_id'] }}"
+                                        data-section-id="{{ $offering['section_id'] }}"
+                                        data-program-key="{{ $offering['program_key'] }}">
+                                    {{ $offering['label'] }}
+                                </option>
+                            @endforeach
+                        </select>
+
                         <label class="sh-label" for="ws-title">Title</label>
                         <input class="sh-input" id="ws-title" name="title" x-model="title" required maxlength="200"
                                placeholder="e.g. INTE 403 Course Syllabus">
 
-                        <label class="sh-label" for="ws-course">Course code</label>
-                        <input class="sh-input" id="ws-course" name="course_code" x-model="courseCode"
-                               maxlength="50" placeholder="e.g. INTE 403">
-
-                        <label class="sh-label" for="ws-program">Program, year level, and section</label>
-                        <input class="sh-input" id="ws-program" name="program_key" x-model="programKey"
-                               maxlength="60" placeholder="e.g. DIT 3-1">
+                        <input type="hidden" name="course_code" :value="courseCode">
+                        <input type="hidden" name="program_key" :value="programKey">
+                        <input type="hidden" name="frrs_course_id" :value="frrsCourseId">
+                        <input type="hidden" name="frrs_program_id" :value="frrsProgramId">
+                        <input type="hidden" name="frrs_section_id" :value="frrsSectionId">
                     </div>
 
                     <div class="sh-modal-foot">
                         <button class="sh-btn sh-btn-secondary" type="button" @click="showCreate = false">Cancel</button>
-                        <button class="sh-btn sh-btn-primary" type="submit" :disabled="title.trim() === ''">
+                        <button class="sh-btn sh-btn-primary" type="submit"
+                                :disabled="! frrsCourseId || ! frrsProgramId || title.trim() === ''">
                             Create workspace
                         </button>
                     </div>

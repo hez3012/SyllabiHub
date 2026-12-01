@@ -11,9 +11,12 @@ use App\Models\ExternalIdentity;
 use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
+use App\Support\Syllabus\SyllabusWorkspaceService;
 use Database\Seeders\RbacPermissionSeeder;
 use Database\Seeders\SyllabusPresetSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class WorkspaceTest extends TestCase
@@ -33,6 +36,22 @@ class WorkspaceTest extends TestCase
             FinalizeFrrsHandoff::class,
             SyllabiHubRequestForgery::class,
         ]);
+
+        Http::fake(function ($request) {
+            if ($request->method() === 'POST') {
+                return Http::response([
+                    'data' => [
+                        'syllabus_id' => 501,
+                        'course_code' => 'COMP 001',
+                        'program_id' => 1,
+                        'syllabus_status' => 'draft',
+                        'file_name' => 'push.docx',
+                    ],
+                ], 201);
+            }
+
+            return Http::response(['data' => [], 'courses' => []], 200);
+        });
     }
 
     public function test_an_admin_can_open_the_workspace_list(): void
@@ -59,13 +78,18 @@ class WorkspaceTest extends TestCase
         $this->post('/workspace', [
             'title' => 'INTE 403 Template',
             'course_code' => 'INTE 403',
-            'program_key' => 'BSIT',
+            'program_key' => 'BSIT 3-1',
+            'frrs_course_id' => 77,
+            'frrs_program_id' => 3,
+            'frrs_section_id' => 12,
         ])->assertRedirect();
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $this->assertSame('INTE 403 Template', $workspace->title);
         $this->assertSame(SyllabusWorkspace::STATUS_DRAFT, $workspace->status);
+        $this->assertSame(77, $workspace->frrs_course_id);
+        $this->assertSame(3, $workspace->frrs_program_id);
         $this->assertSame(1, SyllabusWorkspaceRevision::count());
         $this->assertNotNull($workspace->current_revision_id);
         $this->assertStringContainsString('VISION', $workspace->currentRevision->content);
@@ -76,7 +100,7 @@ class WorkspaceTest extends TestCase
     public function test_a_workspace_only_lists_for_its_owner(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Own template']);
+        $this->createWorkspace('Own template');
 
         // A different admin identity must not see it.
         $this->actingAsRole('superadmin');
@@ -89,7 +113,7 @@ class WorkspaceTest extends TestCase
     public function test_a_workspace_can_be_archived_and_restored(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Archive me']);
+        $this->createWorkspace('Archive me');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -105,7 +129,7 @@ class WorkspaceTest extends TestCase
     public function test_the_workspace_page_shows_the_revision_history(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'History template']);
+        $this->createWorkspace('History template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -119,7 +143,7 @@ class WorkspaceTest extends TestCase
     public function test_the_editor_page_renders_the_frame(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Editor template']);
+        $this->createWorkspace('Editor template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -132,7 +156,7 @@ class WorkspaceTest extends TestCase
     public function test_the_content_endpoint_returns_the_draft(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Content template']);
+        $this->createWorkspace('Content template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -146,7 +170,7 @@ class WorkspaceTest extends TestCase
     public function test_autosave_writes_the_draft_without_a_revision(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Autosave template']);
+        $this->createWorkspace('Autosave template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -161,7 +185,7 @@ class WorkspaceTest extends TestCase
     public function test_manual_save_creates_the_next_revision(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Save template']);
+        $this->createWorkspace('Save template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -178,7 +202,7 @@ class WorkspaceTest extends TestCase
     public function test_restoring_a_revision_creates_a_new_revision(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Restore template']);
+        $this->createWorkspace('Restore template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
         $original = $workspace->currentRevision;
@@ -196,7 +220,7 @@ class WorkspaceTest extends TestCase
     public function test_deleting_a_revision_removes_it_and_keeps_the_history_consistent(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Delete revision']);
+        $this->createWorkspace('Delete revision');
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $this->postJson("/workspace/{$workspace->id}/revisions", ['content' => '<p>Second</p>']);
@@ -212,7 +236,7 @@ class WorkspaceTest extends TestCase
     public function test_the_last_revision_cannot_be_deleted(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Only one']);
+        $this->createWorkspace('Only one');
         $workspace = SyllabusWorkspace::firstOrFail();
         $revision = $workspace->currentRevision;
 
@@ -225,7 +249,7 @@ class WorkspaceTest extends TestCase
     public function test_a_revision_sent_to_frrs_cannot_be_deleted(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Pushed']);
+        $this->createWorkspace('Pushed');
         $workspace = SyllabusWorkspace::firstOrFail();
         $revision = $workspace->currentRevision;
 
@@ -250,7 +274,7 @@ class WorkspaceTest extends TestCase
     public function test_the_preview_endpoint_renders_the_document(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Preview template']);
+        $this->createWorkspace('Preview template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -264,7 +288,7 @@ class WorkspaceTest extends TestCase
     {
         $this->actingAsRole('admin');
 
-        $response = $this->post('/workspace', ['title' => 'Straight to editor']);
+        $response = $this->createWorkspace('Straight to editor');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -274,7 +298,7 @@ class WorkspaceTest extends TestCase
     public function test_deleting_a_workspace_removes_it_and_its_revisions(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Delete me']);
+        $this->createWorkspace('Delete me');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -288,7 +312,7 @@ class WorkspaceTest extends TestCase
     public function test_another_owner_cannot_delete_the_workspace(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Protected']);
+        $this->createWorkspace('Protected');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -301,7 +325,7 @@ class WorkspaceTest extends TestCase
     public function test_an_imported_revision_records_the_source_note(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Import template']);
+        $this->createWorkspace('Import template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
@@ -319,7 +343,7 @@ class WorkspaceTest extends TestCase
     public function test_the_workspace_exports_a_docx(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Export DOCX']);
+        $this->createWorkspace('Export DOCX');
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $response = $this->get("/workspace/{$workspace->id}/export/docx");
@@ -336,7 +360,7 @@ class WorkspaceTest extends TestCase
     public function test_the_workspace_exports_a_pdf(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Export PDF']);
+        $this->createWorkspace('Export PDF');
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $response = $this->get("/workspace/{$workspace->id}/export/pdf");
@@ -353,7 +377,7 @@ class WorkspaceTest extends TestCase
     public function test_faculty_cannot_export_a_workspace(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Protected export']);
+        $this->createWorkspace('Protected export');
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $this->actingAsRole('faculty');
@@ -362,10 +386,61 @@ class WorkspaceTest extends TestCase
         $this->get("/workspace/{$workspace->id}/export/pdf")->assertForbidden();
     }
 
+    public function test_a_bound_workspace_pushes_a_draft_to_frrs(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Push me');
+
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->post("/workspace/{$workspace->id}/push")
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseHas('syllabus_pushes', [
+            'workspace_id' => $workspace->id,
+            'status' => 'succeeded',
+            'frrs_syllabus_id' => 501,
+        ]);
+        $this->assertSame(SyllabusWorkspace::STATUS_SENT, $workspace->fresh()->status);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_PUSHED_TO_FRRS']);
+    }
+
+    public function test_an_unbound_workspace_cannot_be_pushed(): void
+    {
+        $actor = [
+            'issuer' => 'http://localhost:8000',
+            'subject' => '88',
+            'role_key' => 'admin',
+        ];
+
+        $workspace = app(SyllabusWorkspaceService::class)
+            ->create($actor, 'Unbound');
+
+        $this->actingAsRole('admin');
+
+        $this->post("/workspace/{$workspace->id}/push")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, SyllabusPush::count());
+    }
+
+    public function test_faculty_cannot_push_to_frrs(): void
+    {
+        $this->actingAsRole('admin');
+        $this->createWorkspace('Push protected');
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->actingAsRole('faculty');
+
+        $this->post("/workspace/{$workspace->id}/push")->assertForbidden();
+    }
+
     public function test_faculty_cannot_use_the_editor_endpoints(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Private editor']);
+        $this->createWorkspace('Private editor');
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $this->actingAsRole('faculty');
@@ -377,12 +452,27 @@ class WorkspaceTest extends TestCase
     public function test_another_owner_cannot_open_the_workspace(): void
     {
         $this->actingAsRole('admin');
-        $this->post('/workspace', ['title' => 'Private template']);
+        $this->createWorkspace('Private template');
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $this->actingAsRole('superadmin');
         $this->get("/workspace/{$workspace->id}")->assertNotFound();
+    }
+
+    /**
+     * @return TestResponse
+     */
+    private function createWorkspace(string $title)
+    {
+        return $this->post('/workspace', [
+            'title' => $title,
+            'course_code' => 'COMP 001',
+            'program_key' => 'BSIT 3-1',
+            'frrs_course_id' => 1,
+            'frrs_program_id' => 1,
+            'frrs_section_id' => 1,
+        ]);
     }
 
     private function actingAsRole(string $role): AuthContext

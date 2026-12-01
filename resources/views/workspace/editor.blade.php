@@ -48,6 +48,18 @@
                     <span class="sh-muted" x-text="saveState"></span>
                 </div>
 
+                @if($canPush)
+                    <button class="sh-btn sh-btn-secondary sh-btn-sm" type="button"
+                            @click="$dispatch('open-push')" @disabled(! $isBound)>
+                        <i data-lucide="send" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                        Send to FRRS
+                    </button>
+
+                    @unless($isBound)
+                        <span class="sh-workspace-meta">Bind this workspace to an FRRS course first.</span>
+                    @endunless
+                @endif
+
                 <div class="sh-divider"></div>
 
                 <div class="sh-stack" style="gap: 8px; min-height: 0;">
@@ -178,6 +190,62 @@
                     @csrf
                     @method('DELETE')
                     <button class="sh-btn sh-btn-danger" type="submit">Delete revision</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {{-- Send to FRRS confirmation --}}
+    <div class="sh-modal-backdrop"
+         x-data="{ open: false }"
+         @open-push.window="open = true"
+         x-show="open" x-cloak
+         @keydown.escape.window="open = false"
+         @click.self="open = false"
+         role="dialog" aria-modal="true" aria-labelledby="push-title">
+        <div class="sh-modal">
+            <div class="sh-modal-head">
+                <div>
+                    <h2 class="sh-modal-title" id="push-title">Send to FRRS as draft?</h2>
+                    <div class="sh-modal-subtitle">FRRS stores it as a draft, never as finalized.</div>
+                </div>
+                <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                <div class="sh-status-list">
+                    <div class="sh-status-row">
+                        <span>Course</span>
+                        <span class="sh-muted">{{ $workspace->course_code }}</span>
+                    </div>
+                    <div class="sh-status-row">
+                        <span>Program and section</span>
+                        <span class="sh-muted">{{ $workspace->program_key }}</span>
+                    </div>
+                    <div class="sh-status-row">
+                        <span>Revision</span>
+                        <span class="sh-muted">v{{ $workspace->currentRevision?->revision_no ?? 0 }}</span>
+                    </div>
+                </div>
+
+                <div class="sh-notice sh-notice-info" style="margin: 0;">
+                    <div>
+                        <div class="sh-notice-title">What happens next</div>
+                        <div>
+                            The saved revision is generated as a DOCX and sent to FRRS. It appears there as a
+                            <strong>draft</strong>. Finalizing stays in FRRS; once finalized and retrieved,
+                            the template becomes available for faculty.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sh-modal-foot">
+                <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
+                <form method="POST" action="{{ route('workspace.push', $workspace) }}">
+                    @csrf
+                    <button class="sh-btn sh-btn-primary" type="submit">Send as draft</button>
                 </form>
             </div>
         </div>

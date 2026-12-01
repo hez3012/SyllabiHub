@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
 use App\Support\Audit\AuditService;
 use App\Support\Documents\SyllabusDocxBuilder;
 use App\Support\Documents\SyllabusPdfRenderer;
+use App\Support\Frrs\FrrsClient;
 use App\Support\Http\ActorContext;
 use App\Support\Rbac\PermissionEvaluator;
 use App\Support\Syllabus\SyllabusWorkspaceService;
@@ -26,6 +28,7 @@ final class WorkspaceController extends Controller
     public function __construct(
         private readonly SyllabusWorkspaceService $service,
         private readonly PermissionEvaluator $permissions,
+        private readonly FrrsClient $frrs,
     ) {}
 
     public function index(Request $request): View
@@ -60,13 +63,57 @@ final class WorkspaceController extends Controller
             default => $workspaces->orderByDesc('last_saved_at')->get(),
         };
 
+        [$offerings, $frrsOnline] = $this->offerings();
+
         return view('workspace.index', [
             'actor' => $actor,
             'workspaces' => $workspaces,
             'filters' => $filters,
             'statusOptions' => SyllabusWorkspace::STATUS_LABELS,
+            'offerings' => $offerings,
+            'frrsOnline' => $frrsOnline,
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
         ]);
+    }
+
+    /**
+     * Flat list of FRRS courses with their program, year and section offerings.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: bool}
+     */
+    private function offerings(): array
+    {
+        try {
+            $catalogue = $this->frrs->courseCatalogue();
+        } catch (\Throwable) {
+            return [[], false];
+        }
+
+        $offerings = [];
+
+        foreach ($catalogue['courses'] ?? [] as $course) {
+            foreach ($course['offerings'] ?? [] as $offering) {
+                $programKey = trim($offering['program_code'].' '.$offering['year_section']);
+
+                $offerings[] = [
+                    'key' => $course['course_id'].'|'.$offering['program_id'].'|'.$offering['section_id'],
+                    'label' => sprintf(
+                        '%s — %s — %s',
+                        $course['course_code'],
+                        $programKey,
+                        $course['course_subject'],
+                    ),
+                    'course_id' => (int) $course['course_id'],
+                    'course_code' => (string) $course['course_code'],
+                    'course_subject' => (string) $course['course_subject'],
+                    'program_id' => (int) $offering['program_id'],
+                    'section_id' => (int) $offering['section_id'],
+                    'program_key' => $programKey,
+                ];
+            }
+        }
+
+        return [$offerings, true];
     }
 
     public function store(Request $request): RedirectResponse
@@ -77,16 +124,25 @@ final class WorkspaceController extends Controller
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'course_code' => ['nullable', 'string', 'max:50'],
-            'program_key' => ['nullable', 'string', 'max:60'],
+            'course_code' => ['required', 'string', 'max:50'],
+            'program_key' => ['required', 'string', 'max:60'],
+            'frrs_course_id' => ['required', 'integer'],
+            'frrs_program_id' => ['required', 'integer'],
+            'frrs_section_id' => ['nullable', 'integer'],
         ]);
 
         $workspace = $this->service->create(
             $actor,
             $data['title'],
-            ($data['course_code'] ?? null) ?: null,
-            ($data['program_key'] ?? null) ?: null,
+            $data['course_code'],
+            $data['program_key'],
         );
+
+        $workspace->update([
+            'frrs_course_id' => $data['frrs_course_id'],
+            'frrs_program_id' => $data['frrs_program_id'],
+            'frrs_section_id' => $data['frrs_section_id'] ?? null,
+        ]);
 
         return redirect()
             ->route('workspace.editor', $workspace)
@@ -137,7 +193,100 @@ final class WorkspaceController extends Controller
             'csrfToken' => csrf_token(),
             'editorConfig' => $editorConfig,
             'canManage' => $this->permissions->allows($actor, 'syllabus_authoring.manage'),
+            'canPush' => $this->permissions->allows($actor, 'syllabus_authoring.push'),
+            'isBound' => (bool) ($workspace->frrs_course_id && $workspace->frrs_program_id),
         ]);
+    }
+
+    public function push(Request $request, SyllabusWorkspace $workspace): RedirectResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.push'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+
+        if (! $workspace->frrs_course_id || ! $workspace->frrs_program_id || ! $workspace->course_code) {
+            return back()->with('error', 'This workspace is not bound to an FRRS course and program.');
+        }
+
+        $revision = $workspace->currentRevision;
+
+        if (! $revision) {
+            return back()->with('error', 'Save a revision before sending it to FRRS.');
+        }
+
+        $header = $workspace->preset?->headerText() ?? 'PUP-TAGUIG - COURSE SYLLABUS';
+        $path = (new SyllabusDocxBuilder)->build($workspace->editorContent(), $header);
+        $name = (Str::slug($workspace->title, '-') ?: 'course-syllabus').'.docx';
+        $checksum = hash_file('sha256', $path);
+
+        $push = SyllabusPush::create([
+            'workspace_id' => $workspace->id,
+            'revision_id' => $revision->id,
+            'course_code' => $workspace->course_code,
+            'program_key' => $workspace->program_key,
+            'frrs_program_id' => $workspace->frrs_program_id,
+            'status' => SyllabusPush::STATUS_PENDING,
+            'actor_issuer' => $actor['issuer'],
+            'actor_subject' => $actor['subject'],
+            'actor_role' => $actor['role_key'],
+        ]);
+
+        try {
+            $result = $this->frrs->pushCourseTemplate(
+                $workspace->course_code,
+                (int) $workspace->frrs_program_id,
+                $workspace->frrs_section_id ? (int) $workspace->frrs_section_id : null,
+                $path,
+                $name,
+                $checksum,
+                (string) $revision->revision_no,
+            );
+
+            $push->update([
+                'status' => SyllabusPush::STATUS_SUCCEEDED,
+                'frrs_syllabus_id' => $result['syllabus_id'] ?? null,
+                'response' => $result,
+            ]);
+
+            $workspace->update(['status' => SyllabusWorkspace::STATUS_SENT]);
+
+            AuditService::record(
+                'SYLLABUS_PUSHED_TO_FRRS',
+                'Send syllabus revision to FRRS as a draft',
+                $actor,
+                ['revision' => $revision->revision_no, 'frrs_syllabus_id' => $result['syllabus_id'] ?? null],
+                resourceType: 'syllabus_workspace',
+                resourceRef: (string) $workspace->id,
+            );
+
+            return back()->with(
+                'status',
+                'Sent to FRRS as draft #'.($result['syllabus_id'] ?? '?').'. Finalize it in FRRS to make it official.'
+            );
+        } catch (\Throwable $exception) {
+            $push->update([
+                'status' => SyllabusPush::STATUS_FAILED,
+                'error' => $exception->getMessage(),
+            ]);
+
+            AuditService::record(
+                'SYLLABUS_PUSH_FAILED',
+                'Send syllabus revision to FRRS as a draft',
+                $actor,
+                ['revision' => $revision->revision_no],
+                'failure',
+                'frrs_rejected',
+                'syllabus_workspace',
+                (string) $workspace->id,
+            );
+
+            return back()->with('error', 'FRRS rejected the push: '.$exception->getMessage());
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
     }
 
     public function exportDocx(Request $request, SyllabusWorkspace $workspace): BinaryFileResponse

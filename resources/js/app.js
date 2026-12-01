@@ -40,6 +40,7 @@ import {
     RotateCcw,
     Archive,
     Save,
+    Send,
 } from 'lucide';
 
 window.bootstrap = bootstrap;
@@ -142,5 +143,6 @@ createIcons({
         RotateCcw,
         Archive,
         Save,
+        Send,
     },
 });

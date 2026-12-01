@@ -77,6 +77,20 @@ final class FrrsClient
      */
     public function courseTemplates(): array
     {
+        return array_values(array_filter(
+            $this->courseCatalogue()['data'] ?? [],
+            static fn ($item): bool => is_array($item)
+        ));
+    }
+
+    /**
+     * The full catalogue payload: retrievable templates plus every course and its
+     * offerings (DEC-167).
+     *
+     * @return array<string, mixed>
+     */
+    public function courseCatalogue(): array
+    {
         $response = $this->request()->get($this->baseUrl().'/api/syllabihub/course-templates');
 
         if (! $response->successful()) {
@@ -84,13 +98,61 @@ final class FrrsClient
         }
 
         $payload = $response->json();
-        $data = is_array($payload) ? ($payload['data'] ?? null) : null;
 
-        if (! is_array($data)) {
-            throw new \RuntimeException('FRRS template listing was not a JSON list.');
+        if (! is_array($payload)) {
+            throw new \RuntimeException('FRRS template listing was not a JSON object.');
         }
 
-        return array_values(array_filter($data, static fn ($item): bool => is_array($item)));
+        return $payload;
+    }
+
+    /**
+     * Push an authored DOCX to FRRS. FRRS always stores it as a draft.
+     *
+     * @return array<string, mixed>
+     */
+    public function pushCourseTemplate(
+        string $courseCode,
+        int $programId,
+        ?int $sectionId,
+        string $path,
+        string $name,
+        ?string $checksum = null,
+        ?string $revision = null,
+    ): array {
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            throw new \RuntimeException('The generated DOCX could not be opened.');
+        }
+
+        try {
+            $response = $this->downloadRequest()
+                ->attach('file', $handle, $name)
+                ->post($this->baseUrl().'/api/syllabihub/course-templates', array_filter([
+                    'course_code' => $courseCode,
+                    'program_id' => $programId,
+                    'section_id' => $sectionId,
+                    'checksum_sha256' => $checksum,
+                    'source_revision' => $revision,
+                ]));
+        } finally {
+            fclose($handle);
+        }
+
+        if (! $response->successful()) {
+            throw new \RuntimeException(
+                'FRRS rejected the template with status '.$response->status().': '.$response->body()
+            );
+        }
+
+        $payload = $response->json();
+
+        if (! is_array($payload) || ! isset($payload['data'])) {
+            throw new \RuntimeException('FRRS returned an unexpected response.');
+        }
+
+        return $payload['data'];
     }
 
     /**
