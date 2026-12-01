@@ -17,7 +17,7 @@
 
         <div style="border: 1px solid var(--sh-border); border-radius: var(--sh-radius-md); overflow: hidden; background: #fff;">
             <iframe
-                src="{{ asset('poc/umo/index.html') }}#csrf={{ urlencode($csrfToken) }}"
+                src="{{ asset('poc/umo-app/index.html') }}#csrf={{ urlencode($csrfToken) }}"
                 title="Umo editor proof of concept"
                 style="width: 100%; height: 78vh; border: 0; display: block;"
             ></iframe>

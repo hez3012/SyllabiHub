@@ -37,7 +37,7 @@ class UmoPocTest extends TestCase
         $this->get('/poc/umo')
             ->assertOk()
             ->assertSee('Umo proof of concept')
-            ->assertSee('poc/umo/index.html');
+            ->assertSee('poc/umo-app/index.html');
     }
 
     public function test_the_poc_generates_a_docx_from_editor_html(): void
@@ -90,3 +90,4 @@ class UmoPocTest extends TestCase
         return $context;
     }
 }
+

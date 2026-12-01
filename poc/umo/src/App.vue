@@ -20,17 +20,32 @@
                     Export HTML
                 </button>
 
-                <button class="poc-btn" type="button" :disabled="busy" @click="exportPdf">
-                    Export PDF
+                <button class="poc-btn" type="button" :disabled="busy" @click="printDoc">
+                    Print / PDF
                 </button>
             </div>
 
             <div class="poc-status" :class="statusTone">{{ status }}</div>
         </header>
 
+        <div class="poc-frame-head" aria-hidden="true">
+            <span>PUP-TAGUIG · COURSE SYLLABUS</span>
+            <span class="poc-frame-note">institutional header (applied on export)</span>
+        </div>
+
         <main class="poc-editor">
             <umo-editor ref="editor" v-bind="options" />
+
+            <div class="poc-scroll-help">
+                <button type="button" title="Scroll to top" aria-label="Scroll to top" @click="scrollTo('top')">↑</button>
+                <button type="button" title="Scroll to bottom" aria-label="Scroll to bottom" @click="scrollTo('bottom')">↓</button>
+            </div>
         </main>
+
+        <div class="poc-frame-foot" aria-hidden="true">
+            <span class="poc-frame-note">institutional footer (applied on export)</span>
+            <span>Page X of Y</span>
+        </div>
 
         <aside v-if="log.length" class="poc-log">
             <div class="poc-log-head">
@@ -44,6 +59,11 @@
                 </li>
             </ul>
         </aside>
+
+        <div class="poc-print-frame" aria-hidden="true">
+            <div class="poc-print-head">PUP-TAGUIG · COURSE SYLLABUS</div>
+            <div class="poc-print-foot">Page <span class="poc-page"></span> of <span class="poc-pages"></span></div>
+        </div>
     </div>
 </template>
 
@@ -95,6 +115,25 @@ function editorHtml() {
     return editor.value?.getHTML?.() ?? ''
 }
 
+function findScroller() {
+    const candidates = Array.from(document.querySelectorAll('.poc-editor *'))
+        .filter((el) => el.scrollHeight > el.clientHeight + 40)
+
+    if (candidates.length === 0) {
+        return document.scrollingElement
+    }
+
+    return candidates.reduce((best, el) =>
+        el.scrollHeight - el.clientHeight > best.scrollHeight - best.clientHeight ? el : best
+    )
+}
+
+function scrollTo(position) {
+    const el = findScroller()
+    if (!el) return
+    el.scrollTo({ top: position === 'top' ? 0 : el.scrollHeight, behavior: 'smooth' })
+}
+
 async function onImport(event) {
     const file = event.target.files?.[0]
     if (!file) return
@@ -117,7 +156,7 @@ async function onImport(event) {
             messages.length > 0 ? 'tone-warn' : 'tone-ok'
         )
 
-        messages.slice(0, 8).forEach((message) => {
+        messages.slice(0, 10).forEach((message) => {
             log.value.push({ at: stamp(), text: `mammoth: ${message.message}` })
         })
     } catch (error) {
@@ -147,14 +186,20 @@ async function exportDocx() {
                 'X-CSRF-TOKEN': csrfToken,
                 Accept: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             },
-            body: JSON.stringify({ html, title: 'Course Syllabus' }),
+            body: JSON.stringify({ html, title: 'Course Syllabus', _token: csrfToken }),
         })
 
         if (!response.ok) {
-            throw new Error(`server responded ${response.status}`)
+            const detail = await response.text()
+            throw new Error(`server responded ${response.status} · ${detail.slice(0, 160)}`)
         }
 
         const blob = await response.blob()
+
+        if (blob.size < 1000) {
+            throw new Error('the response was not a DOCX file')
+        }
+
         const url = URL.createObjectURL(blob)
         const link = document.createElement('a')
         link.href = url
@@ -162,7 +207,7 @@ async function exportDocx() {
         link.click()
         URL.revokeObjectURL(url)
 
-        note(`DOCX generated in ${Math.round(performance.now() - started)} ms.`, 'tone-ok')
+        note(`DOCX generated in ${Math.round(performance.now() - started)} ms · ${(blob.size / 1024).toFixed(0)} KB.`, 'tone-ok')
     } catch (error) {
         note(`DOCX export failed: ${error.message}`, 'tone-bad')
     } finally {
@@ -187,8 +232,9 @@ function exportHtml() {
     }
 }
 
-function exportPdf() {
-    note('Use the editor toolbar: Export → PDF. Print preview opens with the page frame.', 'tone-warn')
+function printDoc() {
+    note('Opening the print dialog. Choose "Save as PDF" to keep a copy.', 'tone-warn')
+    window.setTimeout(() => window.print(), 300)
 }
 
 onMounted(() => {
@@ -197,6 +243,18 @@ onMounted(() => {
 </script>
 
 <style>
+html, body { height: 100%; }
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #9ca3af #e5e7eb;
+}
+
+*::-webkit-scrollbar { width: 11px; height: 11px; }
+*::-webkit-scrollbar-track { background: #e5e7eb; }
+*::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 8px; border: 2px solid #e5e7eb; }
+*::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
 .poc {
     display: flex;
     flex-direction: column;
@@ -214,22 +272,9 @@ onMounted(() => {
     flex-wrap: wrap;
 }
 
-.poc-brand {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-}
-
-.poc-tag {
-    font-size: 11px;
-    color: #9ca3af;
-}
-
-.poc-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
+.poc-brand { display: flex; flex-direction: column; line-height: 1.2; }
+.poc-tag { font-size: 11px; color: #9ca3af; }
+.poc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .poc-btn {
     display: inline-flex;
@@ -245,19 +290,9 @@ onMounted(() => {
     cursor: pointer;
 }
 
-.poc-btn:hover:not(:disabled) {
-    background: #374151;
-}
-
-.poc-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.poc-btn-primary {
-    background: #8b1116;
-    border-color: #a3181f;
-}
+.poc-btn:hover:not(:disabled) { background: #374151; }
+.poc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.poc-btn-primary { background: #8b1116; border-color: #a3181f; }
 
 .poc-status {
     margin-left: auto;
@@ -272,14 +307,69 @@ onMounted(() => {
 .tone-warn { color: #fcd34d; }
 .tone-bad { color: #fca5a5; }
 
+.poc-frame-head,
+.poc-frame-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 18px;
+    background: #f9fafb;
+    border-bottom: 1px solid #d1d5db;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #374151;
+}
+
+.poc-frame-foot {
+    border-bottom: 0;
+    border-top: 1px solid #d1d5db;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.poc-frame-note {
+    font-size: 10px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #9ca3af;
+}
+
 .poc-editor {
+    position: relative;
     flex: 1;
     min-height: 0;
     background: #e5e7eb;
 }
 
+.poc-scroll-help {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 30;
+}
+
+.poc-scroll-help button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #9ca3af;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #111827;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(16, 24, 40, 0.18);
+}
+
+.poc-scroll-help button:hover { background: #fff; border-color: #6b7280; }
+
 .poc-log {
-    max-height: 160px;
+    max-height: 140px;
     overflow: auto;
     background: #0b1120;
     color: #cbd5f5;
@@ -288,34 +378,76 @@ onMounted(() => {
     border-top: 1px solid #1f2937;
 }
 
-.poc-log-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
+.poc-log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.poc-log ul { margin: 0; padding: 0; list-style: none; }
+.poc-log li { padding: 2px 0; }
+.poc-time { display: inline-block; min-width: 76px; color: #64748b; }
+.poc-link { border: 0; background: none; color: #93c5fd; cursor: pointer; font-size: 12px; }
+
+.poc-print-frame { display: none; }
+
+/* Approved typography (DEC-161): Verdana 11 body, Tahoma 11 outlines,
+   Tahoma 16 title, Calibri 14 header, Arial 8 footer. */
+.poc-editor .umo-editor,
+.poc-editor .umo-editor .ProseMirror {
+    font-family: Verdana, "DejaVu Sans", sans-serif;
+    font-size: 11pt;
 }
 
-.poc-log ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+.poc-print-head {
+    font-family: Calibri, "Segoe UI", sans-serif;
+    font-size: 14pt;
 }
 
-.poc-log li {
-    padding: 2px 0;
+.poc-print-foot {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8pt;
 }
 
-.poc-time {
-    display: inline-block;
-    min-width: 76px;
-    color: #64748b;
-}
+@media print {
+    @page {
+        size: 13in 8.5in landscape;
+        margin: 12mm 10mm;
+    }
 
-.poc-link {
-    border: 0;
-    background: none;
-    color: #93c5fd;
-    cursor: pointer;
-    font-size: 12px;
+    .poc-bar,
+    .poc-log,
+    .poc-scroll-help,
+    .poc-frame-head,
+    .poc-frame-foot {
+        display: none !important;
+    }
+
+    .poc,
+    .poc-editor {
+        display: block !important;
+        height: auto !important;
+    }
+
+    .poc-print-frame { display: block; }
+
+    .poc-print-head {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        font-size: 14pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #111;
+        border-bottom: 0.5pt solid #999;
+        padding-bottom: 2mm;
+    }
+
+    .poc-print-foot {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        font-size: 8pt;
+        color: #333;
+        border-top: 0.5pt solid #999;
+        padding-top: 2mm;
+    }
 }
 </style>

@@ -75,6 +75,59 @@ are exactly the weak points. The POC exists to measure how much survives.
 Umo has Word-like pagination, page breaks, margins, orientation, print preview
 and print. That supports the "reference PDF" requirement without extra work.
 
+## First run — observed results (`2026-12-01`)
+
+The owner imported the real `INTE 403` syllabus (4.56 MB) into the isolated POC.
+
+| Area | Observed |
+|---|---|
+| Import speed | **479 ms**, 1 Mammoth conversion message |
+| Text and headings | Imported |
+| Lists | Acceptable |
+| Simple tables | Acceptable, not exact |
+| **Merged cells** | **Many lost; some content dropped during conversion** |
+| Nested tables | Tables created, but cell/divider computation is poor |
+| **Images and logos** | **Not rendered**, including signature images |
+| **Colours** | **Not carried across** |
+| **Header and footer** | **Absent**, no repetition per page |
+| Page-break indication | Absent |
+| DOCX export | Failed with a 404 from the POC endpoint |
+| PDF export | Not produced by the toolbar flow |
+
+### Root cause of the 404
+
+The built Vite output lived in `public/poc/umo/`, so the host page `/poc/umo`
+collided with a real directory. PHP served the static `index.html` instead of the
+Laravel page, which also meant no CSRF token reached the iframe.
+
+Fixed by building to `public/poc/umo-app/` and loading the iframe from there.
+
+### Changes made after the first run
+
+- Asset output moved to `public/poc/umo-app/`, so `/poc/umo` is a real Laravel
+  route again and carries the CSRF token.
+- DOCX endpoint now applies the approved typography (`DEC-161`) and adds the
+  fixed header (Calibri 14) and footer (`Page X of Y`, Arial 8).
+- The editor canvas uses Verdana 11 and the print frame uses Calibri 14 / Arial 8.
+- A **scroll indicator** was added: always-visible scrollbars plus floating
+  top/bottom buttons.
+- A **header and footer band** is now visible around the canvas, labelled as the
+  institutional frame applied on export.
+- `Print / PDF` opens the browser print dialog, which honours the
+  13 × 8.5 in landscape `@page` rule and the repeating fixed frame.
+- DOCX failures now report the actual server response instead of a bare status.
+
+## Verdict
+
+**NO-GO for Word import as the primary path.** The import drops merged cells,
+colours, images and nested-table layout, which is exactly the content this
+syllabus depends on. This confirms the approved preset-first strategy
+(`DEC-153`): authoring starts from the PUP structure, and import is only a
+content-assist with manual repair.
+
+**GO for the editor as an authoring surface**, subject to the header/footer and
+pagination work already planned.
+
 ## How to run
 
 1. `cd poc/umo && npm run build` (only when the POC source changes).

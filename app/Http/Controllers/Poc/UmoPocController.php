@@ -42,6 +42,10 @@ final class UmoPocController extends Controller
         try {
             $phpWord = new PhpWord;
 
+            // Approved typography (DEC-161).
+            $phpWord->setDefaultFontName('Verdana');
+            $phpWord->setDefaultFontSize(11);
+
             $phpWord->getSettings()->setUpdateFields(true);
 
             // PUP syllabus paper: 13 x 8.5 inches, landscape.
@@ -51,9 +55,22 @@ final class UmoPocController extends Controller
                 'pageSizeH' => Converter::inchToTwip(8.5),
                 'marginLeft' => Converter::inchToTwip(0.6),
                 'marginRight' => Converter::inchToTwip(0.6),
-                'marginTop' => Converter::inchToTwip(0.6),
-                'marginBottom' => Converter::inchToTwip(0.6),
+                'marginTop' => Converter::inchToTwip(0.9),
+                'marginBottom' => Converter::inchToTwip(0.9),
             ]);
+
+            // Fixed header (Calibri 14) and footer (Arial 8) — DEC-157.
+            $section->addHeader()->addText('PUP-TAGUIG · COURSE SYLLABUS', [
+                'name' => 'Calibri',
+                'size' => 14,
+                'bold' => true,
+            ]);
+
+            $section->addFooter()->addPreserveText(
+                'Page {PAGE} of {NUMPAGES}',
+                ['name' => 'Arial', 'size' => 8],
+                ['alignment' => 'right'],
+            );
 
             Html::addHtml($section, $data['html'], false, false);
 
