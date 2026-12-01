@@ -150,17 +150,17 @@ Confirmed contract:
 
 - The push creates a `course_syllabi` row in FRRS with `faculty_id = null`, the
   **chosen `program_id`** and `syllabus_status = 'draft'`.
+- **It always appends a new row**; nothing is replaced, so every pushed version
+  stays visible in FRRS (`DEC-158`).
 - The course-level template file is never modified.
 - FLSS synchronisation is never triggered, because only `finalized` triggers it
   and SyllabiHub only ever requests `draft`.
 - Server-to-server using the existing client credentials.
 - The file type and size are validated by FRRS; no caller-supplied path.
 - Audited on both sides.
+- Only **Admin and Super Admin** may push (`DEC-159`).
 - After a successful push, the SyllabiHub UI shows the result with a direct link
   to the FRRS Course Syllabus Template screen, plus an OK action.
-
-`OPEN` — whether a push replaces the existing row for the same course and
-program or always appends a new version row.
 
 ---
 
@@ -186,7 +186,8 @@ Key rules:
 
 ## 7. Permissions
 
-`OPEN` — the final permission keys are not yet fixed. The approved intent is:
+`OPEN` — the permission key names are fixed at implementation. The holders below
+are approved, and every permission is enforced server-side:
 
 | Capability | Intended holder |
 |---|---|
@@ -269,8 +270,11 @@ Rules:
 - Admin and Faculty cannot edit, remove or restyle the header or footer.
 - They are applied at **DOCX and PDF generation**, so every exported file carries
   the same institutional frame.
-- The editor canvas does not reproduce them exactly; the reference PDF/DOCX is
-  the authoritative preview for the page frame.
+- The editor shows a **locked header and footer band** around the content, drawn
+  from the same definition, so the author always sees the institutional frame.
+- A **print-styled preview** repeats the header and footer on every page using
+  `@page` rules, which is closer to the final output than the editing canvas.
+- The generated PDF/DOCX remains the **authoritative** output; the UI states it.
 - Changing the header or footer requires a **preset update by the Super Admin**.
 
 `OPEN` — the exact header and footer content (logo file, wording, page-number
@@ -434,16 +438,16 @@ Update or add:
 
 ## 17. Open questions (must not be presented as finished in the manuscript)
 
-1. Does a push replace the existing row for the same course and program, or
-   always append a new version row in FRRS?
-2. Who may send to FRRS: Admin only, or must certain cases require Super Admin?
-3. Are the final permission key names and defaults as listed in section 7?
-4. How are images and logos handled on import?
-5. What happens when a SyllabiHub revision and a FRRS edit diverge?
+1. How are images and logos handled on import?
+2. What happens when a SyllabiHub revision and a FRRS edit diverge?
+3. The exact header and footer content (logo file, wording, page-number format)
+   is still to be supplied.
 
-Settled and no longer open: the FRRS push target (`DEC-155`), draft-only pushes
-(`DEC-152`), the editable preset (`DEC-150`), the placeholder policy (`DEC-154`),
-assisted import (`DEC-149`) and the proof-of-concept scope (`DEC-156`).
+Settled and no longer open: the FRRS push target and append behaviour
+(`DEC-155`, `DEC-158`), draft-only pushes (`DEC-152`), who may push (`DEC-159`),
+the editable preset (`DEC-150`), the placeholder policy (`DEC-154`), assisted
+import (`DEC-149`), the proof-of-concept scope (`DEC-156`) and the fixed header
+and footer (`DEC-157`).
 
 ---
 
@@ -461,6 +465,9 @@ assisted import (`DEC-149`) and the proof-of-concept scope (`DEC-156`).
 | `DEC-154` | Institutional sections carry placeholder content; the rest are blank outlines |
 | `DEC-155` | Push writes a `course_syllabi` draft row for the chosen program |
 | `DEC-156` | Proof of concept limited to import, edit and export fidelity |
+| `DEC-157` | Header and footer are fixed institutional elements |
+| `DEC-158` | A push appends a new `course_syllabi` row |
+| `DEC-159` | Admin and Super Admin may push |
 | `DEC-095` | Editor proof of concept required before integration |
 | `DEC-097` | PHPWord is the DOCX generation library; template-first |
 | `DEC-139` | FRRS keeps its `finalized`/`draft` semantics and FLSS synchronisation |

@@ -331,11 +331,9 @@ New tables, separate from `template_packages`:
 
 A new server-to-server write endpoint that accepts a generated DOCX and stores it
 as a **draft** on a `course_syllabi` row with `faculty_id = null` and the chosen
-`program_id` (`DEC-155`). It must validate type and size, reject arbitrary paths,
-be audited, and never request `finalized`.
-
-`OPEN` — replace the existing row for the same course and program, or always
-append a new version row; and who may push.
+`program_id` (`DEC-155`). Each push **appends a new row** (`DEC-158`). It must
+validate type and size, reject arbitrary paths, be audited, and never request
+`finalized`. Only Admin and Super Admin may push (`DEC-159`).
 
 ### Security and audit
 

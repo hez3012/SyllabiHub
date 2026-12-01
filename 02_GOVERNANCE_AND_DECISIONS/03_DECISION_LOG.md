@@ -146,3 +146,6 @@ local and do not establish production identity, institutional approval or retent
 | LOG-052 | DEC-155 | 2026-12-01 | Push writes a `course_syllabi` row with a null faculty id and the chosen program as a draft; the UI links back to FRRS afterwards. |
 | LOG-053 | DEC-156 | 2026-12-01 | The editor proof of concept is limited to import, edit and DOCX/PDF export fidelity. |
 | LOG-054 | DEC-157 | 2026-12-01 | The document header and footer are fixed institutional elements applied at generation and locked in the editor. |
+| LOG-055 | DEC-158 | 2026-12-01 | A push appends a new `course_syllabi` row in FRRS, preserving every pushed version. |
+| LOG-056 | DEC-159 | 2026-12-01 | Admin and Super Admin may send a template to FRRS as a draft; Faculty and Director cannot. |
+| LOG-057 | DEC-160 | 2026-12-01 | Header and footer are defined once and rendered by the editor chrome, the print preview and the DOCX/PDF generators. |
