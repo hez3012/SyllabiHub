@@ -18,7 +18,11 @@
             $editorQuery['readonly'] = 1;
         }
 
-        $editorUrl = asset('poc/umo-app/index.html').'#'.http_build_query($editorQuery);
+        // A build stamp in front of the hash keeps the iframe from reusing a
+        // cached index.html after the editor bundle is rebuilt.
+        $editorUrl = asset('poc/umo-app/index.html')
+            .'?v='.filemtime(public_path('poc/umo-app/index.html'))
+            .'#'.http_build_query($editorQuery);
     @endphp
 
     <div class="sh-editor" x-data='workspaceEditor(@json($editorConfig))'>

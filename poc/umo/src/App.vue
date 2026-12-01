@@ -453,10 +453,12 @@ const options = ref({
         defaultMode: 'ribbon',
         menus: ['base', 'insert', 'table', 'tools', 'page', 'view', 'export'],
     },
-    // The editor asks for a save handler when Ctrl+S is pressed. Our shell owns
-    // saving, so hand it to manualSave() and never show the library warning.
-    onSave: () => {
-        manualSave()
+    // The editor asks for a save handler when Ctrl+S is pressed. Umo rejects a
+    // handler that is not async, so this must stay `async` and return a message.
+    onSave: async () => {
+        await manualSave()
+
+        return 'Revision saved.'
     },
     document: {
         title: 'Course Syllabus',
@@ -1154,6 +1156,43 @@ html, body { height: 100%; }
 }
 
 .poc-tag { font-size: 11px; color: #9a8a8d; }
+
+/* Umo ribbon chrome — brand type, warm borders and a calm active tab. */
+.poc .umo-editor-container {
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    background: #f4f1f2;
+}
+
+.poc .umo-toolbar {
+    background: #ffffff;
+    border-bottom: 1px solid #eddfe1;
+}
+
+.poc .umo-ribbon-tabs {
+    gap: 2px;
+    padding: 5px 10px;
+}
+
+.poc .umo-ribbon-tabs-item {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #6b5a5e;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.poc .umo-ribbon-tabs-item:hover {
+    background: #fdf4f5;
+    color: #8a0e16;
+}
+
+.poc .umo-ribbon-tabs-item.active {
+    background: #fdf4f5;
+    color: #8a0e16;
+    font-weight: 600;
+}
 
 .poc-groups {
     display: flex;
