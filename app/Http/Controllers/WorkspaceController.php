@@ -11,6 +11,7 @@ use App\Support\Syllabus\SyllabusWorkspaceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -121,6 +122,7 @@ final class WorkspaceController extends Controller
                 'created_at' => $revision->created_at?->format('M d, Y · g:i A'),
                 'current' => $revision->id === $workspace->current_revision_id,
                 'restoreUrl' => route('workspace.revisions.restore', [$workspace, $revision]),
+                'deleteUrl' => route('workspace.revisions.destroy', [$workspace, $revision]),
             ])->values()->all(),
             'revisionsUrl' => route('workspace.revisions', $workspace),
         ];
@@ -243,6 +245,57 @@ final class WorkspaceController extends Controller
         return redirect()
             ->route('workspace.editor', $workspace)
             ->with('status', 'Restored '.$revision->label().' as a new revision.');
+    }
+
+    public function destroyRevision(
+        Request $request,
+        SyllabusWorkspace $workspace,
+        SyllabusWorkspaceRevision $revision,
+    ): RedirectResponse {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_unless($this->permissions->allows($actor, 'syllabus_authoring.manage'), 403);
+        abort_unless($this->owned($workspace, $actor), 404);
+        abort_unless($revision->workspace_id === $workspace->id, 404);
+
+        if ($workspace->revisions()->count() <= 1) {
+            return back()->with('error', 'A workspace needs at least one revision.');
+        }
+
+        if ($workspace->pushes()->where('revision_id', $revision->id)->exists()) {
+            return back()->with('error', 'This revision was sent to FRRS and cannot be deleted.');
+        }
+
+        $label = $revision->label();
+
+        DB::transaction(function () use ($workspace, $revision): void {
+            $wasCurrent = $workspace->current_revision_id === $revision->id;
+
+            $revision->delete();
+
+            if ($wasCurrent) {
+                $next = $workspace->revisions()->first();
+
+                $workspace->update([
+                    'current_revision_id' => $next?->id,
+                    'draft_content' => $next?->content,
+                    'draft_saved_at' => $next !== null ? now() : null,
+                ]);
+            }
+        });
+
+        AuditService::record(
+            'SYLLABUS_REVISION_DELETED',
+            'Delete syllabus workspace revision',
+            $actor,
+            ['revision' => $label],
+            resourceType: 'syllabus_workspace',
+            resourceRef: (string) $workspace->id,
+        );
+
+        return redirect()
+            ->route('workspace.editor', $workspace)
+            ->with('status', 'Deleted '.$label.'.');
     }
 
     public function archive(Request $request, SyllabusWorkspace $workspace): RedirectResponse

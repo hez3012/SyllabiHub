@@ -50,72 +50,81 @@
         </header>
 
         <main class="sh-workspace-body">
-            <div class="sh-card">
-                <div class="sh-card-head">
-                    <h2 class="sh-title-sm" style="font-size: 15px;">Editor arrives in 5B.3</h2>
-                    <span class="sh-badge sh-badge-neutral">Placeholder</span>
-                </div>
-                <div class="sh-card-body sh-stack" style="gap: 14px;">
-                    <p class="sh-muted" style="font-size: 14px; margin: 0;">
-                        The workspace, the preset and the revision history are in place. The rich-text
-                        editor, autosave and the reference downloads are the next stage.
-                    </p>
+            <div class="sh-workspace-inner">
+                <div class="sh-card">
+                    <div class="sh-card-head">
+                        <h2 class="sh-title-sm" style="font-size: 15px;">Course syllabus editor</h2>
+                        <span class="sh-badge sh-badge-success">Ready</span>
+                    </div>
+                    <div class="sh-card-body sh-stack" style="gap: 14px;">
+                        <p class="sh-muted" style="font-size: 14px; margin: 0;">
+                            Author the syllabus in the full-screen editor. Autosave runs every three
+                            seconds; <strong>Ctrl+S</strong> creates a revision you can restore later.
+                        </p>
 
-                    <div class="sh-status-list">
-                        <div class="sh-status-row">
-                            <span>Preset</span>
-                            <span class="sh-muted">{{ $workspace->preset?->name ?? 'None' }}</span>
+                        <div class="sh-status-list">
+                            <div class="sh-status-row">
+                                <span>Preset</span>
+                                <span class="sh-muted">{{ $workspace->preset?->name ?? 'None' }}</span>
+                            </div>
+                            <div class="sh-status-row">
+                                <span>Current revision</span>
+                                <span class="sh-muted">
+                                    v{{ $workspace->currentRevision?->revision_no ?? 0 }}
+                                    · {{ number_format(($workspace->currentRevision?->byteSize() ?? 0) / 1024, 1) }} KB
+                                </span>
+                            </div>
+                            <div class="sh-status-row">
+                                <span>Last saved</span>
+                                <span class="sh-muted">
+                                    {{ $workspace->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
+                                </span>
+                            </div>
+                            <div class="sh-status-row">
+                                <span>Sent to FRRS</span>
+                                <span class="sh-muted">
+                                    {{ $workspace->pushes->where('status', 'succeeded')->count() }} successful
+                                    push(es)
+                                </span>
+                            </div>
                         </div>
-                        <div class="sh-status-row">
-                            <span>Current revision</span>
-                            <span class="sh-muted">
-                                v{{ $workspace->currentRevision?->revision_no ?? 0 }}
-                                · {{ number_format(($workspace->currentRevision?->byteSize() ?? 0) / 1024, 1) }} KB
-                            </span>
-                        </div>
-                        <div class="sh-status-row">
-                            <span>Last saved</span>
-                            <span class="sh-muted">
-                                {{ $workspace->last_saved_at?->format('M d, Y · g:i A') ?? '—' }}
-                            </span>
-                        </div>
-                        <div class="sh-status-row">
-                            <span>Sent to FRRS</span>
-                            <span class="sh-muted">
-                                {{ $workspace->pushes->where('status', 'succeeded')->count() }} successful
-                                push(es)
-                            </span>
+
+                        <div>
+                            <a class="sh-btn sh-btn-primary" href="{{ route('workspace.editor', $workspace) }}">
+                                <i data-lucide="file-text" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+                                Open editor
+                            </a>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="sh-card">
-                <div class="sh-card-head">
-                    <h2 class="sh-title-sm" style="font-size: 15px;">Revisions</h2>
-                    <span class="sh-badge sh-badge-neutral">{{ $workspace->revisions->count() }}</span>
-                </div>
-                <div class="sh-card-body">
-                    <div class="sh-status-list">
-                        @foreach($workspace->revisions as $revision)
-                            <div class="sh-status-row">
-                                <div style="min-width: 0;">
-                                    <div style="font-size: 13px; font-weight: 600;">
-                                        {{ $revision->label() }}
-                                        <span class="sh-muted" style="font-weight: 400;">
-                                            · {{ $revision->note ?: 'Saved' }}
-                                        </span>
+                <div class="sh-card">
+                    <div class="sh-card-head">
+                        <h2 class="sh-title-sm" style="font-size: 15px;">Revisions</h2>
+                        <span class="sh-badge sh-badge-neutral">{{ $workspace->revisions->count() }}</span>
+                    </div>
+                    <div class="sh-card-body">
+                        <div class="sh-status-list">
+                            @foreach($workspace->revisions as $revision)
+                                <div class="sh-status-row">
+                                    <div style="min-width: 0;">
+                                        <div style="font-size: 13px; font-weight: 600;">
+                                            {{ $revision->label() }}
+                                            <span class="sh-muted" style="font-weight: 400;">
+                                                · {{ $revision->note ?: 'Saved' }}
+                                            </span>
+                                        </div>
+                                        <div class="sh-muted" style="font-size: 12px; margin-top: 2px;">
+                                            {{ $revision->created_at?->format('M d, Y · g:i A') }}
+                                            · {{ number_format($revision->byteSize() / 1024, 1) }} KB
+                                        </div>
                                     </div>
-                                    <div class="sh-muted" style="font-size: 12px; margin-top: 2px;">
-                                        {{ $revision->created_at?->format('M d, Y · g:i A') }}
-                                        · {{ number_format($revision->byteSize() / 1024, 1) }} KB
-                                    </div>
+                                    @if($workspace->current_revision_id === $revision->id)
+                                        <span class="sh-badge sh-badge-success">Current</span>
+                                    @endif
                                 </div>
-                                @if($workspace->current_revision_id === $revision->id)
-                                    <span class="sh-badge sh-badge-success">Current</span>
-                                @endif
-                            </div>
-                        @endforeach
+                            @endforeach
+                        </div>
                     </div>
                 </div>
             </div>

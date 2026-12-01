@@ -52,6 +52,7 @@ window.Alpine = Alpine;
 window.workspaceEditor = (config) => ({
     revisions: config.revisions ?? [],
     saveState: '',
+    collapsed: false,
 
     init() {
         window.addEventListener('message', (event) => {
@@ -74,6 +75,10 @@ window.workspaceEditor = (config) => ({
 
     restore(revision) {
         window.dispatchEvent(new CustomEvent('restore-revision', { detail: revision }))
+    },
+
+    confirmDelete(revision) {
+        window.dispatchEvent(new CustomEvent('delete-revision', { detail: revision }))
     },
 
     async refresh() {

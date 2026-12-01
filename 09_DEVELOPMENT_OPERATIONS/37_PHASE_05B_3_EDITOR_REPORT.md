@@ -67,6 +67,19 @@ through the revisions endpoint.
 - POC-only actions (new template, import, export, local drafts) are hidden in
   workspace mode.
 
+## Fixes after owner review (`2026-12-01`)
+
+| Issue | Fix |
+|---|---|
+| Restore posted to `/workspace/{id}/editor` and returned **405** | The confirmation form now uses the revision's own restore URL from the config; the modal no longer relies on an unset field. |
+| No confirmation feedback | The full-screen layout now includes the toast component, so restore and delete show a top-right message. |
+| Sidebar blended into the editor | The sidebar has a **2px** divider against the editor frame. |
+| Sidebar took too much room | It can now be **collapsed** with a chevron; a small **Workspace** button re-opens it. |
+| Duplicate save buttons | The sidebar button was removed; **Save revision** lives only in the editor header. |
+| No way to remove revisions | **Delete revision** added with a confirmation modal. Rules: the workspace keeps at least one revision, and a revision already sent to FRRS cannot be deleted. Deleting the current revision promotes the newest remaining one and refreshes the draft. |
+| Workspace page had a mid-page scrollbar | The scroll container is now full width with a centred inner column, so the scrollbar sits at the window edge. |
+| Workspace page still said “Editor arrives in 5B.3” | Replaced with the editor card and an **Open editor** action. |
+
 ## Evidence
 
 | Check | Command | Result |

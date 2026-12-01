@@ -50,6 +50,9 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/workspace/{workspace}/revisions/{revision}/restore', [WorkspaceController::class, 'restoreRevision'])
         ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.revisions.restore');
+    Route::delete('/workspace/{workspace}/revisions/{revision}', [WorkspaceController::class, 'destroyRevision'])
+        ->middleware('frrs.permission:syllabus_authoring.manage')
+        ->name('workspace.revisions.destroy');
     Route::post('/workspace/{workspace}/archive', [WorkspaceController::class, 'archive'])
         ->middleware('frrs.permission:syllabus_authoring.manage')
         ->name('workspace.archive');

@@ -14,26 +14,25 @@
     @endphp
 
     <div class="sh-editor" x-data='workspaceEditor(@json($editorConfig))'>
-        <aside class="sh-editor-side" aria-label="Workspace">
-            <div class="sh-stack" style="gap: 6px;">
+        <aside class="sh-editor-side" :class="{ 'is-collapsed': collapsed }" aria-label="Workspace">
+            <div class="sh-row" style="justify-content: space-between; align-items: flex-start;">
                 <a class="sh-workspace-back" href="{{ route('workspace.index') }}">
                     <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
                     Workspace
                 </a>
 
+                <button class="sh-icon-btn" type="button" @click="collapsed = true" aria-label="Collapse sidebar" title="Collapse sidebar">
+                    <i data-lucide="chevron-left" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sh-stack" style="gap: 6px;">
                 <strong style="font-size: 14px; color: var(--sh-ink-900);">{{ $workspace->title }}</strong>
                 <span class="sh-workspace-meta">
                     {{ $workspace->course_code ?: 'No course code' }} · {{ $workspace->program_key ?: 'No program' }}
                 </span>
                 <span class="sh-badge sh-badge-info">{{ $workspace->statusLabel() }}</span>
             </div>
-
-            @if($canManage)
-                <button class="sh-btn sh-btn-primary sh-btn-sm" type="button" @click="saveNow">
-                    <i data-lucide="save" aria-hidden="true" style="width: 14px; height: 14px;"></i>
-                    Save revision
-                </button>
-            @endif
 
             <div class="sh-row" style="justify-content: space-between; font-size: 12px;">
                 <span class="sh-muted">Autosave every 3s</span>
@@ -62,11 +61,20 @@
                                 <div class="sh-workspace-meta" x-text="revision.created_at"></div>
                             </div>
 
-                            <button class="sh-action-btn" type="button"
-                                    @click="restore(revision)">
-                                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                                Restore
-                            </button>
+                            <div class="sh-row" style="gap: 6px;">
+                                <button class="sh-action-btn" type="button" @click="restore(revision)">
+                                    <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                    Restore
+                                </button>
+
+                                @if($canManage)
+                                    <button class="sh-action-btn sh-action-btn-danger" type="button"
+                                            @click="confirmDelete(revision)">
+                                        <i data-lucide="trash-2" aria-hidden="true"></i>
+                                        Delete
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     </template>
                 </div>
@@ -74,13 +82,18 @@
         </aside>
 
         <div class="sh-editor-frame">
+            <button v-show="collapsed" class="sh-editor-expand" type="button" @click="collapsed = false">
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+                Workspace
+            </button>
+
             <iframe id="workspace-frame" src="{{ $editorUrl }}" title="{{ $workspace->title }}"></iframe>
         </div>
     </div>
 
     {{-- Restore confirmation --}}
     <div class="sh-modal-backdrop"
-         x-data="{ open: false, revision: null, url: '' }"
+         x-data="{ open: false, revision: null }"
          @restore-revision.window="open = true; revision = $event.detail"
          x-show="open" x-cloak
          @keydown.escape.window="open = false"
@@ -107,9 +120,57 @@
 
             <div class="sh-modal-foot">
                 <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
-                <form method="POST" :action="revision ? revision.restoreUrl : ''">
+                <form method="POST" :action="revision ? revision.restoreUrl : '#'">
                     @csrf
                     <button class="sh-btn sh-btn-primary" type="submit">Restore revision</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Delete confirmation --}}
+    <div class="sh-modal-backdrop"
+         x-data="{ open: false, revision: null }"
+         @delete-revision.window="open = true; revision = $event.detail"
+         x-show="open" x-cloak
+         @keydown.escape.window="open = false"
+         @click.self="open = false"
+         role="dialog" aria-modal="true">
+        <div class="sh-modal">
+            <div class="sh-modal-head">
+                <div>
+                    <h2 class="sh-modal-title">Delete this revision?</h2>
+                    <div class="sh-modal-subtitle">This cannot be undone.</div>
+                </div>
+                <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sh-modal-body sh-stack" style="gap: 12px;">
+                <p style="margin: 0; font-size: 13px;">
+                    You are about to permanently delete
+                    <strong x-text="revision?.label"></strong>
+                    <span class="sh-muted" x-text="revision?.created_at"></span>.
+                </p>
+
+                <div class="sh-notice sh-notice-danger" style="margin: 0;">
+                    <div>
+                        <div class="sh-notice-title">Gone for good</div>
+                        <div>
+                            The revision and its content are removed. A revision that was already sent to
+                            FRRS cannot be deleted, and the workspace always keeps at least one revision.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sh-modal-foot">
+                <button class="sh-btn sh-btn-secondary" type="button" @click="open = false">Cancel</button>
+                <form method="POST" :action="revision ? revision.deleteUrl : '#'">
+                    @csrf
+                    @method('DELETE')
+                    <button class="sh-btn sh-btn-danger" type="submit">Delete revision</button>
                 </form>
             </div>
         </div>

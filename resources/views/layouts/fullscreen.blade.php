@@ -12,6 +12,8 @@
     </style>
 </head>
 <body class="sh-fullscreen">
+    @include('components.toast')
+
     @yield('content')
 </body>
 </html>

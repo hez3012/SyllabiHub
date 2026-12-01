@@ -1438,3 +1438,69 @@ a:hover {
         border-bottom: 1px solid var(--sh-border);
     }
 }
+
+/* Sidebar collapse and editor frame separation */
+.sh-editor-side {
+    border-right: 2px solid var(--sh-border-strong);
+    transition: width 160ms ease, padding 160ms ease, border-width 160ms ease;
+}
+
+.sh-editor-side.is-collapsed {
+    width: 0;
+    padding: 0;
+    border-right-width: 0;
+    overflow: hidden;
+}
+
+.sh-editor-frame {
+    position: relative;
+}
+
+.sh-editor-expand {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--sh-border-strong);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--sh-ink-700);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.18);
+}
+
+.sh-editor-expand:hover {
+    background: #ffffff;
+    color: var(--sh-ink-900);
+}
+
+/* Full-width scroll container with a centred inner column */
+.sh-workspace-body {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    display: block;
+}
+
+.sh-workspace-inner {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: var(--sh-space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sh-space-4);
+}
+
+@media (max-width: 576px) {
+    .sh-workspace-inner {
+        padding: var(--sh-space-4);
+    }
+}

@@ -8,6 +8,7 @@ use App\Http\Middleware\FinalizeFrrsHandoff;
 use App\Http\Middleware\SyllabiHubRequestForgery;
 use App\Models\AuthContext;
 use App\Models\ExternalIdentity;
+use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
 use Database\Seeders\RbacPermissionSeeder;
@@ -124,7 +125,7 @@ class WorkspaceTest extends TestCase
 
         $this->get("/workspace/{$workspace->id}/editor")
             ->assertOk()
-            ->assertSee('Save revision')
+            ->assertSee('workspace-frame')
             ->assertSee('poc/umo-app/index.html');
     }
 
@@ -190,6 +191,60 @@ class WorkspaceTest extends TestCase
         $this->assertSame(3, $fresh->currentRevision->revision_no);
         $this->assertSame($original->content, $fresh->currentRevision->content);
         $this->assertSame(3, SyllabusWorkspaceRevision::count());
+    }
+
+    public function test_deleting_a_revision_removes_it_and_keeps_the_history_consistent(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Delete revision']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+
+        $this->postJson("/workspace/{$workspace->id}/revisions", ['content' => '<p>Second</p>']);
+        $second = $workspace->fresh()->currentRevision;
+
+        $this->delete("/workspace/{$workspace->id}/revisions/{$second->id}")->assertRedirect();
+
+        $this->assertSame(1, SyllabusWorkspaceRevision::count());
+        $this->assertSame(1, $workspace->fresh()->currentRevision->revision_no);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'SYLLABUS_REVISION_DELETED']);
+    }
+
+    public function test_the_last_revision_cannot_be_deleted(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Only one']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $revision = $workspace->currentRevision;
+
+        $this->delete("/workspace/{$workspace->id}/revisions/{$revision->id}")
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, SyllabusWorkspaceRevision::count());
+    }
+
+    public function test_a_revision_sent_to_frrs_cannot_be_deleted(): void
+    {
+        $this->actingAsRole('admin');
+        $this->post('/workspace', ['title' => 'Pushed']);
+        $workspace = SyllabusWorkspace::firstOrFail();
+        $revision = $workspace->currentRevision;
+
+        SyllabusPush::create([
+            'workspace_id' => $workspace->id,
+            'revision_id' => $revision->id,
+            'course_code' => 'COMP 001',
+            'status' => SyllabusPush::STATUS_SUCCEEDED,
+            'actor_issuer' => 'http://localhost:8000',
+            'actor_subject' => '1',
+            'actor_role' => 'admin',
+        ]);
+
+        $this->postJson("/workspace/{$workspace->id}/revisions", ['content' => '<p>Second</p>']);
+
+        $this->delete("/workspace/{$workspace->id}/revisions/{$revision->id}")
+            ->assertSessionHas('error');
+
+        $this->assertSame(2, SyllabusWorkspaceRevision::count());
     }
 
     public function test_faculty_cannot_use_the_editor_endpoints(): void
