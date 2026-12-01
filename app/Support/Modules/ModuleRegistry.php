@@ -2,6 +2,8 @@
 
 namespace App\Support\Modules;
 
+use App\Support\Rbac\PermissionEvaluator;
+
 final class ModuleRegistry
 {
     /** @var array<string, array{label: string, icon: string, description: string, phase: string, keys: list<string>, status: string, route: string|null}> */
@@ -77,6 +79,72 @@ final class ModuleRegistry
     public static function keysFor(string $module): array
     {
         return self::MODULES[$module]['keys'] ?? [];
+    }
+
+    /**
+     * Resolve the page a module link should open for this actor. A module can be
+     * visible through an oversight key without granting its main page, so the
+     * link falls back to the module overview instead of a 403.
+     *
+     * @param  array{issuer?: string, subject?: string, role_key?: string}  $actor
+     */
+    public static function urlFor(string $module, array $actor, PermissionEvaluator $permissions): string
+    {
+        $definition = self::MODULES[$module] ?? null;
+
+        if ($definition === null) {
+            return route('modules.index');
+        }
+
+        $overview = route('modules.show', $module);
+
+        return match ($module) {
+            'syllabus_workspace' => ($permissions->allows($actor, 'syllabus_authoring.view')
+                || $permissions->allows($actor, 'workspace.view'))
+                    ? route('workspace.index')
+                    : $overview,
+            'academic_oversight' => $permissions->allows($actor, 'oversight.review.decide')
+                ? route('oversight.index')
+                : $overview,
+            'user_permission' => match (true) {
+                $permissions->allows($actor, 'rbac.overrides.view') => route('rbac.users'),
+                $permissions->allows($actor, 'rbac.profiles.view') => route('rbac.checklists'),
+                default => $overview,
+            },
+            default => $definition['route'] !== null ? route($definition['route']) : $overview,
+        };
+    }
+
+    /**
+     * The first module page this actor can actually open. Used as the landing
+     * destination after the FRRS handoff, so there is no "signed in" stop page.
+     *
+     * @param  array{issuer?: string, subject?: string, role_key?: string}  $actor
+     */
+    public static function landingFor(array $actor, PermissionEvaluator $permissions): string
+    {
+        foreach (self::MODULES as $module => $definition) {
+            $visible = false;
+
+            foreach ($definition['keys'] as $key) {
+                if ($permissions->allows($actor, $key)) {
+                    $visible = true;
+                    break;
+                }
+            }
+
+            if (! $visible) {
+                continue;
+            }
+
+            $url = self::urlFor($module, $actor, $permissions);
+
+            if ($url !== route('modules.show', $module)) {
+                return $url;
+            }
+        }
+
+        return route('modules.index');
     }
 
     public static function has(string $module): bool

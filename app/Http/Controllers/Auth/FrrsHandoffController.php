@@ -7,8 +7,9 @@ use App\Models\AuthContext;
 use App\Models\AuthTransaction;
 use App\Models\ExternalIdentity;
 use App\Support\Frrs\FrrsClient;
+use App\Support\Http\ActorContext;
+use App\Support\Modules\ModuleRegistry;
 use App\Support\Rbac\PermissionEvaluator;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -159,15 +160,14 @@ final class FrrsHandoffController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('frrs.complete');
-    }
+        // No intermediate "signed in" page: land on the first module this role
+        // can actually open, and play the short sign-in scene there (DEC-191).
+        $actor = ActorContext::fromRequest($request);
+        $landing = $actor !== null
+            ? ModuleRegistry::landingFor($actor, $this->permissions)
+            : route('modules.index');
 
-    public function complete(Request $request): View
-    {
-        return view('auth.complete', [
-            'context' => $request->attributes->get('frrs_context'),
-            'identity' => $request->attributes->get('frrs_identity'),
-        ]);
+        return redirect()->to($landing)->with('just_signed_in', true);
     }
 
     public function back(): RedirectResponse

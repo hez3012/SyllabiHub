@@ -14,6 +14,12 @@
     );
 
     $currentUrl = url()->current();
+
+    // The brand and the in-app back button return here: the first page this role
+    // can actually open, so no module overview stands between the user and work.
+    $homeUrl = $actor !== null
+        ? \App\Support\Modules\ModuleRegistry::landingFor($actor, $permissions)
+        : route('modules.index');
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -25,9 +31,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body x-data="roleSwitcher(@js($switchRoles))">
+    @if(session('just_signed_in'))
+        @include('components.login-scene')
+    @endif
+
     <div class="sh-shell">
         <aside class="sh-sidebar" aria-label="Primary navigation">
-            <a class="sh-brand" href="{{ route('modules.index') }}" aria-label="SyllabiHub home">
+            <a class="sh-brand" href="{{ $homeUrl }}" aria-label="SyllabiHub home">
                 <span class="sh-brand-mark" aria-hidden="true">
                     <img src="{{ asset('brand/syllabihub-logo.png') }}" alt="">
                 </span>
@@ -41,9 +51,7 @@
 
             <nav class="sh-nav" aria-label="Workspace sections">
                 @foreach($navModules as $moduleKey => $module)
-                    @php
-                        $href = $module['route'] ? route($module['route']) : route('modules.show', $moduleKey);
-                    @endphp
+                    @php($href = \App\Support\Modules\ModuleRegistry::urlFor($moduleKey, $actor, $permissions))
                     <a class="sh-nav-link" href="{{ $href }}"
                        @if($currentUrl === $href) aria-current="page" @endif>
                         <i data-lucide="{{ $module['icon'] }}" aria-hidden="true"></i>
@@ -63,9 +71,9 @@
         <div>
             <header class="sh-topbar">
                 <div class="sh-topbar-title">
-                    @unless(request()->routeIs('modules.index'))
+                    @unless($currentUrl === $homeUrl)
                         <button class="sh-back" type="button"
-                                onclick="if (history.length > 1) { history.back(); } else { window.location.href = '{{ route('modules.index') }}'; }"
+                                onclick="if (history.length > 1) { history.back(); } else { window.location.href = '{{ $homeUrl }}'; }"
                                 aria-label="Go back to the previous page" title="Go back">
                             <i data-lucide="arrow-left" aria-hidden="true" style="width: 15px; height: 15px;"></i>
                         </button>

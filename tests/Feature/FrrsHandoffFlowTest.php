@@ -98,7 +98,7 @@ class FrrsHandoffFlowTest extends TestCase
 
         $response = $this->get('/auth/frrs/callback?state='.$state.'&code=code-2');
 
-        $response->assertRedirect(route('frrs.complete'));
+        $response->assertRedirect(route('workspace.index'));
 
         $this->assertDatabaseCount('external_identities', 1);
         $this->assertDatabaseCount('auth_contexts', 1);
@@ -126,7 +126,7 @@ class FrrsHandoffFlowTest extends TestCase
         ]);
 
         $this->get('/auth/frrs/callback?state='.$state.'&code=code-3')
-            ->assertRedirect(route('frrs.complete'));
+            ->assertRedirect(route('workspace.index'));
 
         $this->get('/auth/frrs/callback?state='.$state.'&code=code-3')
             ->assertRedirect('/');

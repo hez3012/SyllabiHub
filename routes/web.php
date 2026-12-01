@@ -26,10 +26,6 @@ Route::get('/auth/frrs/redirect', [FrrsHandoffController::class, 'redirect'])->n
 Route::get('/auth/frrs/callback', [FrrsHandoffController::class, 'callback'])->name('frrs.callback');
 Route::get('/auth/frrs/back', [FrrsHandoffController::class, 'back'])->name('frrs.back');
 
-Route::get('/auth/frrs/complete', [FrrsHandoffController::class, 'complete'])
-    ->middleware('frrs.context')
-    ->name('frrs.complete');
-
 Route::middleware(['frrs.context', 'maintenance:writes'])->group(function (): void {
     Route::get('/session/roles', [SessionRoleController::class, 'index'])->name('session.roles');
     Route::post('/session/switch-role', [SessionRoleController::class, 'switch'])->name('session.switch-role');
