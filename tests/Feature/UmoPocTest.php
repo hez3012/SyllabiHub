@@ -46,7 +46,10 @@ class UmoPocTest extends TestCase
 
         $response = $this->post('/poc/umo/docx', [
             'html' => '<h1>Course Syllabus</h1><p>Body text</p>'
-                .'<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>',
+                .'<table><tbody>'
+                .'<tr><td>A</td><td>B</td></tr>'
+                .'<tr><td>1</td><td>2</td></tr>'
+                .'</tbody></table>',
             'title' => 'Course Syllabus',
         ]);
 
@@ -73,6 +76,10 @@ class UmoPocTest extends TestCase
         $this->assertNotFalse($properties);
         $this->assertNotFalse($grid);
         $this->assertLessThan($grid, $properties, 'w:tblPr must precede w:tblGrid');
+
+        // Tables wrapped in <tbody> (the editor's output) must still render.
+        $this->assertGreaterThanOrEqual(1, substr_count($document, '<w:tbl>'));
+        $this->assertStringContainsString('1', $document);
 
         unlink($path);
     }

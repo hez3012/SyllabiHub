@@ -231,6 +231,14 @@ Verified on a representative document: 2 `gridSpan`, 2 `vMerge`, 2 tables
 (including a nested one), header and footer parts present, `document.xml` well
 formed.
 
+**Follow-up fix:** the first version only looked for `tr` directly under
+`<table>`, so the editor's `<tbody>` tables vanished from the export. The
+renderer now descends through `thead`/`tbody`/`tfoot`, and a paragraph that
+contains a table renders its block children instead of swallowing them.
+
+Verified again: table rows, cell text, spans and merged cells all survive a
+`<tbody>`-wrapped table.
+
 This removes the need for PDF → DOCX conversion, which stays rejected
 (`DEC-162`).
 

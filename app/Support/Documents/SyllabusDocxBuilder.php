@@ -127,6 +127,16 @@ final class SyllabusDocxBuilder
                 return;
 
             case 'p':
+                // Some editors nest a table inside a paragraph; render block-level
+                // children separately so the table is not swallowed by the run.
+                if ($node->getElementsByTagName('table')->length > 0) {
+                    foreach ($node->childNodes as $child) {
+                        $this->renderNode($child, $container, $width);
+                    }
+
+                    return;
+                }
+
                 $this->renderParagraph($node, $container);
 
                 return;
@@ -252,8 +262,23 @@ final class SyllabusDocxBuilder
         $rows = [];
 
         foreach ($table->childNodes as $child) {
-            if ($child->nodeType === XML_ELEMENT_NODE && $child->nodeName === 'tr') {
+            if ($child->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+
+            if ($child->nodeName === 'tr') {
                 $rows[] = $this->cells($child);
+
+                continue;
+            }
+
+            // Editors wrap rows in thead/tbody/tfoot.
+            if (in_array($child->nodeName, ['thead', 'tbody', 'tfoot'], true)) {
+                foreach ($child->childNodes as $rowNode) {
+                    if ($rowNode->nodeType === XML_ELEMENT_NODE && $rowNode->nodeName === 'tr') {
+                        $rows[] = $this->cells($rowNode);
+                    }
+                }
             }
         }
 
