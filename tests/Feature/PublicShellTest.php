@@ -41,11 +41,4 @@ class PublicShellTest extends TestCase
 
         $this->get('/modules')->assertRedirect('/');
     }
-
-    public function test_the_template_surface_requires_an_authenticated_context(): void
-    {
-        config(['services.frrs.enabled' => true]);
-
-        $this->get('/templates')->assertRedirect('/');
-    }
 }

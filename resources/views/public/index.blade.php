@@ -59,9 +59,9 @@
                                 <th scope="col" style="text-align: right;">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            @foreach($groups as $group)
-                                @php($current = $group['current'])
+                        @foreach($groups as $group)
+                            @php($current = $group['current'])
+                            <tbody x-data="{ open: false }">
                                 <tr>
                                     <td>
                                         <strong style="font-size: 14px;">{{ $current->course_code }}</strong>
@@ -77,12 +77,6 @@
                                         @if($current->isOfficial())
                                             <span class="sh-badge sh-badge-brand">Current</span>
                                         @endif
-                                        @if($group['previous'] > 0)
-                                            <span class="sh-cell-note">
-                                                {{ $group['previous'] }}
-                                                {{ $group['previous'] === 1 ? 'older version' : 'older versions' }}
-                                            </span>
-                                        @endif
                                     </td>
                                     <td>
                                         <div class="sh-action-group" style="justify-content: flex-end;">
@@ -95,11 +89,54 @@
                                                 <i data-lucide="external-link" aria-hidden="true"></i>
                                                 PDF
                                             </a>
+
+                                            @if($group['previous']->isNotEmpty())
+                                                <button class="sh-collapse-link" type="button"
+                                                        @click="open = !open" :aria-expanded="open">
+                                                    <i data-lucide="chevron-down" aria-hidden="true"></i>
+                                                    <span x-show="!open">See archived versions</span>
+                                                    <span x-show="open" x-cloak>Hide archived versions</span>
+                                                </button>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
-                            @endforeach
-                        </tbody>
+
+                                @if($group['previous']->isNotEmpty())
+                                    <tr x-show="open" x-cloak>
+                                        <td colspan="5" style="background: var(--sh-surface-soft);">
+                                            <table class="sh-table sh-table-compact sh-table-quiet">
+                                                <tbody>
+                                                    @foreach($group['previous'] as $version)
+                                                        <tr>
+                                                            <td>
+                                                                <span class="sh-badge sh-badge-neutral">Archived</span>
+                                                                <span class="sh-muted" style="margin-left: 6px;">
+                                                                    {{ $version->published_at?->format('M d, Y') ?? '—' }}
+                                                                </span>
+                                                            </td>
+                                                            <td style="text-align: right;">
+                                                                <div class="sh-action-group" style="justify-content: flex-end;">
+                                                                    <a class="sh-action-btn" href="{{ route('public.show', $version) }}">
+                                                                        <i data-lucide="file-text" aria-hidden="true"></i>
+                                                                        Read
+                                                                    </a>
+                                                                    <a class="sh-action-btn" href="{{ route('public.pdf', $version) }}"
+                                                                       target="_blank" rel="noopener">
+                                                                        <i data-lucide="external-link" aria-hidden="true"></i>
+                                                                        PDF
+                                                                    </a>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                        @endforeach
                     </table>
                 </div>
             </div>

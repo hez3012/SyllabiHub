@@ -5,13 +5,11 @@ namespace App\Support\Syllabus;
 use App\Models\SyllabusPreset;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
-use App\Models\TemplatePackage;
 use App\Support\Audit\AuditService;
 use App\Support\Documents\DocxToHtml;
 use App\Support\Documents\PupSyllabusTemplate;
 use App\Support\Documents\SyllabusDocxBuilder;
 use App\Support\Documents\SyllabusPdfRenderer;
-use App\Support\Templates\TemplateRetrievalService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -65,35 +63,34 @@ final class SyllabusWorkspaceService
     }
 
     /**
-     * Create a faculty workspace from an official template snapshot (DEC-164,
-     * DEC-165). The content is copied, so later template changes never rebase it.
+     * Create a faculty workspace from the finalized FRRS course syllabus the
+     * faculty member started from (DEC-181). The content is copied, so later
+     * FRRS changes never rebase an existing draft.
      *
      * @param  array{issuer: string, subject: string, role_key: string}  $actor
      */
-    public function createFromTemplate(
+    public function createFromFrrs(
         array $actor,
-        TemplatePackage $template,
         string $title,
+        string $courseCode,
+        string $programKey,
+        string $docxBytes,
+        ?int $courseId = null,
+        ?int $programId = null,
+        ?int $sectionId = null,
+        ?int $syllabusId = null,
     ): SyllabusWorkspace {
-        $disk = Storage::disk(TemplateRetrievalService::DISK);
+        $html = $this->convertBytes($docxBytes);
 
-        if (! $disk->exists($template->stored_path)) {
-            throw new \RuntimeException('The template snapshot file is missing.');
-        }
-
-        $html = (new DocxToHtml)->convert($disk->path($template->stored_path));
-
-        if (trim(strip_tags($html)) === '') {
-            throw new \RuntimeException('The template could not be converted for editing.');
-        }
-
-        return DB::transaction(function () use ($actor, $template, $title, $html): SyllabusWorkspace {
+        return DB::transaction(function () use ($actor, $title, $courseCode, $programKey, $courseId, $programId, $sectionId, $syllabusId, $html): SyllabusWorkspace {
             $workspace = SyllabusWorkspace::create([
                 'title' => $title,
-                'course_code' => $template->course_code,
-                'program_key' => $template->program_code ?? TemplatePackage::PROGRAM_UNRESOLVED,
+                'course_code' => $courseCode,
+                'program_key' => $programKey,
                 'kind' => SyllabusWorkspace::KIND_FACULTY,
-                'source_template_package_id' => $template->id,
+                'frrs_course_id' => $courseId,
+                'frrs_program_id' => $programId,
+                'frrs_section_id' => $sectionId,
                 'status' => SyllabusWorkspace::STATUS_DRAFT,
                 'owner_issuer' => $actor['issuer'],
                 'owner_subject' => $actor['subject'],
@@ -105,22 +102,57 @@ final class SyllabusWorkspaceService
                 $workspace,
                 $html,
                 $actor,
-                'Started from the official template.',
+                'Started from the finalized FRRS syllabus.',
             );
 
             $workspace->update(['current_revision_id' => $revision->id]);
 
             AuditService::record(
                 'SYLLABUS_WORKSPACE_CREATED',
-                'Start a faculty workspace from an official template',
+                'Start a faculty workspace from the finalized FRRS syllabus',
                 $actor,
-                ['title' => $title, 'template_package_id' => $template->id],
+                [
+                    'title' => $title,
+                    'course_code' => $courseCode,
+                    'program' => $programKey,
+                    'frrs_syllabus_id' => $syllabusId,
+                ],
                 resourceType: 'syllabus_workspace',
                 resourceRef: (string) $workspace->id,
             );
 
             return $workspace->refresh();
         });
+    }
+
+    private function convertBytes(string $docxBytes): string
+    {
+        $temporary = tempnam(sys_get_temp_dir(), 'syllabus-frrs-');
+
+        if ($temporary === false) {
+            throw new \RuntimeException('Could not prepare the FRRS file for editing.');
+        }
+
+        // PHPWord picks its reader from the file extension, so the temporary
+        // file must still end in `.docx`.
+        $docxPath = $temporary.'.docx';
+
+        try {
+            file_put_contents($docxPath, $docxBytes);
+            $html = (new DocxToHtml)->convert($docxPath);
+        } finally {
+            foreach ([$docxPath, $temporary] as $path) {
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
+        }
+
+        if (trim(strip_tags($html)) === '') {
+            throw new \RuntimeException('The FRRS syllabus could not be converted for editing.');
+        }
+
+        return $html;
     }
 
     /**
@@ -148,8 +180,8 @@ final class SyllabusWorkspaceService
         $pdfPath = $directory.'/'.$stem.'.pdf';
 
         try {
-            Storage::disk(TemplateRetrievalService::DISK)->put($docxPath, file_get_contents($docx));
-            Storage::disk(TemplateRetrievalService::DISK)->put($pdfPath, file_get_contents($pdf));
+            Storage::disk('local')->put($docxPath, file_get_contents($docx));
+            Storage::disk('local')->put($pdfPath, file_get_contents($pdf));
         } finally {
             foreach ([$docx, $pdf] as $temporary) {
                 if (is_file($temporary)) {

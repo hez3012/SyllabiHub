@@ -58,34 +58,6 @@
                 </div>
             @endif
 
-            @if($module === 'template_document')                <div class="sh-row">
-                    @if($permissions->allows($actor, 'templates.readiness.manage'))
-                        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ route('templates.index') }}">Course templates</a>
-                    @endif
-                </div>
-
-                <div class="sh-notice sh-notice-info">
-                    <div>
-                        <div class="sh-notice-title">Available in Phase 5</div>
-                        <div>
-                            Template retrieval, official/archived versioning and the readiness lifecycle.
-                            Template mapping, PDF preview and DOCX generation arrive in Phase 8.
-                        </div>
-                    </div>
-                </div>
-            @endif
-        @else
-            <div class="sh-notice sh-notice-info">
-                <div>
-                    <div class="sh-notice-title">Planned module</div>
-                    <div>
-                        This module is scheduled for {{ $definition['phase'] }}. Its permission gate
-                        is already enforced; the feature surface will be added in that phase.
-                    </div>
-                </div>
-            </div>
-        @endif
-
         <section class="sh-card">
             <div class="sh-card-head">
                 <h2 class="sh-title-sm">Permission keys</h2>

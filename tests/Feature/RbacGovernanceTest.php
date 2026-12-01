@@ -142,7 +142,7 @@ class RbacGovernanceTest extends TestCase
             'delegated_subject' => '88',
             'target_profiles' => ['faculty', 'director'],
             'permission_keys' => 'templates.mapping.manage, handoff.retry.manage',
-            'modules' => 'template_document, submission_handoff',
+            'modules' => 'syllabus_workspace, submission_handoff',
         ])->assertRedirect();
 
         $delegation = RbacDelegation::first();

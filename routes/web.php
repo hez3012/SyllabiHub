@@ -7,7 +7,6 @@ use App\Http\Controllers\Poc\UmoPocController;
 use App\Http\Controllers\PublicCatalogueController;
 use App\Http\Controllers\RbacController;
 use App\Http\Controllers\SessionRoleController;
-use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -81,31 +80,6 @@ Route::middleware('frrs.context')->group(function (): void {
     Route::post('/oversight/{workspace}/return', [OversightController::class, 'returnToFaculty'])
         ->middleware('frrs.permission:oversight.review.decide')
         ->name('oversight.return');
-
-    Route::get('/templates', [TemplateController::class, 'index'])
-        ->middleware('frrs.permission:templates.readiness.manage')
-        ->name('templates.index');
-    Route::post('/templates/sync', [TemplateController::class, 'sync'])
-        ->middleware('frrs.permission:templates.mapping.manage')
-        ->name('templates.sync');
-    Route::post('/templates/{package}/readiness', [TemplateController::class, 'transition'])
-        ->middleware('frrs.permission:templates.readiness.manage')
-        ->name('templates.readiness');
-    Route::post('/templates/{package}/official', [TemplateController::class, 'setOfficial'])
-        ->middleware('frrs.permission:templates.mapping.manage')
-        ->name('templates.official');
-    Route::post('/templates/{package}/official/revoke', [TemplateController::class, 'revokeOfficial'])
-        ->middleware('frrs.permission:templates.mapping.manage')
-        ->name('templates.official.revoke');
-    Route::post('/templates/{package}/restore', [TemplateController::class, 'restore'])
-        ->middleware('frrs.permission:templates.readiness.manage')
-        ->name('templates.restore');
-    Route::delete('/templates/{package}', [TemplateController::class, 'destroy'])
-        ->middleware('frrs.permission:template.package.delete')
-        ->name('templates.destroy');
-    Route::get('/templates/{package}/download', [TemplateController::class, 'download'])
-        ->middleware('frrs.permission:templates.mapping.view')
-        ->name('templates.download');
 
     Route::get('/rbac/checklists', [RbacController::class, 'checklists'])
         ->middleware('frrs.permission:rbac.profiles.view')

@@ -71,7 +71,7 @@ class PublicCatalogueTest extends TestCase
         $this->get('/public')
             ->assertOk()
             ->assertSee($newer->course_code)
-            ->assertSee('older version');
+            ->assertSee('See archived versions');
 
         $this->get("/public/{$older->id}")
             ->assertOk()

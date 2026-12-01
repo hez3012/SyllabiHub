@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
-use App\Models\TemplatePackage;
 use App\Support\Audit\AuditService;
 use App\Support\Documents\SyllabusDocxBuilder;
 use App\Support\Documents\SyllabusPdfRenderer;
@@ -119,15 +118,13 @@ final class WorkspaceController extends Controller
             default => $workspaces->orderByDesc('last_saved_at')->get(),
         };
 
-        [$offerings, $frrsOnline] = $this->offerings();
+        [$offerings, $templates, $frrsOnline] = $this->catalogue();
 
+        // Faculty start from the finalized FRRS syllabus, not a local template
+        // catalogue (DEC-181). Authors have no template rows.
         $availableTemplates = (! $canAuthor && $this->permissions->allows($actor, 'workspace.view'))
-            ? TemplatePackage::query()
-                ->official()
-                ->whereNull('source_removed_at')
-                ->orderBy('course_code')
-                ->get()
-            : collect();
+            ? $templates
+            : [];
 
         return view('workspace.index', [
             'actor' => $actor,
@@ -185,7 +182,7 @@ final class WorkspaceController extends Controller
      * collapses underneath, like the older versions on the Templates page.
      *
      * @param  Collection<int, SyllabusWorkspace>  $workspaces
-     * @param  Collection<int, TemplatePackage>  $templates
+     * @param  list<array<string, mixed>>  $templates
      * @return list<array<string, mixed>>
      */
     private function groupRows($workspaces, $templates, string $sort): array
@@ -225,14 +222,14 @@ final class WorkspaceController extends Controller
         }
 
         foreach ($templates as $template) {
-            $key = self::groupKey($template->course_code, $template->program_code);
+            $key = self::groupKey($template['course_code'], $template['program_key']);
 
-            $groups[$key] ??= $blank((string) $template->course_code, $template->program_code);
+            $groups[$key] ??= $blank((string) $template['course_code'], $template['program_key']);
 
             $groups[$key]['template'] = $template;
             $groups[$key]['updated_at'] = max(
                 $groups[$key]['updated_at'],
-                ($template->official_since ?? $template->retrieved_at)?->getTimestamp() ?? 0,
+                $template['updated_at'] === null ? 0 : (int) strtotime((string) $template['updated_at']),
             );
         }
 
@@ -250,7 +247,7 @@ final class WorkspaceController extends Controller
                 $group['course_code'],
                 $group['program_key'],
                 $group['active']?->title,
-                $group['template']?->course_subject,
+                $group['template']['course_subject'] ?? null,
             ]))));
         }
 
@@ -279,19 +276,19 @@ final class WorkspaceController extends Controller
         abort_unless($this->permissions->allows($actor, 'workspace.view'), 403);
 
         $data = $request->validate([
-            'template_package_id' => ['required', 'integer'],
+            'course_id' => ['required', 'integer'],
+            'course_code' => ['required', 'string', 'max:50'],
+            'course_subject' => ['nullable', 'string', 'max:200'],
+            'program_id' => ['required', 'integer'],
+            'program_key' => ['required', 'string', 'max:60'],
+            'section_id' => ['nullable', 'integer'],
+            'syllabus_id' => ['nullable', 'integer'],
         ]);
-
-        $template = TemplatePackage::query()
-            ->official()
-            ->whereKey($data['template_package_id'])
-            ->first();
-
-        abort_if($template === null, 404);
 
         $existing = SyllabusWorkspace::query()
             ->ownedBy($actor)
-            ->where('source_template_package_id', $template->id)
+            ->where('course_code', $data['course_code'])
+            ->where('program_key', $data['program_key'])
             ->whereNotIn('status', [SyllabusWorkspace::STATUS_ARCHIVED])
             ->latest('id')
             ->first();
@@ -299,22 +296,37 @@ final class WorkspaceController extends Controller
         if ($existing !== null) {
             return redirect()
                 ->route('workspace.editor', $existing)
-                ->with('status', 'You already have a workspace for this template.');
+                ->with('status', 'You already have a workspace for this course and program.');
         }
 
         try {
-            $workspace = $this->service->createFromTemplate(
-                $actor,
-                $template,
-                $template->course_code.' Course Syllabus',
+            $bytes = $this->frrs->courseTemplateFile(
+                (int) $data['course_id'],
+                isset($data['syllabus_id']) ? (int) $data['syllabus_id'] : null,
             );
         } catch (\Throwable $exception) {
-            return back()->with('error', 'Could not start from that template: '.$exception->getMessage());
+            return back()->with('error', 'Could not download the FRRS syllabus: '.$exception->getMessage());
+        }
+
+        try {
+            $workspace = $this->service->createFromFrrs(
+                $actor,
+                $data['course_code'].' Course Syllabus',
+                $data['course_code'],
+                $data['program_key'],
+                $bytes,
+                (int) $data['course_id'],
+                (int) $data['program_id'],
+                isset($data['section_id']) ? (int) $data['section_id'] : null,
+                isset($data['syllabus_id']) ? (int) $data['syllabus_id'] : null,
+            );
+        } catch (\Throwable $exception) {
+            return back()->with('error', 'Could not start from that syllabus: '.$exception->getMessage());
         }
 
         return redirect()
             ->route('workspace.editor', $workspace)
-            ->with('status', 'Workspace started from the official template.');
+            ->with('status', 'Workspace started from the finalized FRRS syllabus.');
     }
 
     public function submit(Request $request, SyllabusWorkspace $workspace): RedirectResponse
@@ -360,7 +372,7 @@ final class WorkspaceController extends Controller
             return response()->json(['data' => []]);
         }
 
-        [$offerings] = $this->offerings();
+        [$offerings] = $this->catalogue();
         $needle = mb_strtolower($term);
 
         $matches = array_values(array_filter(
@@ -372,19 +384,21 @@ final class WorkspaceController extends Controller
     }
 
     /**
-     * Flat list of FRRS courses with their program, year and section offerings.
+     * The FRRS catalogue: flat offerings and the finalized templates faculty can
+     * start from (DEC-181).
      *
-     * @return array{0: list<array<string, mixed>>, 1: bool}
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: bool}
      */
-    private function offerings(): array
+    private function catalogue(): array
     {
         try {
             $catalogue = $this->frrs->courseCatalogue();
         } catch (\Throwable) {
-            return [[], false];
+            return [[], [], false];
         }
 
         $offerings = [];
+        $templates = [];
 
         foreach ($catalogue['courses'] ?? [] as $course) {
             foreach ($course['offerings'] ?? [] as $offering) {
@@ -408,7 +422,34 @@ final class WorkspaceController extends Controller
             }
         }
 
-        return [$offerings, true];
+        foreach ($catalogue['data'] ?? [] as $entry) {
+            if (($entry['file_available'] ?? false) !== true) {
+                continue;
+            }
+
+            if (($entry['status'] ?? '') !== 'finalized') {
+                continue;
+            }
+
+            foreach ($entry['offerings'] ?? [] as $offering) {
+                $programKey = trim($offering['program_code'].' '.$offering['year_section']);
+
+                $templates[] = [
+                    'key' => $entry['course_id'].'|'.$offering['program_id'].'|'.$offering['section_id'],
+                    'course_id' => (int) $entry['course_id'],
+                    'course_code' => (string) $entry['course_code'],
+                    'course_subject' => (string) ($entry['course_subject'] ?? ''),
+                    'file_name' => (string) ($entry['file_name'] ?? ''),
+                    'syllabus_id' => isset($entry['syllabus_id']) ? (int) $entry['syllabus_id'] : null,
+                    'program_id' => (int) $offering['program_id'],
+                    'section_id' => (int) $offering['section_id'],
+                    'program_key' => $programKey,
+                    'updated_at' => $entry['updated_at'] ?? null,
+                ];
+            }
+        }
+
+        return [$offerings, $templates, true];
     }
 
     public function store(Request $request): RedirectResponse

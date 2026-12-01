@@ -41,11 +41,14 @@ final class PublicCatalogueController extends Controller
             ->groupBy(fn (SyllabusWorkspace $workspace): string => mb_strtolower(trim((string) $workspace->course_code))
                 .'|'.mb_strtolower(trim((string) $workspace->program_key)))
             ->map(function ($versions): array {
-                $current = $versions->firstWhere('official_slot', SyllabusWorkspace::OFFICIAL_SLOT);
+                $current = $versions->firstWhere('official_slot', SyllabusWorkspace::OFFICIAL_SLOT)
+                    ?? $versions->first();
 
                 return [
-                    'current' => $current ?? $versions->first(),
-                    'previous' => $versions->count() - 1,
+                    'current' => $current,
+                    'previous' => $versions
+                        ->reject(fn (SyllabusWorkspace $version): bool => $version->id === $current->id)
+                        ->values(),
                 ];
             })
             ->sortByDesc(fn (array $group) => $group['current']->published_at?->getTimestamp() ?? 0)

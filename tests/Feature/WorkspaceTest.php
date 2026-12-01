@@ -11,13 +11,13 @@ use App\Models\ExternalIdentity;
 use App\Models\SyllabusPush;
 use App\Models\SyllabusWorkspace;
 use App\Models\SyllabusWorkspaceRevision;
-use App\Models\TemplatePackage;
 use App\Support\Documents\SyllabusDocxBuilder;
+use App\Support\Syllabus\SyllabusPushReconciler;
 use App\Support\Syllabus\SyllabusWorkspaceService;
-use App\Support\Templates\TemplateRetrievalService;
 use Database\Seeders\RbacPermissionSeeder;
 use Database\Seeders\SyllabusPresetSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -113,25 +113,43 @@ class WorkspaceTest extends TestCase
             ->assertSee('href="'.route('workspace.index').'"', false);
     }
 
-    public function test_faculty_can_start_a_workspace_from_an_official_template(): void
+    public function test_faculty_can_start_a_workspace_from_the_finalized_frrs_syllabus(): void
     {
-        $template = $this->officialTemplate();
+        $path = (new SyllabusDocxBuilder)->build(
+            '<h1>COURSE SYLLABUS</h1><p>Body text</p>',
+            'PUP-TAGUIG - COURSE SYLLABUS',
+        );
+
+        $bytes = file_get_contents($path);
+        unlink($path);
+
+        Http::swap(new Factory);
+        Http::fake([
+            '*/course-templates/*/file*' => Http::response($bytes, 200),
+            '*' => Http::response([], 200),
+        ]);
 
         $this->actingAsRole('faculty');
 
-        $this->get('/workspace')
-            ->assertOk()
-            ->assertSee('Official template')
-            ->assertSee('Start my syllabus');
+        $this->post('/workspace/from-template', [
+            'course_id' => 232,
+            'course_code' => 'COMP 001',
+            'course_subject' => 'Computer Fundamentals',
+            'program_id' => 2,
+            'program_key' => 'DIT 1-1',
+            'section_id' => 4,
+            'syllabus_id' => 20,
+        ])->assertRedirect();
 
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id])
-            ->assertRedirect();
+        if (session('error')) {
+            $this->fail(session('error'));
+        }
 
         $workspace = SyllabusWorkspace::firstOrFail();
 
         $this->assertSame(SyllabusWorkspace::KIND_FACULTY, $workspace->kind);
-        $this->assertSame($template->id, $workspace->source_template_package_id);
-        $this->assertSame('COMP 001', $workspace->course_code);
+        $this->assertSame(232, $workspace->frrs_course_id);
+        $this->assertSame('DIT 1-1', $workspace->program_key);
         $this->assertStringContainsString('COURSE SYLLABUS', $workspace->currentRevision->content);
     }
 
@@ -152,18 +170,42 @@ class WorkspaceTest extends TestCase
         );
     }
 
-    public function test_a_faculty_copy_and_its_template_share_one_row(): void
+    public function test_a_faculty_copy_and_its_finalized_source_share_one_row(): void
     {
-        $template = $this->officialTemplate();
+        Http::swap(new Factory);
+        Http::fake([
+            '*' => Http::response([
+                'data' => [[
+                    'course_id' => 232,
+                    'course_code' => 'COMP 001',
+                    'course_subject' => 'Computer Fundamentals',
+                    'file_name' => 'comp.docx',
+                    'status' => 'finalized',
+                    'source' => 'course_level',
+                    'syllabus_id' => 20,
+                    'file_available' => true,
+                    'updated_at' => now()->toIso8601String(),
+                    'offerings' => [[
+                        'program_id' => 2,
+                        'program_code' => 'DIT',
+                        'year_section' => '1-1',
+                        'section_id' => 4,
+                    ]],
+                    'programs' => [],
+                ]],
+                'courses' => [],
+                'syllabi' => [],
+            ], 200),
+        ]);
 
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
+        $this->facultyWorkspace('COMP 001', 'DIT 1-1');
 
         $html = $this->get('/workspace')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<tbody x-data'));
         $this->assertStringContainsString('See official template', $html);
-        $this->assertStringContainsString('Official template', $html);
+        $this->assertStringContainsString('Finalized in FRRS', $html);
         $this->assertStringContainsString('My workspace', $html);
     }
 
@@ -201,12 +243,8 @@ class WorkspaceTest extends TestCase
 
     public function test_the_editor_send_modal_uses_the_live_revision_list(): void
     {
-        $template = $this->officialTemplate();
-
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
-
-        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace = $this->facultyWorkspace();
 
         $this->postJson("/workspace/{$workspace->id}/revisions", [
             'content' => '<p>Second pass</p>',
@@ -221,12 +259,8 @@ class WorkspaceTest extends TestCase
 
     public function test_a_returned_workspace_shows_the_note_and_a_modal(): void
     {
-        $template = $this->officialTemplate();
-
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
-
-        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace = $this->facultyWorkspace();
         $workspace->update([
             'status' => SyllabusWorkspace::STATUS_REJECTED,
             'review_note' => 'Please add the course outcomes.',
@@ -247,12 +281,8 @@ class WorkspaceTest extends TestCase
 
     public function test_revision_actions_are_hidden_while_sent_to_the_director(): void
     {
-        $template = $this->officialTemplate();
-
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
-
-        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace = $this->facultyWorkspace();
         $workspace->update(['status' => SyllabusWorkspace::STATUS_SUBMITTED]);
 
         $this->get("/workspace/{$workspace->id}/editor")
@@ -263,12 +293,8 @@ class WorkspaceTest extends TestCase
 
     public function test_faculty_can_send_a_workspace_to_the_director(): void
     {
-        $template = $this->officialTemplate();
-
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
-
-        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace = $this->facultyWorkspace();
 
         $this->post("/workspace/{$workspace->id}/submit", [
             'revision_id' => $workspace->current_revision_id,
@@ -288,12 +314,8 @@ class WorkspaceTest extends TestCase
 
     public function test_a_submitted_workspace_is_read_only(): void
     {
-        $template = $this->officialTemplate();
-
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
-
-        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace = $this->facultyWorkspace();
         $workspace->update(['status' => SyllabusWorkspace::STATUS_SUBMITTED]);
 
         $this->postJson("/workspace/{$workspace->id}/draft", ['content' => '<p>Edited</p>'])
@@ -315,12 +337,8 @@ class WorkspaceTest extends TestCase
 
     public function test_faculty_can_edit_their_own_faculty_workspace(): void
     {
-        $template = $this->officialTemplate();
-
         $this->actingAsRole('faculty');
-        $this->post('/workspace/from-template', ['template_package_id' => $template->id]);
-
-        $workspace = SyllabusWorkspace::firstOrFail();
+        $workspace = $this->facultyWorkspace();
 
         $this->postJson("/workspace/{$workspace->id}/draft", ['content' => '<p>Edited</p>'])
             ->assertOk()
@@ -752,7 +770,7 @@ class WorkspaceTest extends TestCase
             'actor_role' => 'admin',
         ]);
 
-        app(TemplateRetrievalService::class)->sync([
+        app(SyllabusPushReconciler::class)->reconcile([
             'issuer' => 'http://localhost:8000',
             'subject' => '88',
             'role_key' => 'admin',
@@ -872,34 +890,37 @@ class WorkspaceTest extends TestCase
         $this->get("/workspace/{$workspace->id}")->assertNotFound();
     }
 
-    private function officialTemplate(): TemplatePackage
+    private function facultyWorkspace(string $courseCode = 'COMP 001', string $programKey = 'BSIT 3-1'): SyllabusWorkspace
     {
-        $path = (new SyllabusDocxBuilder)->build(
-            '<h1>COURSE SYLLABUS</h1><p>Body text</p>',
-            'PUP-TAGUIG - COURSE SYLLABUS',
-        );
-
-        Storage::disk('local')->put('templates/comp-001/comp.docx', file_get_contents($path));
-        unlink($path);
-
-        return TemplatePackage::create([
-            'source_course_id' => 1,
-            'course_code' => 'COMP 001',
-            'course_subject' => 'Computer Fundamentals',
-            'program_code' => 'BSIT 3-1',
-            'program_key' => 'BSIT',
-            'file_name' => 'comp.docx',
-            'file_extension' => 'docx',
-            'stored_path' => 'templates/comp-001/comp.docx',
-            'checksum_sha256' => str_repeat('a', 64),
-            'byte_size' => 1024,
-            'readiness_status' => TemplatePackage::STATUS_READY,
-            'official_slot' => TemplatePackage::OFFICIAL_SLOT,
-            'retrieved_at' => now(),
-            'retrieved_by_issuer' => 'http://localhost:8000',
-            'retrieved_by_subject' => '1',
-            'retrieved_by_role' => 'admin',
+        $workspace = SyllabusWorkspace::create([
+            'title' => $courseCode.' Course Syllabus',
+            'course_code' => $courseCode,
+            'program_key' => $programKey,
+            'kind' => SyllabusWorkspace::KIND_FACULTY,
+            'status' => SyllabusWorkspace::STATUS_DRAFT,
+            'frrs_course_id' => 1,
+            'frrs_program_id' => 1,
+            'frrs_section_id' => 1,
+            'owner_issuer' => 'http://localhost:8000',
+            'owner_subject' => '12',
+            'owner_role' => 'faculty',
+            'last_saved_at' => now(),
         ]);
+
+        $revision = SyllabusWorkspaceRevision::create([
+            'workspace_id' => $workspace->id,
+            'revision_no' => 1,
+            'content' => '<h1>COURSE SYLLABUS</h1><p>Body text</p>',
+            'checksum_sha256' => hash('sha256', 'body'),
+            'note' => 'Started from the finalized FRRS syllabus.',
+            'created_by_issuer' => 'http://localhost:8000',
+            'created_by_subject' => '12',
+            'created_by_role' => 'faculty',
+        ]);
+
+        $workspace->update(['current_revision_id' => $revision->id]);
+
+        return $workspace->refresh();
     }
 
     /**

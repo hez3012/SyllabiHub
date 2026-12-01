@@ -223,34 +223,39 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <strong style="font-size: 14px;">{{ $groupTemplate->course_code }}</strong>
+                                        <strong style="font-size: 14px;">{{ $groupTemplate['course_code'] }}</strong>
                                         <span class="sh-cell-note">
-                                            <span class="sh-badge sh-badge-brand" style="margin-right: 6px;">Official template</span>
-                                            {{ $groupTemplate->course_subject }}
+                                            <span class="sh-badge sh-badge-brand" style="margin-right: 6px;">Finalized in FRRS</span>
+                                            {{ $groupTemplate['course_subject'] }}
                                         </span>
                                     </td>
                                     <td>
-                                        <div style="font-size: 13px;">{{ $groupTemplate->programLabel() }}</div>
-                                        <span class="sh-cell-note">Course and program</span>
+                                        <div style="font-size: 13px;">{{ $groupTemplate['program_key'] }}</div>
+                                        <span class="sh-cell-note">Program and section</span>
                                     </td>
                                     <td>
-                                        <span class="sh-badge {{ $groupTemplate->isReady() ? 'sh-badge-success' : 'sh-badge-neutral' }}"
-                                              title="{{ $templateMeaning($groupTemplate) }}">
-                                            {{ $groupTemplate->statusLabel() }}
+                                        <span class="sh-badge sh-badge-success">
+                                            Ready for Faculty Use
                                         </span>
                                         <span class="sh-cell-note" style="margin-top: 6px;">
-                                            {{ $templateMeaning($groupTemplate) }}
+                                            {{ $groupTemplate['file_name'] ?: 'Finalized course syllabus' }}
                                         </span>
                                     </td>
                                     <td class="sh-muted" style="font-size: 13px;">—</td>
                                     <td class="sh-muted" style="font-size: 13px; white-space: nowrap;">
-                                        {{ ($groupTemplate->official_since ?? $groupTemplate->retrieved_at)?->format('M d, Y · g:i A') ?? '—' }}
+                                        {{ \Illuminate\Support\Carbon::parse($groupTemplate['updated_at'])->format('M d, Y · g:i A') }}
                                     </td>
                                     <td>
                                         <div class="sh-action-group" style="justify-content: flex-end;">
                                             <form method="POST" action="{{ route('workspace.from-template') }}">
                                                 @csrf
-                                                <input type="hidden" name="template_package_id" value="{{ $groupTemplate->id }}">
+                                                <input type="hidden" name="course_id" value="{{ $groupTemplate['course_id'] }}">
+                                                <input type="hidden" name="course_code" value="{{ $groupTemplate['course_code'] }}">
+                                                <input type="hidden" name="course_subject" value="{{ $groupTemplate['course_subject'] }}">
+                                                <input type="hidden" name="program_id" value="{{ $groupTemplate['program_id'] }}">
+                                                <input type="hidden" name="program_key" value="{{ $groupTemplate['program_key'] }}">
+                                                <input type="hidden" name="section_id" value="{{ $groupTemplate['section_id'] }}">
+                                                <input type="hidden" name="syllabus_id" value="{{ $groupTemplate['syllabus_id'] }}">
                                                 <button class="sh-action-btn" type="submit">
                                                     <i data-lucide="plus" aria-hidden="true"></i>
                                                     Start my syllabus
@@ -410,20 +415,17 @@
                                                 @if($group['primary_kind'] === 'workspace' && $groupTemplate !== null)
                                                     <tr>
                                                         <td>
-                                                            <span class="sh-badge sh-badge-brand">Official template</span>
+                                                            <span class="sh-badge sh-badge-brand">Finalized in FRRS</span>
                                                             <span class="sh-muted" style="margin-left: 6px;">
-                                                                {{ $groupTemplate->file_name }}
+                                                                {{ $groupTemplate['file_name'] }}
                                                             </span>
                                                         </td>
-                                                        <td>{{ $groupTemplate->statusLabel() }}</td>
+                                                        <td>Ready for Faculty Use</td>
                                                         <td class="sh-muted" style="white-space: nowrap;">
-                                                            {{ ($groupTemplate->official_since ?? $groupTemplate->retrieved_at)?->format('M d, Y · g:i A') ?? '—' }}
+                                                            {{ \Illuminate\Support\Carbon::parse($groupTemplate['updated_at'])->format('M d, Y · g:i A') }}
                                                         </td>
                                                         <td style="text-align: right;">
-                                                            <a class="sh-action-btn" href="{{ route('templates.download', $groupTemplate) }}">
-                                                                <i data-lucide="download" aria-hidden="true"></i>
-                                                                Download
-                                                            </a>
+                                                            <span class="sh-cell-note">Your copy started from this file</span>
                                                         </td>
                                                     </tr>
                                                 @endif

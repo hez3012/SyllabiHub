@@ -14,22 +14,6 @@ final class ModuleRegistry
             'status' => 'ACTIVE',
             'route' => 'workspace.index',
         ],
-        'template_document' => [
-            'label' => 'Templates and Documents',
-            'description' => 'Template readiness, mapped templates, PDF preview and DOCX output.',
-            'phase' => 'Phase 5 · Phase 8',
-            'keys' => ['templates.mapping.view', 'templates.readiness.view', 'templates.mapping.manage', 'template.package.create', 'documents.generate.pdf', 'documents.generate.docx'],
-            'status' => 'ACTIVE',
-            'route' => 'templates.index',
-        ],
-        'submission_handoff' => [
-            'label' => 'Submission Handoffs',
-            'description' => 'Faculty-confirmed handoff attempts, receipts and retry monitoring.',
-            'phase' => 'Phase 9',
-            'keys' => ['handoff.initiate', 'handoff.oversight.view', 'handoff.retry.manage', 'handoff.troubleshoot'],
-            'status' => 'PLANNED',
-            'route' => null,
-        ],
         'academic_oversight' => [
             'label' => 'Academic Oversight',
             'description' => 'Director review decisions, publication and aggregate oversight.',

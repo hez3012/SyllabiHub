@@ -54,7 +54,7 @@
                         <div class="col-md-3">
                             <label class="sh-label" for="modules">Modules (optional)</label>
                             <input class="sh-input" id="modules" name="modules"
-                                   value="{{ old('modules') }}" placeholder="template_document">
+                                   value="{{ old('modules') }}" placeholder="syllabus_workspace">
                         </div>
                         <div class="col-md-3">
                             <label class="sh-label" for="expires_at">Expires (optional)</label>
