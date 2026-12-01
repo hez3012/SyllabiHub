@@ -504,7 +504,7 @@ and footer (`DEC-157`).
 | `DEC-166` | Course template official marking stays manual |
 | `DEC-167` | Authored templates must map to an FRRS course and program |
 | `DEC-168` | Push to FRRS is optional and draft-only |
-| `DEC-169` | Finalized FRRS templates link in automatically through retrieval |
+| `DEC-169` | Finalized FRRS templates link in through the manual Retrieve action |
 | `DEC-095` | Editor proof of concept required before integration |
 | `DEC-097` | PHPWord is the DOCX generation library; template-first |
 | `DEC-139` | FRRS keeps its `finalized`/`draft` semantics and FLSS synchronisation |
