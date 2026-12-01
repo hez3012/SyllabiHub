@@ -89,7 +89,7 @@
         </div>
 
         <!-- Workspace drafts modal -->
-        <div v-if="showDrafts" class="poc-modal-backdrop" @click.self="showDrafts = false" @keydown.escape.window="showDrafts = false">
+        <div v-if="showDrafts" class="poc-modal-backdrop" @click.self="showDrafts = false" @keydown.escape.window="closeDrafts">
             <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-drafts-title">
                 <div class="poc-modal-head">
                     <h2 id="poc-drafts-title">Workspace drafts</h2>
@@ -109,8 +109,8 @@
                                 </span>
                             </div>
                             <div class="poc-draft-actions">
-                                <button type="button" class="poc-btn" @click="restoreDraft(draft)">Restore</button>
-                                <button type="button" class="poc-btn poc-btn-danger" @click="deleteDraft(draft.id)">Delete</button>
+                                <button type="button" class="poc-btn" @click="confirmAction = { type: 'restore', draft }">Restore</button>
+                                <button type="button" class="poc-btn poc-btn-danger" @click="confirmAction = { type: 'delete', draft }">Delete</button>
                             </div>
                         </li>
                     </ul>
@@ -118,6 +118,46 @@
                 <div class="poc-modal-foot">
                     <button type="button" class="poc-btn" @click="saveSnapshot('manual')">Save snapshot now</button>
                     <button type="button" class="poc-btn poc-btn-primary" @click="showDrafts = false">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Snapshot confirmation modal -->
+        <div v-if="confirmAction" class="poc-modal-backdrop" @click.self="confirmAction = null" @keydown.escape.window="confirmAction = null">
+            <div class="poc-modal" role="dialog" aria-modal="true" aria-labelledby="poc-confirm-title">
+                <div class="poc-modal-head">
+                    <h2 id="poc-confirm-title">
+                        {{ confirmAction.type === 'delete' ? 'Delete this snapshot?' : 'Restore this snapshot?' }}
+                    </h2>
+                    <button type="button" class="poc-modal-close" aria-label="Close" @click="confirmAction = null">×</button>
+                </div>
+                <div class="poc-modal-body">
+                    <p style="margin: 0 0 8px; font-size: 13px; color: #111827;">
+                        <strong>{{ confirmAction.draft.at }}</strong>
+                        <span class="poc-muted">
+                            · {{ confirmAction.draft.reason === 'auto' ? 'Autosave' : 'Manual save' }}
+                            · {{ (confirmAction.draft.size / 1000).toFixed(1) }}k characters
+                        </span>
+                    </p>
+
+                    <p v-if="confirmAction.type === 'delete'" class="poc-muted" style="margin: 0;">
+                        This snapshot will be removed from workspace drafts. This cannot be undone.
+                    </p>
+                    <p v-else class="poc-muted" style="margin: 0;">
+                        The editor will load this snapshot. Anything you changed since the last save
+                        will be replaced.
+                    </p>
+                </div>
+                <div class="poc-modal-foot">
+                    <button type="button" class="poc-btn" @click="confirmAction = null">Cancel</button>
+                    <button
+                        type="button"
+                        class="poc-btn"
+                        :class="confirmAction.type === 'delete' ? 'poc-btn-danger' : 'poc-btn-primary'"
+                        @click="runConfirmed"
+                    >
+                        {{ confirmAction.type === 'delete' ? 'Delete snapshot' : 'Restore snapshot' }}
+                    </button>
                 </div>
             </div>
         </div>
@@ -194,6 +234,7 @@ const showDrafts = ref(false)
 const DRAFT_KEY = 'syllabihub-poc-drafts'
 const drafts = ref(loadDrafts())
 const lastSavedHtml = ref('')
+const confirmAction = ref(null)
 
 const headerText = ref('PUP-TAGUIG · COURSE SYLLABUS')
 const headerDraft = ref(headerText.value)
@@ -372,6 +413,28 @@ function deleteDraft(id) {
     drafts.value = drafts.value.filter((draft) => draft.id !== id)
     persistDrafts()
     note('Snapshot deleted.', 'tone-warn')
+}
+
+function runConfirmed() {
+    const action = confirmAction.value
+
+    if (!action) {
+        return
+    }
+
+    if (action.type === 'delete') {
+        deleteDraft(action.draft.id)
+    } else {
+        restoreDraft(action.draft)
+    }
+
+    confirmAction.value = null
+}
+
+function closeDrafts() {
+    if (!confirmAction.value) {
+        showDrafts.value = false
+    }
 }
 
 function autosaveTick() {

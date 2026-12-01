@@ -265,6 +265,9 @@ Behaviour:
 - Every snapshot records the time, the reason (manual or autosave), the character
   count, the header text and the content.
 - The **Drafts** button lists the snapshots with **Restore** and **Delete**.
+- Both actions open a **confirmation modal** first: Delete warns that it cannot be
+  undone, Restore warns that unsaved changes will be replaced. Escape or the
+  backdrop closes only the confirmation, not the drafts list.
 - Snapshots are capped at 20 and stored in browser storage for the proof of
   concept; Phase 5B.3 replaces this with the real `syllabus_workspace_revisions`
   table.
