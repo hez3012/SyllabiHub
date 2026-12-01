@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditEvent;
+use App\Support\Audit\AuditPresenter;
 use App\Support\Http\ActorContext;
 use App\Support\Rbac\PermissionEvaluator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -18,9 +20,44 @@ use Illuminate\View\View;
  */
 final class AuditController extends Controller
 {
-    private const PER_PAGE = 50;
+    private const PER_PAGE = 20;
 
     public function __construct(private readonly PermissionEvaluator $permissions) {}
+
+    public function suggest(Request $request): JsonResponse
+    {
+        $actor = ActorContext::fromRequest($request);
+        abort_unless($actor, 403);
+        abort_if($this->mode($actor) === null, 403);
+
+        $term = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($term) < 3) {
+            return response()->json(['data' => []]);
+        }
+
+        $needle = mb_strtolower($term);
+
+        $matches = AuditEvent::query()
+            ->select('event_key')
+            ->distinct()
+            ->orderBy('event_key')
+            ->limit(200)
+            ->pluck('event_key')
+            ->filter(function (string $key) use ($needle): bool {
+                $label = mb_strtolower(AuditPresenter::label($key));
+
+                return str_contains($label, $needle) || str_contains(mb_strtolower($key), $needle);
+            })
+            ->take(8)
+            ->values()
+            ->map(fn (string $key): array => [
+                'key' => $key,
+                'label' => AuditPresenter::label($key),
+            ]);
+
+        return response()->json(['data' => $matches]);
+    }
 
     public function index(Request $request): View
     {
@@ -56,7 +93,7 @@ final class AuditController extends Controller
             'actor' => $actor,
             'mode' => $mode,
             'filters' => $filters,
-            'eventKeys' => $eventKeys,
+            'eventKeys' => AuditPresenter::options($eventKeys),
             'events' => $events,
             'summary' => $summary,
         ]);

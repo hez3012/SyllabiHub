@@ -3,6 +3,8 @@
 @section('title', 'SyllabiHub · Public catalogue')
 
 @section('content')
+    @include('components.public-notice-modal')
+
     <div class="sh-stack" style="gap: var(--sh-space-8);">
         <section class="sh-stack" style="max-width: 720px;">
             <span class="sh-eyebrow">Public access</span>

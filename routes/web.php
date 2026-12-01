@@ -67,6 +67,7 @@ Route::middleware(['frrs.context', 'maintenance:writes'])->group(function (): vo
         ->name('workspace.offerings');
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+    Route::get('/audit/suggest', [AuditController::class, 'suggest'])->name('audit.suggest');
 
     Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
     Route::post('/maintenance', [MaintenanceController::class, 'update'])->name('maintenance.update');

@@ -19,11 +19,11 @@
         <span class="sh-badge sh-badge-neutral" title="Application environment">
             {{ app()->environment() }}
         </span>
+
+        <a class="sh-btn sh-btn-secondary sh-btn-sm" href="{{ url('/') }}">Go back to home page</a>
     </header>
 
     <main id="main" class="sh-public-main">
-        @include('components.maintenance-banner')
-
         @yield('content')
     </main>
 

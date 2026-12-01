@@ -10,6 +10,7 @@ use App\Support\Documents\SyllabusDocxBuilder;
 use App\Support\Documents\SyllabusPdfRenderer;
 use App\Support\Frrs\FrrsClient;
 use App\Support\Http\ActorContext;
+use App\Support\Maintenance\MaintenanceService;
 use App\Support\Rbac\PermissionEvaluator;
 use App\Support\Syllabus\SyllabusPushReconciler;
 use App\Support\Syllabus\SyllabusWorkspaceService;
@@ -305,7 +306,7 @@ final class WorkspaceController extends Controller
                 isset($data['syllabus_id']) ? (int) $data['syllabus_id'] : null,
             );
         } catch (\Throwable $exception) {
-            return back()->with('error', 'Could not download the FRRS syllabus: '.$exception->getMessage());
+            return back()->with('error', 'We could not download the syllabus from FRRS. Please try again.');
         }
 
         try {
@@ -321,7 +322,7 @@ final class WorkspaceController extends Controller
                 isset($data['syllabus_id']) ? (int) $data['syllabus_id'] : null,
             );
         } catch (\Throwable $exception) {
-            return back()->with('error', 'Could not start from that syllabus: '.$exception->getMessage());
+            return back()->with('error', 'We could not prepare this syllabus for editing. Please try again.');
         }
 
         return redirect()
@@ -510,6 +511,10 @@ final class WorkspaceController extends Controller
 
         $workspace->load(['currentRevision', 'revisions', 'preset']);
 
+        $maintenance = app(MaintenanceService::class);
+        $maintenanceReadOnly = $maintenance->workspaceReadOnly()
+            && ! $maintenance->canBypass($actor);
+
         $readOnlyReason = match ($workspace->status) {
             SyllabusWorkspace::STATUS_SUBMITTED => [
                 'title' => 'Waiting for the Director',
@@ -520,7 +525,10 @@ final class WorkspaceController extends Controller
                 'title' => 'Archived',
                 'body' => 'Restore this workspace from the list before editing it again.',
             ],
-            default => null,
+            default => $maintenanceReadOnly ? [
+                'title' => 'Maintenance in progress',
+                'body' => 'Saving is paused right now. You can keep reading this syllabus, but changes cannot be saved until maintenance ends.',
+            ] : null,
         };
 
         $editorConfig = [
@@ -636,7 +644,10 @@ final class WorkspaceController extends Controller
                 (string) $workspace->id,
             );
 
-            return back()->with('error', 'FRRS rejected the push: '.$exception->getMessage());
+            return back()->with(
+                'error',
+                'The draft could not be sent to FRRS. Please try again, or download the DOCX and upload it there.',
+            );
         } finally {
             if (is_file($path)) {
                 unlink($path);

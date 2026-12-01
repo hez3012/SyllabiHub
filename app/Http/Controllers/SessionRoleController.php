@@ -68,7 +68,10 @@ final class SessionRoleController extends Controller
         try {
             $result = $this->frrs->switchRole($actor['context_id'], (int) $data['role_id']);
         } catch (\Throwable $exception) {
-            return back()->with('error', 'Could not switch role. '.$exception->getMessage());
+            return back()->with(
+                'error',
+                'We could not switch your role. FRRS did not allow it, so your current role is unchanged.',
+            );
         }
 
         if (! in_array($result['role_key'], self::PROFILES, true)) {

@@ -290,6 +290,38 @@
         </div>
     </div>
 
+    {{-- Read-only notice: shown once when the editor opens --}}
+    @if($readOnly)
+        <div class="sh-modal-backdrop"
+             x-data="{ open: true }"
+             x-show="open" x-cloak
+             @keydown.escape.window="open = false"
+             @click.self="open = false"
+             role="dialog" aria-modal="true" aria-labelledby="read-only-title">
+            <div class="sh-modal">
+                <div class="sh-modal-head">
+                    <div>
+                        <h2 class="sh-modal-title" id="read-only-title">{{ $readOnlyReason['title'] }}</h2>
+                        <div class="sh-modal-subtitle">This syllabus opens in read-only mode.</div>
+                    </div>
+                    <button class="sh-icon-btn" type="button" @click="open = false" aria-label="Close">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="sh-modal-body">
+                    <p style="margin: 0; font-size: 14px; line-height: 1.6;">{{ $readOnlyReason['body'] }}</p>
+                </div>
+
+                <div class="sh-modal-foot">
+                    <button class="sh-btn sh-btn-primary" type="button" @click="open = false">
+                        Continue reading
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- Returned notice: shown once when the workspace opens --}}
     @if($workspace->status === 'rejected')
         <div class="sh-modal-backdrop"

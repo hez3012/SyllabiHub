@@ -40,9 +40,9 @@ class AuditTrailTest extends TestCase
 
         $this->get('/audit')
             ->assertOk()
-            ->assertSee('SYLLABUS_WORKSPACE_CREATED')
-            ->assertSee('SYLLABUS_RETURNED_TO_FACULTY')
-            ->assertSee('Event detail');
+            ->assertSee('Started a syllabus workspace')
+            ->assertSee('Returned a syllabus to the faculty')
+            ->assertSee('Read-only record.');
     }
 
     public function test_an_admin_sees_the_operational_stream(): void
@@ -54,7 +54,7 @@ class AuditTrailTest extends TestCase
         $this->get('/audit')
             ->assertOk()
             ->assertSee('Operational events')
-            ->assertSee('SYLLABUS_WORKSPACE_CREATED');
+            ->assertSee('Started a syllabus workspace');
     }
 
     public function test_a_director_sees_a_summary_instead_of_rows(): void
@@ -67,8 +67,8 @@ class AuditTrailTest extends TestCase
         $response = $this->get('/audit')->assertOk();
 
         $response->assertSee('Event totals for the last 30 days', false);
-        $response->assertSee('SYLLABUS_APPROVED_AND_PUBLISHED');
-        $response->assertDontSee('Event detail');
+        $response->assertSee('Approved and published a syllabus');
+        $response->assertDontSee('Read-only record.');
     }
 
     public function test_faculty_only_see_their_own_events(): void
@@ -105,8 +105,19 @@ class AuditTrailTest extends TestCase
 
         $this->get('/audit?result=failure')
             ->assertOk()
-            ->assertSee('SYLLABUS_DECISION_FAILED')
-            ->assertSee('Failure');
+            ->assertSee('A review decision could not be applied')
+            ->assertSee('Failed');
+    }
+
+    public function test_the_search_suggests_event_names(): void
+    {
+        $this->record('SYLLABUS_APPROVED_AND_PUBLISHED', '2', 'director');
+
+        $this->actingAsRole('superadmin');
+
+        $this->getJson('/audit/suggest?q=approv')
+            ->assertOk()
+            ->assertJsonFragment(['label' => 'Approved and published a syllabus']);
     }
 
     private function record(string $key, string $subject, string $role, array $metadata = [], string $result = 'success'): void

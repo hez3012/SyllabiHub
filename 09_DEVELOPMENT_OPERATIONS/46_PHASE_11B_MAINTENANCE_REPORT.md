@@ -77,6 +77,16 @@ Access: `maintenance.view` (all profiles) opens the page; `maintenance.manage`
 5. A bypass profile can still write while read-only is on.
 6. The public catalogue returns 503 with the maintenance page when paused.
 
+## UX adjustments (`2026-12-01`)
+
+- The **notice** is shown as a **modal** on the public catalogue instead of an
+  inline banner there. Authenticated pages keep the banner.
+- Opening the **Umo editor** while read-only (status lock or maintenance) shows a
+  modal explaining why, so the user is never surprised that saving is disabled.
+- The public shell now has **“Go back to home page”**.
+- Technical error text is no longer shown in toasts; the reason stays in the audit
+  trail.
+
 ## Known limitations
 
 - No scheduled window; the switches are manual and immediate.
