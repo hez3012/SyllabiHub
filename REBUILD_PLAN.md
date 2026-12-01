@@ -61,9 +61,10 @@ This plan rebuilds SyllabiHub from a clean application foundation while preservi
 | 0 | Preparation | Preserve reference, create fresh DBs, approve destructive step | Owner approval |
 | 1 | Foundation | Fresh Laravel, config, design tokens, testing guard | Skeleton builds and tests pass |
 | 2 | Authentication handoff | FRRS↔SyllabiHub login, Option 3, Approach B, revocation, CSRF | Browser end-to-end |
-| 3 | RBAC | 64 keys, evaluator, governance, module gates | Matrix and tests reviewed |
+| 3 | RBAC | 65 keys, evaluator, governance, module gates | Matrix and tests reviewed |
 | 4 | UI shell | Homepage, auth shell, design system, responsive | Visual QA |
 | 5 | Templates | HAP template retrieval, snapshots, official/archived, readiness | Template flow demo |
+| 5B | Template authoring (FoR) | HAP workspace, Umo editor, presets, import, revisions, PDF/DOCX reference, send to FRRS as draft | Authoring and draft-push demo |
 | 6 | Workspace | Drive-like list, editor, autosave, revisions, search, archive | Authoring demo |
 | 7 | Umo POC | Isolated iframe proof with security gate | GO/NO-GO |
 | 8 | Documents | mPDF PDF, PHPWord DOCX, artifacts, fidelity | Generated-file review |
@@ -279,6 +280,76 @@ Checkout `reference/ai-baseline`; drop only the new `syllabihub_fresh*` database
 - Template retrieval and versioning demo.
 - Official/archived rules verified.
 - DOCX-only enforcement verified.
+
+---
+
+## Phase 5B — Course Syllabus Template Authoring (FoR)
+
+> **Scope change (`DEC-148`).** This module is part of FoR delivery. It expands
+> the earlier phase boundary that limited FoR to Modules 1 and 2. The full brief
+> for the manuscript is `09_DEVELOPMENT_OPERATIONS/32_FOR_SCOPE_CHANGES_FOR_MANUSCRIPT.md`.
+
+**Goal:** the HAP Administrator authors a course syllabus template inside
+SyllabiHub and sends it to FRRS as a draft, without manual file uploads.
+
+**Ordering:** execute **Phase 7 (Umo proof of concept)** first. The editor must
+prove import and export fidelity before this module is built on it (`DEC-149`).
+
+### Scope
+
+- Workspace list and editor shell for authored templates.
+- Immutable revisions with autosave; a push references one exact revision.
+- Structure presets defaulting to the verified PUP syllabus structure
+  (course information, description, PLO/CLO matrices, OBTL plan, references,
+  classroom policy, grading, requirements, signatories).
+- Add, remove, rename, reorder sections, tables, rows and columns; merged cells
+  and nested tables must be supported.
+- Assisted DOCX import with a preview of anything not carried across.
+- PDF and DOCX **reference** downloads produced by the editor.
+- **Send to FRRS as draft**: choose course code and program, generate the DOCX
+  from the saved revision, push it, record the outcome.
+
+### Data
+
+New tables, separate from `template_packages`:
+
+- `syllabus_workspaces`
+- `syllabus_workspace_revisions`
+- `syllabus_section_presets`
+- `syllabus_pushes`
+
+### FRRS change (`OPEN` contract)
+
+A new server-to-server write endpoint that accepts a generated DOCX and stores it
+as a **draft** in the Course Syllabus Template module. It must validate type and
+size, reject arbitrary paths, be audited, and never request `finalized`.
+The exact target record (course-level template vs per-program syllabus row) and
+replace-vs-append behaviour must be approved before coding.
+
+### Security and audit
+
+- Private storage, no public URLs, authorization on every action.
+- Import validation: extension, MIME, signature, 100 MB cap.
+- Audit: workspace created, revision saved, import completed, reference
+  downloaded, push attempted, push result.
+
+### Tests
+
+- Preset loads with every section.
+- Sections, rows and columns can be added and removed.
+- Revisions are immutable and ordered.
+- Import preserves text, headings, lists and table structure; preview lists gaps.
+- PDF and DOCX reference downloads match the saved revision.
+- Push sends the exact revision, always as a draft, and records success/failure.
+- Faculty cannot push; Admin cannot push beyond its scope.
+- Oversized and wrong-type uploads are rejected.
+
+### Gate
+
+- Authoring demo with a real course syllabus.
+- Import and export fidelity reviewed against a real Word file.
+- Push lands in FRRS as a draft and finalizing stays in FRRS.
+- Ownership, audit and failure reporting accepted.
 
 ---
 

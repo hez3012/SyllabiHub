@@ -136,3 +136,8 @@ local and do not establish production identity, institutional approval or retent
 | LOG-042 | DEC-145 | 2026-12-01 | Go back to FRRS targets the FRRS workspace and preserves the FRRS session; the switch-role link was removed from SyllabiHub. |
 | LOG-043 | DEC-146 | 2026-12-01 | Template surface moved to a table with expandable version history, retrieval results in a dismissible modal, status help behind a link, and a 15-second toast countdown. |
 | LOG-044 | DEC-147 | 2026-12-01 | Archived versions gained restore and permanent delete (archive-only, file-aware, audited); search became live and row actions became visible buttons. |
+| LOG-045 | DEC-148 | 2026-12-01 | The template authoring module was moved into FoR delivery, expanding the FoR scope beyond Modules 1 and 2. |
+| LOG-046 | DEC-149 | 2026-12-01 | DOCX import was re-enabled as assisted import for template authoring; fidelity is normalised, not pixel-perfect. |
+| LOG-047 | DEC-150 | 2026-12-01 | The PUP syllabus structure is a preset that admins and faculty may restructure per course and program. |
+| LOG-048 | DEC-151 | 2026-12-01 | Authored templates use dedicated workspace tables with revisions and PDF/DOCX reference downloads. |
+| LOG-049 | DEC-152 | 2026-12-01 | Every SyllabiHub push to FRRS creates a draft only; the action is named “Send to FRRS as draft”. |
